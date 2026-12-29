@@ -647,10 +647,11 @@ OpsFlow fills these fields when it creates an issue (type `작업`). All of them
 | 고객 담당자, 시작일 | Reviewed values |
 | 담당자 | 담당자 (정), or empty for 미배정 |
 | 참여자 | 참여자 (부), optional |
+| 메일 제목 | The mail's subject, for mail intake only |
 | Attachments | Files in the mail, JSM request attachments, files added by hand. Pictures found only in an earlier mail are left out unless the engineer includes the quoted mails |
 
 - **Source text in 설명:** normal text, so tables and pictures can be added in Jira. Text copied from a spreadsheet becomes a table. Very long text or a large table stays in a code block because of Jira's length limit; that is not an error. Issues registered before 2026-12-24 keep the code block.
-- **메일 제목 field:** not filled; the subject is in the first line of the source text. Before deleting the field in Jira, register one mail and see that it works. If you go back to an n8n version from before that date, mail registration may need the field again.
+- **메일 제목 field:** do not delete it in Jira or take it off the create screen: mail registration then fails. Pasted text, 메신저, 유선 and JSM requests leave it empty.
 - **You may change** the name of a field.
 - **Do not change** option names: they must match the intake page. If a field is recreated and its ID changes, also change the ID in `FIELD` at the top of the n8n node `Code - Jira 등록 데이터 구성` (`opsflow-intake-submit-api`) and **Publish**.
 
@@ -1329,10 +1330,11 @@ OpsFlow가 이슈(유형 `작업`)를 만들 때 채우는 필드입니다. 모�
 | 고객 담당자, 시작일 | 검토한 값 |
 | 담당자 | 담당자 (정). 미배정이면 비움 |
 | 참여자 | 참여자 (부), 선택 |
+| 메일 제목 | 메일로 접수했을 때 그 메일의 제목 |
 | 첨부 | 메일에 든 파일, JSM 요청 첨부, 직접 올린 파일. 이전 메일에만 있는 사진은 엔지니어가 이전 메일 인용을 넣을 때만 올림 |
 
 - **설명의 원문:** 일반 본문이라 Jira에서 표와 사진을 넣을 수 있습니다. 엑셀에서 복사한 표는 표로 들어갑니다. 아주 긴 원문이나 큰 표는 Jira 글자 수 한도 때문에 코드 블록으로 들어가며, 오류가 아닙니다. 2026-12-24 전에 등록한 이슈는 코드 블록 그대로입니다.
-- **메일 제목 필드:** 값을 넣지 않습니다. 제목은 원문 첫 줄에 있습니다. Jira에서 필드를 지우기 전에 메일 1건이 정상 등록되는지 봅니다. 그 전의 n8n 버전으로 되돌리면 메일 등록에 이 필드가 다시 필요할 수 있습니다.
+- **메일 제목 필드:** Jira에서 지우거나 생성 화면에서 빼지 않습니다. 그러면 메일 등록이 실패합니다. 붙여 넣은 글, 메신저, 유선, JSM 요청으로 접수하면 비어 있습니다.
 - **바꿔도 되는 것:** 필드 이름.
 - **바꾸면 안 되는 것:** 선택지 이름은 접수 화면과 같아야 합니다. 필드를 새로 만들어 ID가 바뀌면 n8n `opsflow-intake-submit-api`의 `Code - Jira 등록 데이터 구성` 맨 위 `FIELD`에 있는 ID도 고치고 **Publish**해야 합니다.
 
