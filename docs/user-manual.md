@@ -11,6 +11,7 @@ For team members who use OpsFlow every day. Whoever runs OpsFlow reads the [admi
 | A customer request comes in | *Register a customer request in Jira* | Intake web |
 | 09:00 on business days | *Read the morning briefing (09:00)* | Slack customer channel |
 | 14:00 on business days | *Act on the 14:00 check* | Read in Slack, act in Jira |
+| The work on an issue is finished | *Complete an issue in Jira* | Jira |
 | A new issue is registered | *Read the similar-issue comment* | Jira comment on the new issue |
 
 - **AI only proposes.** Check what AI wrote before you rely on it.
@@ -148,6 +149,13 @@ If issues are still left behind at 14:00 on a business day, OpsFlow replies **in
 
 Each reason is sent once. After a new comment or assignment, the issue is checked again from that point.
 
+## Complete an issue in Jira
+
+1. Open the issue in Jira and fill in **완료일** with the date the work was finished.
+2. Change the status to **완료**.
+
+If **완료일** is empty, the status does not change and *전환 실패* appears at the bottom left with *완료일이 비어 있습니다. 완료일을 입력한 뒤 다시 시도해 주세요.* Fill in the date and change the status again. An issue that is reopened also needs **완료일** when you complete it again.
+
 ## Read the similar-issue comment
 
 Within 5 minutes after a new issue is registered, `opsflow-bot` may leave one comment that starts `[OpsFlow AI 제안] 비슷한 이슈 …건을 찾았어요.` It lists at most three past or open issues that look like the new one.
@@ -191,6 +199,7 @@ OpsFlow를 매일 쓰는 팀원을 위한 안내입니다. OpsFlow를 운영하�
 | 고객 요청이 들어오면 | 「고객 요청을 Jira에 등록」 | 접수 웹 |
 | 영업일 09:00 | 「아침 브리핑 읽기(09:00)」 | Slack 고객사 채널 |
 | 영업일 14:00 | 「14:00 업무 중 확인에 대응」 | Slack에서 읽고 Jira에서 처리 |
+| 이슈의 일이 끝나면 | 「Jira에서 이슈 완료하기」 | Jira |
 | 신규 이슈가 등록되면 | 「유사 이슈 댓글 읽기」 | 신규 이슈의 Jira 댓글 |
 
 - **AI는 제안만 합니다.** AI가 쓴 내용은 확인하고 씁니다.
@@ -327,6 +336,13 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 | 조치가 끝난 것으로 보여 … | 끝났으면 완료 처리합니다 |
 
 같은 이유는 한 번만 옵니다. 새 댓글이나 담당자 지정이 있으면 그 시점부터 다시 봅니다.
+
+### Jira에서 이슈 완료하기
+
+1. Jira에서 이슈를 열고 **완료일**에 일을 끝낸 날짜를 넣습니다.
+2. 상태를 **완료**로 바꿉니다.
+
+**완료일**이 비어 있으면 상태가 바뀌지 않고, 왼쪽 아래에 *전환 실패*와 *완료일이 비어 있습니다. 완료일을 입력한 뒤 다시 시도해 주세요.*가 뜹니다. 날짜를 넣고 다시 바꿉니다. 다시 연 이슈도 완료할 때 **완료일**이 있어야 합니다.
 
 ### 유사 이슈 댓글 읽기
 

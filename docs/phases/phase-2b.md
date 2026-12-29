@@ -57,6 +57,29 @@
 - **Success:** a manual `작업` item shows all six fields on the create screen.
 - **If it fails:** a field missing from the create screen is also missing from create metadata in 2B.4, and the workflows stop with "Jira 필드를 찾지 못했습니다".
 
+### 2B.3b Require 완료일 before an issue is completed (optional)
+
+- **Where:** Jira → the request space → **스페이스 설정** (Space settings) → **업무 유형** (Work types) → `작업` → **워크플로 편집** (Edit workflow). These are the menus of a team-managed space. The rule applies to this space only.
+- **Do:**
+  1. Check that `작업` has a date field `완료일`. If not, create it (type *Date*) and add it to `작업`, as in 2B.3. Do not mark the field itself as **필수** (Required): Jira would then ask for it when an issue is created, and OpsFlow does not send it, so registration can fail.
+  2. In the workflow editor, click the arrow **어느 것이든 → 완료** (Any → Done). The panel shows the start status *모든 상태* and the end status *완료*.
+  3. Under **규칙** (Rules), press **+** next to **세부 정보 확인** (Validate details), choose **필드 유효성 검사** (Validate a field) and press **선택** (Select). Do not use a rule under **작업 수행** (Perform actions): it runs after the issue is completed and cannot stop it.
+  4. Set the rule to check that `완료일` is not empty, enter the error message below and press **추가** (Add).
+  5. Press **워크플로 업데이트** (Update workflow) at the top right.
+- **Paste** (error message, plain text):
+
+  ```text
+  완료일이 비어 있습니다. 완료일을 입력한 뒤 다시 시도해 주세요.
+  ```
+
+- **Success:** the transition lists the rule *"완료일"이(가) 비어 있지 않은지 확인하세요.* On a synthetic `작업` item, moving to *완료* with `완료일` empty shows *전환 실패* with your message at the bottom left and the status stays; with a date filled in, it completes.
+- **If it fails:**
+  - It completes with an empty date: **워크플로 업데이트** was not pressed, or the rule is on another arrow. If the workflow has more than one arrow into *완료*, add the rule to each.
+  - `완료일` is not in the rule's field list: the field is not on the `작업` work type.
+  - Registration from the intake web fails after this step: check that `완료일` itself is not set to **필수**.
+  - You use subtasks: check that the subtask type also has `완료일`, then try completing one. If it shares this workflow but lacks the field, it cannot meet the rule.
+- **Note:** the rule is checked only when the status changes to *완료*. Issues that are already completed stay as they are.
+
 ### 2B.4 Read create metadata and note the IDs
 
 - **Where:** a browser signed in to Jira. These GET calls use your browser session; no token is typed.
@@ -252,6 +275,29 @@ The `작업` type and the fields of step 2B.3 are readable in create metadata, t
 - **성공 시:** 직접 만든 `작업` 항목의 생성 화면에 여섯 필드가 모두 보입니다.
 - **실패 시 확인:** 생성 화면에 없는 필드는 2B.4의 생성 메타데이터에도 없고, 워크플로가 "Jira 필드를 찾지 못했습니다"로 멈춥니다.
 
+#### 2B.3b 완료할 때 완료일을 꼭 넣게 하기 (선택)
+
+- **화면:** Jira → 요청 스페이스 → **스페이스 설정** → **업무 유형** → `작업` → **워크플로 편집**. 팀 관리형 스페이스의 메뉴입니다. 이 규칙은 이 스페이스에만 적용됩니다.
+- **할 일:**
+  1. `작업`에 날짜 필드 `완료일`이 있는지 봅니다. 없으면 2B.3처럼 만들어(유형 *날짜*) `작업`에 추가합니다. 필드 자체를 **필수**로 하지 않습니다. 그러면 Jira가 이슈를 만들 때부터 요구하는데, OpsFlow는 이 값을 보내지 않아 등록이 실패할 수 있습니다.
+  2. 워크플로 편집 화면에서 **어느 것이든 → 완료** 화살표를 누릅니다. 시작 상태 *모든 상태*, 종료 상태 *완료*가 보입니다.
+  3. **규칙**의 **세부 정보 확인** 옆 **+**를 누르고 **필드 유효성 검사**를 고른 뒤 **선택**을 누릅니다. **작업 수행** 쪽 규칙은 쓰지 않습니다. 완료된 뒤에 실행되므로 완료를 막지 못합니다.
+  4. `완료일`이 비어 있지 않은지 확인하도록 설정하고, 아래 오류 문구를 넣은 뒤 **추가**를 누릅니다.
+  5. 오른쪽 위 **워크플로 업데이트**를 누릅니다.
+- **붙여 넣을 내용**(오류 문구, 일반 텍스트):
+
+  ```text
+  완료일이 비어 있습니다. 완료일을 입력한 뒤 다시 시도해 주세요.
+  ```
+
+- **성공 시:** 화살표의 규칙에 *"완료일"이(가) 비어 있지 않은지 확인하세요.*가 보입니다. 가상 `작업` 항목에서 `완료일`을 비우고 *완료*로 바꾸면 왼쪽 아래에 *전환 실패*와 위 문구가 뜨고 상태가 그대로입니다. 날짜를 넣으면 완료됩니다.
+- **실패 시 확인:**
+  - 비워도 완료됨: **워크플로 업데이트**를 누르지 않았거나 다른 화살표에 규칙을 넣은 것입니다. *완료*로 들어가는 화살표가 여러 개면 모두 넣습니다.
+  - 규칙의 필드 목록에 `완료일`이 없음: `작업` 업무 유형에 그 필드가 없는 것입니다.
+  - 이 단계 뒤로 접수 웹 등록이 실패함: `완료일` 필드 자체가 **필수**로 되어 있지 않은지 봅니다.
+  - 하위 작업을 쓰는 경우: 하위 작업 유형에도 `완료일`이 있는지 보고, 하나를 완료해 봅니다. 이 워크플로를 같이 쓰는데 필드가 없으면 규칙을 통과할 수 없습니다.
+- **참고:** 규칙은 상태를 *완료*로 바꿀 때만 확인합니다. 이미 완료된 이슈는 그대로입니다.
+
 #### 2B.4 생성 메타데이터 읽고 ID 적기
 
 - **화면:** Jira에 로그인한 브라우저. 아래 GET 호출은 브라우저 세션으로 인증되므로 토큰을 입력하지 않습니다.
@@ -399,4 +445,6 @@ The `작업` type and the fields of step 2B.3 are readable in create metadata, t
 - [Atlassian: Manage API tokens for service accounts](https://support.atlassian.com/user-management/docs/manage-api-tokens-for-service-accounts/)
 - [Atlassian: 401 Unauthorized when a service account calls the Jira API](https://support.atlassian.com/atlassian-cloud/kb/401-unauthorized-error-when-service-account-accesses-jira-or-confluence-api/)
 - [Atlassian: Create groups](https://support.atlassian.com/user-management/docs/create-groups/)
+- [Atlassian: Edit a work item workflow](https://support.atlassian.com/jira-cloud-administration/docs/edit-an-issue-workflow/)
+- [Atlassian: Workflow rule types](https://support.atlassian.com/jira-software-cloud/docs/what-are-the-different-workflow-rule-types/)
 - [n8n: Credentials](https://docs.n8n.io/credentials/)
