@@ -95,6 +95,16 @@ In the Jira description the summary comes first, then a divider, then the source
 - Tables and pictures inside a mail are not placed in the text: the table arrives as lines of text and the pictures are in the attachments. If you need them in place, edit the description in Jira and paste them there.
 - Very long source text is shown in a code block.
 
+The Jira field **소통 타이틀** is filled with what to search for in the original channel. Copy it into the mailbox or JSM search.
+
+| Channel | 소통 타이틀 |
+| --- | --- |
+| Mail file | The mail's subject |
+| OCI-HelpCenter (JSM) | Request key and title, for example `HELP-123 VPN 접속이 자주 끊김` |
+| 메신저, 유선, mail pasted as text | Empty. Type it in Jira if you need it |
+
+For a JSM request, only the key goes in if you delete the first two lines of **상세 내용** (`[JSM 요청] …`, `제목: …`).
+
 ### When it does not register
 
 | If you see | Do this |
@@ -264,6 +274,16 @@ Jira 설명에는 요약이 먼저 나오고, 구분선 아래에 원문이 나�
 - 엑셀에서 복사해 **상세 내용**에 붙여 넣은 표는 Jira 표로 들어갑니다.
 - 메일 안의 표와 사진은 본문의 제자리에 들어가지 않습니다. 표는 글자 줄로 풀리고 사진은 첨부에 있습니다. 제자리에 필요하면 Jira에서 설명을 편집해 붙여 넣습니다.
 - 아주 긴 원문은 코드 블록으로 보입니다.
+
+**소통 타이틀**에는 소통 채널에서 원본을 찾을 때 쓰는 값이 자동으로 들어갑니다. 그대로 복사해 메일함이나 JSM에서 검색합니다.
+
+| 소통 채널 | 소통 타이틀 |
+| --- | --- |
+| 메일 파일 | 메일 제목 |
+| OCI-HelpCenter (JSM) | 요청 번호와 제목. 예: `HELP-123 VPN 접속이 자주 끊김` |
+| 메신저, 유선, 글로 붙여 넣은 메일 | 비어 있음. 필요하면 Jira에서 직접 적습니다 |
+
+JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`)을 지우면 번호만 들어갑니다.
 
 #### 등록이 안 될 때
 
