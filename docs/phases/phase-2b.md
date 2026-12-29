@@ -53,7 +53,7 @@
   | `고객담당자` | Short text | | Reviewer, prefilled with the sender |
   | `참여자` | User picker (multiple users) | | Reviewer, optional (the backup engineer, [step 4B.5b](phase-4b.md#4b5b-add-the-participant)) |
 
-  There is no field for the intake ID: it is only an internal tag against double registration and is not shown to people. The mail field of [Phase 4C, step 4C.4](phase-4c.md#4c4-create-the-mail-field-optional) and the text field `원본 제목` of [Phase 4B, step 4B.5d](phase-4b.md#4b5d-fill-the-원본-제목-field-optional) are optional. The built-in **Assignee** field is used for the assignee; the reporter is the service account `opsflow-bot` (2B.7).
+  There is no field for the intake ID: it is only an internal tag against double registration and is not shown to people. The mail field of [Phase 4C, step 4C.4](phase-4c.md#4c4-create-the-mail-field-optional) and the text field `소통 제목` of [Phase 4B, step 4B.5d](phase-4b.md#4b5d-fill-the-소통-제목-field-optional) are optional. The built-in **Assignee** field is used for the assignee; the reporter is the service account `opsflow-bot` (2B.7).
 - **Success:** a manual `작업` item shows all six fields on the create screen.
 - **If it fails:** a field missing from the create screen is also missing from create metadata in 2B.4, and the workflows stop with "Jira 필드를 찾지 못했습니다".
 
@@ -248,7 +248,7 @@ The `작업` type and the fields of step 2B.3 are readable in create metadata, t
   | `고객담당자` | 짧은 텍스트 | | 검토자. 발신자로 미리 채움 |
   | `참여자` | 사용자 선택(여러 명) | | 검토자, 선택 사항(부담당자, [4B.5b](phase-4b.md#4b5b-참여자-추가)) |
 
-  접수 ID용 필드는 만들지 않습니다. 접수 ID는 중복 등록을 막는 내부 꼬리표일 뿐 사람에게 보이지 않습니다. [Phase 4C의 4C.4](phase-4c.md#4c4-메일-필드-만들기-선택) 메일 필드와 [Phase 4B의 4B.5d](phase-4b.md#4b5d-원본-제목-필드-채우기-선택) `원본 제목` 텍스트 필드는 선택 사항입니다. 담당자는 기본 **담당자(Assignee)** 필드를 쓰고, 보고자는 서비스 계정 `opsflow-bot`입니다(2B.7).
+  접수 ID용 필드는 만들지 않습니다. 접수 ID는 중복 등록을 막는 내부 꼬리표일 뿐 사람에게 보이지 않습니다. [Phase 4C의 4C.4](phase-4c.md#4c4-메일-필드-만들기-선택) 메일 필드와 [Phase 4B의 4B.5d](phase-4b.md#4b5d-소통-제목-필드-채우기-선택) `소통 제목` 텍스트 필드는 선택 사항입니다. 담당자는 기본 **담당자(Assignee)** 필드를 쓰고, 보고자는 서비스 계정 `opsflow-bot`입니다(2B.7).
 - **성공 시:** 직접 만든 `작업` 항목의 생성 화면에 여섯 필드가 모두 보입니다.
 - **실패 시 확인:** 생성 화면에 없는 필드는 2B.4의 생성 메타데이터에도 없고, 워크플로가 "Jira 필드를 찾지 못했습니다"로 멈춥니다.
 

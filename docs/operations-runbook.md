@@ -647,11 +647,11 @@ OpsFlow fills these fields when it creates an issue (type `작업`). All of them
 | 고객 담당자, 시작일 | Reviewed values |
 | 담당자 | 담당자 (정), or empty for 미배정 |
 | 참여자 | 참여자 (부), optional |
-| 원본 제목 | What to search for in the original channel: the subject for a mail file, the key and title for a JSM request. Empty for 메신저, 유선 and pasted mail |
+| 소통 제목 | What to search for in the original channel: the subject for a mail file, the key and title for a JSM request. Empty for 메신저, 유선 and pasted mail |
 | Attachments | Files in the mail, JSM request attachments, files added by hand. Pictures found only in an earlier mail are left out unless the engineer includes the quoted mails |
 
 - **Source text in 설명:** normal text, so tables and pictures can be added in Jira. Text copied from a spreadsheet becomes a table. Very long text or a large table stays in a code block because of Jira's length limit; that is not an error. Issues registered before 2026-12-24 keep the code block.
-- **원본 제목 field:** do not delete it in Jira or take it off the create screen: registration from a mail file or a JSM request then fails.
+- **소통 제목 field:** do not delete it in Jira or take it off the create screen: registration from a mail file or a JSM request then fails.
 - **You may change** the name of a field.
 - **Do not change** option names: they must match the intake page. If a field is recreated and its ID changes, also change the ID in `FIELD` at the top of the n8n node `Code - Jira 등록 데이터 구성` (`opsflow-intake-submit-api`) and **Publish**.
 
@@ -1330,11 +1330,11 @@ OpsFlow가 이슈(유형 `작업`)를 만들 때 채우는 필드입니다. 모�
 | 고객 담당자, 시작일 | 검토한 값 |
 | 담당자 | 담당자 (정). 미배정이면 비움 |
 | 참여자 | 참여자 (부), 선택 |
-| 원본 제목 | 소통 채널에서 원본을 찾을 때 쓰는 값. 메일 파일은 메일 제목, JSM은 요청 번호와 제목. 메신저, 유선, 붙여 넣은 메일은 비움 |
+| 소통 제목 | 소통 채널에서 원본을 찾을 때 쓰는 값. 메일 파일은 메일 제목, JSM은 요청 번호와 제목. 메신저, 유선, 붙여 넣은 메일은 비움 |
 | 첨부 | 메일에 든 파일, JSM 요청 첨부, 직접 올린 파일. 이전 메일에만 있는 사진은 엔지니어가 이전 메일 인용을 넣을 때만 올림 |
 
 - **설명의 원문:** 일반 본문이라 Jira에서 표와 사진을 넣을 수 있습니다. 엑셀에서 복사한 표는 표로 들어갑니다. 아주 긴 원문이나 큰 표는 Jira 글자 수 한도 때문에 코드 블록으로 들어가며, 오류가 아닙니다. 2026-12-24 전에 등록한 이슈는 코드 블록 그대로입니다.
-- **원본 제목 필드:** Jira에서 지우거나 생성 화면에서 빼지 않습니다. 그러면 메일 파일과 JSM 요청 등록이 실패합니다.
+- **소통 제목 필드:** Jira에서 지우거나 생성 화면에서 빼지 않습니다. 그러면 메일 파일과 JSM 요청 등록이 실패합니다.
 - **바꿔도 되는 것:** 필드 이름.
 - **바꾸면 안 되는 것:** 선택지 이름은 접수 화면과 같아야 합니다. 필드를 새로 만들어 ID가 바뀌면 n8n `opsflow-intake-submit-api`의 `Code - Jira 등록 데이터 구성` 맨 위 `FIELD`에 있는 ID도 고치고 **Publish**해야 합니다.
 
