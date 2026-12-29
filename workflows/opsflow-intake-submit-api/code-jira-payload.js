@@ -9,8 +9,9 @@ const FIELD = {
   customer: "<CF_CUSTOMER>",    // 고객사
   channel: "<CF_CHANNEL>",      // 소통 채널
   origin: "<CF_ORIGIN>",        // 발생 경로
+  // 원본 제목(선택): 소통 채널에서 원본을 찾는 값. 메일은 메일 제목, JSM은 "요청 번호 제목". 자리표시자 그대로 두면 넣지 않는다.
+  sourceTitle: "<CF_SOURCE_TITLE>",
   // Phase 4C 메일 필드(docs/phases/phase-4c.md 4C.4~4C.5). 아직 만들지 않았으면 자리표시자 그대로 두면 넣지 않는다.
-  mailSubject: "<CF_MAIL_SUBJECT>",      // 메일 제목
   mailMessageId: "<CF_MAIL_MESSAGE_ID>", // 메일 Message-ID
   // 참여자(부). 사용자 선택 필드(여러 명 또는 한 명). 자리표시자 그대로 두면 넣지 않는다.
   participants: "<CF_PARTICIPANTS>"
@@ -69,7 +70,7 @@ const payload = {
   ...select(FIELD.channel, [req.source_label, ...(channelAliases[req.source_label] ?? [])]),
   ...(req.assignee_account_id ? { assignee: { accountId: req.assignee_account_id } } : {}),
   ...participantField(),
-  ...(req.mail && ready(FIELD.mailSubject) && req.mail.subject ? { [FIELD.mailSubject]: req.mail.subject } : {}),
+  ...sourceTitleField(),
   ...(req.mail && ready(FIELD.mailMessageId) ? { [FIELD.mailMessageId]: req.mail.message_key.slice(0, 255) } : {})
 };
 
@@ -123,6 +124,16 @@ function sourceBlocks(text) {
   }
   flush();
   return blocks;
+}
+
+// 원본 제목: 소통 채널에서 원본을 바로 찾을 수 있는 값. 메신저·유선·메일 붙여넣기는 원본 제목이 없어 비워 둔다.
+// JSM 제목은 접수 웹이 불러온 원문의 둘째 줄("제목: ...")에서 읽고, 그 줄을 고쳤거나 지웠으면 그대로 따르거나 번호만 넣는다.
+function sourceTitleField() {
+  if (!ready(FIELD.sourceTitle)) return {};
+  const jsmTitle = /^\[JSM 요청\][^\n]*\n제목:[ \t]*([^\n]+)/.exec(req.source_text.replace(/\r\n?/g, "\n"))?.[1] ?? "";
+  const value = req.jsm ? req.jsm.key + " " + jsmTitle : req.mail?.subject ?? "";
+  const line = value.replace(/\s+/g, " ").trim().slice(0, 255);
+  return line ? { [FIELD.sourceTitle]: line } : {};
 }
 
 // 참여자 필드가 여러 명 필드면 배열로, 한 명 필드면 객체로 보낸다.
