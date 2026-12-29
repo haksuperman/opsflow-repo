@@ -189,7 +189,7 @@ For a submit workflow built before 2026-12-24, which put the source text in a co
 
 > **Note:** only text separated by tabs becomes a table. Tables and pictures inside a mail file are not placed in the description automatically: mail tables arrive as plain text lines, and pictures go to the issue's attachments (4C.14).
 
-### 4B.5d Fill the 소통 제목 field (optional)
+### 4B.5d Fill the 소통 타이틀 field (optional)
 
 A Jira text field that tells people what to search for in the original channel.
 
@@ -201,16 +201,16 @@ A Jira text field that tells people what to search for in the original channel.
 
 - **Where:** Jira → **⚙ Settings** → **Work items** → **Fields**, then n8n → `opsflow-intake-submit-api` → `Code - Jira 등록 데이터 구성` → **JavaScript** (not Expression).
 - **Do:**
-  1. In Jira, **Create new field** `소통 제목`, type *Short text*, and add it to the `작업` create screen (as in [Phase 2B, step 2B.3](phase-2b.md#2b3-create-the-intake-fields)). If you have the older field `메일 제목`, rename it instead: the ID and the values stay. If that one was deleted, restore it first from the **Trashed** tab (`⋯` → **Restore field**); Jira keeps a deleted field for 60 days.
+  1. In Jira, **Create new field** `소통 타이틀`, type *Short text*, and add it to the `작업` create screen (as in [Phase 2B, step 2B.3](phase-2b.md#2b3-create-the-intake-fields)). If you have the older field `메일 제목`, rename it instead: the ID and the values stay. If that one was deleted, restore it first from the **Trashed** tab (`⋯` → **Restore field**); Jira keeps a deleted field for 60 days.
   2. Note its `fieldId` as in [2B.4](phase-2b.md#2b4-read-create-metadata-and-note-the-ids).
   3. In the Code node replace `<CF_SOURCE_TITLE>`. If the node has no `sourceTitle` yet, add the three parts below.
-  4. **Publish**, for example **Version name** `vX.Y.Z - 소통 제목 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 번호와 제목을 소통 제목 필드에 입력`.
+  4. **Publish**, for example **Version name** `vX.Y.Z - 소통 타이틀 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 번호와 제목을 소통 타이틀 필드에 입력`.
 - **Paste (JavaScript in the Code node):**
 
   In `FIELD`, right above the `mailMessageId:` line:
 
      ```js
-     sourceTitle: "<CF_SOURCE_TITLE>", // 소통 제목
+     sourceTitle: "<CF_SOURCE_TITLE>", // 소통 타이틀
      ```
 
   In `payload`, right below `...participantField(),`:
@@ -222,7 +222,7 @@ A Jira text field that tells people what to search for in the original channel.
   Right above the comment that starts with `// 참여자 필드가 여러 명 필드면`:
 
      ```js
-     // 소통 제목: 소통 채널에서 원본을 바로 찾을 수 있는 값. 메신저·유선·메일 붙여넣기는 찾을 제목이 없어 비워 둔다.
+     // 소통 타이틀: 소통 채널에서 원본을 바로 찾을 수 있는 값. 메신저·유선·메일 붙여넣기는 찾을 제목이 없어 비워 둔다.
      // JSM 제목은 접수 웹이 불러온 원문의 둘째 줄("제목: ...")에서 읽고, 그 줄을 고쳤거나 지웠으면 그대로 따르거나 번호만 넣는다.
      function sourceTitleField() {
        if (!ready(FIELD.sourceTitle)) return {};
@@ -233,14 +233,14 @@ A Jira text field that tells people what to search for in the original channel.
      }
      ```
 
-- **Success:** after Phase 4C or 4D, register one synthetic mail file or JSM request: **소통 제목** of the new issue shows the value of the table.
+- **Success:** after Phase 4C or 4D, register one synthetic mail file or JSM request: **소통 타이틀** of the new issue shows the value of the table.
 - **If it fails:**
   - Registration fails with HTTP 500 and the n8n run shows Jira `400` naming the field: it is not on the `작업` create screen, or the ID is wrong. Fix it, or put the placeholder back and publish.
   - The field stays empty: the ID is still a placeholder, the change was not published, or the mail was pasted as text.
   - `sourceTitleField is not defined`: the third part is missing.
   - A JSM request shows only its key: the first two lines of **상세 내용** (`[JSM 요청] …`, `제목: …`) were changed before registering.
 
-> **Placeholder** `<CF_SOURCE_TITLE>`: the `fieldId` of `소통 제목` from item 2.
+> **Placeholder** `<CF_SOURCE_TITLE>`: the `fieldId` of `소통 타이틀` from item 2.
 
 ### 4B.6 Claim the intake ID
 
@@ -545,7 +545,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
 
 > **참고:** 탭으로 나뉜 글만 표가 됩니다. 메일 파일 안의 표와 사진은 설명에 자동으로 들어가지 않습니다. 메일의 표는 글자 줄로 들어오고, 사진은 이슈의 첨부로 올라갑니다(4C.14).
 
-#### 4B.5d 소통 제목 필드 채우기 (선택)
+#### 4B.5d 소통 타이틀 필드 채우기 (선택)
 
 소통 채널에서 원본을 찾을 때 무엇으로 검색할지 알려 주는 Jira 텍스트 필드입니다.
 
@@ -557,16 +557,16 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
 
 - **화면:** Jira → **⚙ Settings** → **Work items** → **Fields**, 이어서 n8n → `opsflow-intake-submit-api` → `Code - Jira 등록 데이터 구성` → **JavaScript**(Expression 아님).
 - **할 일:**
-  1. Jira에서 **Create new field**로 `소통 제목`(유형 *짧은 텍스트*)을 만들고 `작업`의 생성 화면에 추가합니다([Phase 2B의 2B.3](phase-2b.md#2b3-접수-필드-만들기)과 같은 방법). 예전 `메일 제목` 필드가 있으면 새로 만들지 않고 이름만 바꿉니다. ID와 값은 그대로입니다. 그 필드를 지웠다면 먼저 **Trashed**(휴지통) 탭에서 `⋯` → **Restore field**로 복원합니다. Jira는 지운 필드를 60일 동안 보관합니다.
+  1. Jira에서 **Create new field**로 `소통 타이틀`(유형 *짧은 텍스트*)을 만들고 `작업`의 생성 화면에 추가합니다([Phase 2B의 2B.3](phase-2b.md#2b3-접수-필드-만들기)과 같은 방법). 예전 `메일 제목` 필드가 있으면 새로 만들지 않고 이름만 바꿉니다. ID와 값은 그대로입니다. 그 필드를 지웠다면 먼저 **Trashed**(휴지통) 탭에서 `⋯` → **Restore field**로 복원합니다. Jira는 지운 필드를 60일 동안 보관합니다.
   2. [2B.4](phase-2b.md#2b4-생성-메타데이터-읽고-id-적기)와 같은 방법으로 `fieldId`를 적습니다.
   3. Code 노드에서 `<CF_SOURCE_TITLE>`을 바꿉니다. 노드에 `sourceTitle`이 아직 없으면 아래 세 부분을 넣습니다.
-  4. **Publish**합니다. 예: **Version name** `vX.Y.Z - 소통 제목 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 번호와 제목을 소통 제목 필드에 입력`.
+  4. **Publish**합니다. 예: **Version name** `vX.Y.Z - 소통 타이틀 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 번호와 제목을 소통 타이틀 필드에 입력`.
 - **붙여 넣을 내용(Code 노드의 JavaScript):**
 
   `FIELD`의 `mailMessageId:` 줄 바로 위:
 
      ```js
-     sourceTitle: "<CF_SOURCE_TITLE>", // 소통 제목
+     sourceTitle: "<CF_SOURCE_TITLE>", // 소통 타이틀
      ```
 
   `payload`의 `...participantField(),` 바로 아래:
@@ -578,7 +578,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
   `// 참여자 필드가 여러 명 필드면`으로 시작하는 주석 바로 위:
 
      ```js
-     // 소통 제목: 소통 채널에서 원본을 바로 찾을 수 있는 값. 메신저·유선·메일 붙여넣기는 찾을 제목이 없어 비워 둔다.
+     // 소통 타이틀: 소통 채널에서 원본을 바로 찾을 수 있는 값. 메신저·유선·메일 붙여넣기는 찾을 제목이 없어 비워 둔다.
      // JSM 제목은 접수 웹이 불러온 원문의 둘째 줄("제목: ...")에서 읽고, 그 줄을 고쳤거나 지웠으면 그대로 따르거나 번호만 넣는다.
      function sourceTitleField() {
        if (!ready(FIELD.sourceTitle)) return {};
@@ -589,14 +589,14 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
      }
      ```
 
-- **성공 시:** Phase 4C나 4D 뒤에 가상 메일 파일이나 JSM 요청 1건을 등록하면, 새 이슈의 **소통 제목**에 위 표의 값이 보입니다.
+- **성공 시:** Phase 4C나 4D 뒤에 가상 메일 파일이나 JSM 요청 1건을 등록하면, 새 이슈의 **소통 타이틀**에 위 표의 값이 보입니다.
 - **실패 시 확인:**
   - 등록이 HTTP 500으로 실패하고 n8n 실행에 그 필드를 가리키는 Jira `400`이 보임: 필드가 `작업`의 생성 화면에 없거나 ID가 틀렸습니다. 고치거나, 자리표시자로 되돌리고 Publish합니다.
   - 필드가 비어 있음: ID가 아직 자리표시자이거나, Publish하지 않았거나, 메일을 글로 붙여 넣은 건입니다.
   - `sourceTitleField is not defined`: 셋째 부분이 빠졌습니다.
   - JSM 요청인데 번호만 나옴: 등록 전에 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`)을 고쳤습니다.
 
-> **참고** `<CF_SOURCE_TITLE>`: 2번에서 적은 `소통 제목`의 `fieldId`.
+> **참고** `<CF_SOURCE_TITLE>`: 2번에서 적은 `소통 타이틀`의 `fieldId`.
 
 #### 4B.6 접수 ID 선점
 

@@ -9,7 +9,7 @@ const FIELD = {
   customer: "<CF_CUSTOMER>",    // 고객사
   channel: "<CF_CHANNEL>",      // 소통 채널
   origin: "<CF_ORIGIN>",        // 발생 경로
-  // 소통 제목(선택): 소통 채널에서 원본을 찾는 값. 메일은 메일 제목, JSM은 "요청 번호 제목". 자리표시자 그대로 두면 넣지 않는다.
+  // 소통 타이틀(선택): 소통 채널에서 원본을 찾는 값. 메일은 메일 제목, JSM은 "요청 번호 제목". 자리표시자 그대로 두면 넣지 않는다.
   sourceTitle: "<CF_SOURCE_TITLE>",
   // Phase 4C 메일 필드(docs/phases/phase-4c.md 4C.4~4C.5). 아직 만들지 않았으면 자리표시자 그대로 두면 넣지 않는다.
   mailMessageId: "<CF_MAIL_MESSAGE_ID>", // 메일 Message-ID
@@ -126,7 +126,7 @@ function sourceBlocks(text) {
   return blocks;
 }
 
-// 소통 제목: 소통 채널에서 원본을 바로 찾을 수 있는 값. 메신저·유선·메일 붙여넣기는 찾을 제목이 없어 비워 둔다.
+// 소통 타이틀: 소통 채널에서 원본을 바로 찾을 수 있는 값. 메신저·유선·메일 붙여넣기는 찾을 제목이 없어 비워 둔다.
 // JSM 제목은 접수 웹이 불러온 원문의 둘째 줄("제목: ...")에서 읽고, 그 줄을 고쳤거나 지웠으면 그대로 따르거나 번호만 넣는다.
 function sourceTitleField() {
   if (!ready(FIELD.sourceTitle)) return {};
