@@ -652,6 +652,7 @@ OpsFlow fills these fields when it creates an issue (type `작업`). All of them
 
 - **Source text in 설명:** normal text, so tables and pictures can be added in Jira. Text copied from a spreadsheet becomes a table. Very long text or a large table stays in a code block because of Jira's length limit; that is not an error. Issues registered before 2026-12-24 keep the code block.
 - **소통 타이틀 field:** do not delete it in Jira or take it off the create screen: registration from a mail file or a JSM request then fails.
+- **완료일 field:** OpsFlow does not fill it. A person enters it before completing the issue, and a Jira workflow rule stops the change to *완료* while it is empty ([Phase 2B, step 2B.3b](phases/phase-2b.md#2b3b-require-완료일-before-an-issue-is-completed-optional)). Do not mark the field itself as **필수** (Required): registration can then fail.
 - **You may change** the name of a field.
 - **Do not change** option names: they must match the intake page. If a field is recreated and its ID changes, also change the ID in `FIELD` at the top of the n8n node `Code - Jira 등록 데이터 구성` (`opsflow-intake-submit-api`) and **Publish**.
 
@@ -1335,6 +1336,7 @@ OpsFlow가 이슈(유형 `작업`)를 만들 때 채우는 필드입니다. 모�
 
 - **설명의 원문:** 일반 본문이라 Jira에서 표와 사진을 넣을 수 있습니다. 엑셀에서 복사한 표는 표로 들어갑니다. 아주 긴 원문이나 큰 표는 Jira 글자 수 한도 때문에 코드 블록으로 들어가며, 오류가 아닙니다. 2026-12-24 전에 등록한 이슈는 코드 블록 그대로입니다.
 - **소통 타이틀 필드:** Jira에서 지우거나 생성 화면에서 빼지 않습니다. 그러면 메일 파일과 JSM 요청 등록이 실패합니다.
+- **완료일 필드:** OpsFlow가 채우지 않습니다. 이슈를 완료하기 전에 사람이 넣고, 비어 있으면 Jira 워크플로 규칙이 *완료*로 바꾸는 것을 막습니다([Phase 2B의 2B.3b](phases/phase-2b.md#2b3b-완료할-때-완료일을-꼭-넣게-하기-선택)). 필드 자체를 **필수**로 하지 않습니다. 등록이 실패할 수 있습니다.
 - **바꿔도 되는 것:** 필드 이름.
 - **바꾸면 안 되는 것:** 선택지 이름은 접수 화면과 같아야 합니다. 필드를 새로 만들어 ID가 바뀌면 n8n `opsflow-intake-submit-api`의 `Code - Jira 등록 데이터 구성` 맨 위 `FIELD`에 있는 ID도 고치고 **Publish**해야 합니다.
 
