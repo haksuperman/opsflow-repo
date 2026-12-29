@@ -59,7 +59,7 @@
 ### 4C.4 Create the mail field (optional)
 
 - **Where:** Jira → **⚙ Settings** → **Work items** → **Fields** → **Create new field**, then add the field to the `작업` create screen of the request space (as in [Phase 2B, step 2B.3](phase-2b.md#2b3-create-the-intake-fields)).
-- **Do:** create one field. The mail subject has no field of its own; it is in the description.
+- **Do:** create one field. The mail subject goes into `소통 타이틀` ([4B.5d](phase-4b.md#4b5d-fill-the-소통-타이틀-field-optional)).
 
   | Field | Type | Filled by |
   | --- | --- | --- |
@@ -67,35 +67,6 @@
 
 - **Success:** a manual `작업` item shows the field on the create screen, and JQL `"메일 Message-ID" ~ "test"` runs without an error.
 - **If it fails:** a field missing from the create screen is also missing from create metadata in 4C.5.
-
-### 4C.4b Remove the 메일 제목 field
-
-For a setup that has the Jira field `메일 제목`. The subject is already the first line of the source text in the description, so the field is not needed. Skip this step on a new setup. **Keep the order:** if the field is deleted in Jira while the node still fills it, mail registration fails.
-
-- **Where:** n8n → `opsflow-intake-submit-api` → `Code - Jira 등록 데이터 구성`, then Jira.
-- **Do:**
-  1. In the Code node delete the two lines below. In your node the first line may hold a real `customfield_<number>` instead of the placeholder; delete it all the same.
-  2. **Publish**. If you are also doing [4B.5c](phase-4b.md#4b5c-show-the-source-text-below-a-divider), make both edits and publish once. Otherwise raise the last number of the version in the Publish Timeline, for example **Version name** `vX.Y.Z - 메일 제목 필드 제거`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목 필드 넣기 삭제`.
-  3. Register one synthetic mail in the intake web.
-  4. Only after that works, delete the field in Jira: **⚙ Settings** → **Work items** → **Fields** → the `⋯` menu of `메일 제목` → move it to the trash. Before that, check that no filter, board or automation uses the field.
-- **Find and delete (JavaScript in the Code node):**
-
-     ```js
-     mailSubject: "<CF_MAIL_SUBJECT>",      // 메일 제목
-     ```
-
-     ```js
-     ...(req.mail && ready(FIELD.mailSubject) && req.mail.subject ? { [FIELD.mailSubject]: req.mail.subject } : {}),
-     ```
-
-- **Success:** the synthetic mail creates an issue, the subject is in the first line of the source text (`제목: …`), and after the field is gone a second synthetic mail still registers.
-- **If it fails:**
-  - Registration fails with HTTP 500 after the field was deleted, and the n8n run shows Jira `400` naming the field: a line is left in the node, or the change was not published. Fix the node, or restore the field from the trash.
-  - `mailSubject` is not in your node: the node is already up to date; go to item 3.
-
-> **Placeholder** `<CF_MAIL_SUBJECT>`: the old `fieldId` of `메일 제목`. You do not need to look it up; delete the whole line.
-
-> **Note:** issues registered earlier lose the value of this field when it is deleted, but the subject stays in their description. The duplicate check does not use the field; it compares with the `mail_message` table (4C.9).
 
 ### 4C.5 Note the new field ID
 
@@ -228,7 +199,7 @@ For a setup that has the Jira field `메일 제목`. The subject is already the 
 
 - **Where:** n8n → `opsflow-intake-submit-api` (built in [Phase 4B](phase-4b.md)).
 - **Do:** five node changes. A pasted request (no mail file) behaves exactly as before.
-  1. `Code - 등록 요청 검증`: replace the code with the current [`code-submit-validate.js`](../../workflows/opsflow-intake-submit-api/code-submit-validate.js). It accepts an optional `mail` object (`message_key`, `sender`, `sent_at`, `subject`, `subject_norm`, and the reply-header Message-IDs `references` and quoted blocks `quotes`) and returns `400` with `errors.mail` if it is malformed. When `mail.split` is `true` (the reviewer ticked *별개의 이슈 등록 건* and chose a customer the mail is already registered for), the mail fields for the guard below are left empty, so the issue is registered like a non-mail request and adds no mail record; the Jira field `메일 Message-ID` is still filled.
+  1. `Code - 등록 요청 검증`: replace the code with the current [`code-submit-validate.js`](../../workflows/opsflow-intake-submit-api/code-submit-validate.js). It accepts an optional `mail` object (`message_key`, `sender`, `sent_at`, `subject`, `subject_norm`, and the reply-header Message-IDs `references` and quoted blocks `quotes`) and returns `400` with `errors.mail` if it is malformed. When `mail.split` is `true` (the reviewer ticked *별개의 이슈 등록 건* and chose a customer the mail is already registered for), the mail fields for the guard below are left empty, so the issue is registered like a non-mail request and adds no mail record; the Jira fields `소통 타이틀` and `메일 Message-ID` are still filled.
   2. `Code - Jira 등록 데이터 구성`: replace the code with the current [`code-jira-payload.js`](../../workflows/opsflow-intake-submit-api/code-jira-payload.js) and enter again the values you replaced in [4B.5](phase-4b.md#4b5-build-the-jira-payload). Leave `<CF_MAIL_MESSAGE_ID>` as it is until 4C.4 and 4C.5 are done: while it is a placeholder the mail field is skipped.
   3. `Postgres - 접수 ID 선점`: **Query** → part **2C)** of [`jira-submission-guard.sql`](../../workflows/opsflow-intake-submit-api/jira-submission-guard.sql); **Query Parameters** (Expression):
 
@@ -426,7 +397,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 #### 4C.4 메일 필드 만들기 (선택)
 
 - **화면:** Jira → **⚙ Settings** → **Work items** → **Fields** → **Create new field**, 이어서 요청 스페이스 `작업`의 생성 화면에 필드를 추가합니다([Phase 2B의 2B.3](phase-2b.md#2b3-접수-필드-만들기)과 같은 방법).
-- **할 일:** 필드 한 개를 만듭니다. 메일 제목은 설명에 있어 필드를 따로 두지 않습니다.
+- **할 일:** 필드 한 개를 만듭니다. 메일 제목은 `소통 타이틀`에 들어갑니다([4B.5d](phase-4b.md#4b5d-소통-타이틀-필드-채우기-선택)).
 
   | 필드 | 유형 | 채우는 쪽 |
   | --- | --- | --- |
@@ -434,35 +405,6 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 - **성공 시:** 직접 만든 `작업` 항목의 생성 화면에 필드가 보이고, JQL `"메일 Message-ID" ~ "test"`가 오류 없이 실행됩니다.
 - **실패 시 확인:** 생성 화면에 없는 필드는 4C.5의 생성 메타데이터에도 없습니다.
-
-#### 4C.4b 메일 제목 필드 없애기
-
-Jira에 `메일 제목` 필드가 있는 환경용입니다. 메일 제목은 이미 설명의 원문 첫 줄에 있어 필드가 필요 없습니다. 새로 구축할 때는 건너뜁니다. **순서를 지킵니다.** 노드가 아직 값을 넣는데 Jira에서 필드를 먼저 지우면 메일 등록이 실패합니다.
-
-- **화면:** n8n → `opsflow-intake-submit-api` → `Code - Jira 등록 데이터 구성`, 이어서 Jira.
-- **할 일:**
-  1. Code 노드에서 아래 두 줄을 지웁니다. 운영 중인 노드의 첫 줄에는 자리표시자 대신 실제 `customfield_<숫자>`가 있을 수 있습니다. 그래도 줄 전체를 지웁니다.
-  2. **Publish**합니다. [4B.5c](phase-4b.md#4b5c-원문을-구분선-아래에-표시)도 함께 한다면 둘 다 고친 뒤 한 번만 Publish합니다. 이것만 한다면 Publish Timeline의 직전 버전에서 끝 숫자를 올립니다. 예: **Version name** `vX.Y.Z - 메일 제목 필드 제거`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목 필드 넣기 삭제`.
-  3. 접수 웹에서 가상 메일 1건을 등록합니다.
-  4. 등록이 된 것을 본 뒤에만 Jira에서 필드를 지웁니다. **⚙ Settings** → **Work items** → **Fields** → `메일 제목`의 `⋯` 메뉴 → 휴지통으로 이동. 그 전에 이 필드를 쓰는 필터, 보드, 자동화가 없는지 봅니다.
-- **찾아서 지울 내용(Code 노드의 JavaScript):**
-
-     ```js
-     mailSubject: "<CF_MAIL_SUBJECT>",      // 메일 제목
-     ```
-
-     ```js
-     ...(req.mail && ready(FIELD.mailSubject) && req.mail.subject ? { [FIELD.mailSubject]: req.mail.subject } : {}),
-     ```
-
-- **성공 시:** 가상 메일로 이슈가 생기고 원문 첫 줄에 `제목: …`이 보입니다. 필드를 지운 뒤 다른 가상 메일도 등록됩니다.
-- **실패 시 확인:**
-  - 필드를 지운 뒤 등록이 HTTP 500으로 실패하고 n8n 실행에 그 필드를 가리키는 Jira `400`이 보임: 노드에 줄이 남았거나 Publish하지 않았습니다. 노드를 고치거나 휴지통에서 필드를 되살립니다.
-  - 노드에 `mailSubject`가 없음: 이미 반영된 노드입니다. 3번으로 갑니다.
-
-> **자리표시자** `<CF_MAIL_SUBJECT>`: 예전 `메일 제목` 필드의 `fieldId`. 찾아볼 필요 없이 줄 전체를 지우면 됩니다.
-
-> **참고:** 필드를 지우면 예전 이슈의 이 필드 값은 사라지지만, 제목은 설명에 남아 있습니다. 중복 확인은 이 필드가 아니라 `mail_message` 테이블과 대조합니다(4C.9).
 
 #### 4C.5 새 필드 ID 적기
 
@@ -595,7 +537,7 @@ Jira에 `메일 제목` 필드가 있는 환경용입니다. 메일 제목은 �
 
 - **화면:** n8n → `opsflow-intake-submit-api`([Phase 4B](phase-4b.md#한국어)에서 만든 워크플로).
 - **할 일:** 노드 다섯 곳을 바꿉니다. 메일 파일 없이 붙여넣은 요청은 전과 똑같이 동작합니다.
-  1. `Code - 등록 요청 검증`: 코드를 현재 [`code-submit-validate.js`](../../workflows/opsflow-intake-submit-api/code-submit-validate.js)로 바꿉니다. 선택 항목 `mail`(`message_key`, `sender`, `sent_at`, `subject`, `subject_norm`, 회신 헤더의 Message-ID `references`, 본문 인용 블록 `quotes`)을 받고, 형식이 틀리면 `errors.mail`과 함께 `400`을 돌려줍니다. `mail.split`이 `true`(검토자가 *별개의 이슈 등록 건*을 체크하고, 그 메일이 이미 등록된 고객사를 고름)면 아래 선점에 넘기는 메일 값을 비워, 메일이 아닌 접수처럼 등록하고 메일 기록을 남기지 않습니다. Jira의 `메일 Message-ID` 필드는 그대로 채웁니다.
+  1. `Code - 등록 요청 검증`: 코드를 현재 [`code-submit-validate.js`](../../workflows/opsflow-intake-submit-api/code-submit-validate.js)로 바꿉니다. 선택 항목 `mail`(`message_key`, `sender`, `sent_at`, `subject`, `subject_norm`, 회신 헤더의 Message-ID `references`, 본문 인용 블록 `quotes`)을 받고, 형식이 틀리면 `errors.mail`과 함께 `400`을 돌려줍니다. `mail.split`이 `true`(검토자가 *별개의 이슈 등록 건*을 체크하고, 그 메일이 이미 등록된 고객사를 고름)면 아래 선점에 넘기는 메일 값을 비워, 메일이 아닌 접수처럼 등록하고 메일 기록을 남기지 않습니다. Jira의 `소통 타이틀`과 `메일 Message-ID` 필드는 그대로 채웁니다.
   2. `Code - Jira 등록 데이터 구성`: 코드를 현재 [`code-jira-payload.js`](../../workflows/opsflow-intake-submit-api/code-jira-payload.js)로 바꾸고 [4B.5](phase-4b.md#4b5-jira-등록-데이터-만들기)에서 바꿨던 값을 다시 넣습니다. `<CF_MAIL_MESSAGE_ID>`는 4C.4·4C.5를 마칠 때까지 그대로 둡니다. 자리표시자인 동안에는 메일 필드를 넣지 않습니다.
   3. `Postgres - 접수 ID 선점`: **Query**를 [`jira-submission-guard.sql`](../../workflows/opsflow-intake-submit-api/jira-submission-guard.sql)의 **2C)**로 바꾸고, **Query Parameters**(Expression):
 
