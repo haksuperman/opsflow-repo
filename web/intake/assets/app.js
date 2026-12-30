@@ -408,6 +408,8 @@
     $("#source-origin").hidden = !picked;
     if (!file && state.mail) clearMail();
     if (ch !== "jsm" && state.jsm) clearJsm(true);
+    // JSM에서 불러온 글을 메신저·유선의 상세 내용으로 남기지 않는다.
+    if (ch !== "jsm" && jsmText) { sourceText.value = ""; sourceText.dispatchEvent(new Event("input")); typedText = false; jsmText = false; }
     if (ch === "jsm" && !jsmList.loaded && !jsmList.loading) loadJsmList();
     updateDraftGate();
   }
@@ -569,6 +571,7 @@
   // 메신저·유선에서 직접 적은 글이 상세 내용에 남아 있으면 덮어쓰기 전에 한 번 묻는다.
   // JSM에서 불러온 글은 다른 요청을 고르면 묻지 않고 바꾼다(수정은 초안을 만든 뒤 검토 화면에서 한다).
   let typedText = false;
+  let jsmText = false; // 상세 내용이 JSM에서 불러온 글인지
   sourceText.addEventListener("input", () => { if (currentChannel() !== "jsm") typedText = true; });
   // picked: 목록에서 고른 번호. 없으면 입력 칸의 번호를 읽는다.
   async function loadJsm(picked) {
@@ -597,6 +600,7 @@
       })), Number(d.attachments_later) || 0);
       sourceText.value = d.text.slice(0, LIMITS.source);
       typedText = false;
+      jsmText = true;
       sourceText.dispatchEvent(new Event("input"));
       renderJsmCard(d);
       renderJsmCheck();
