@@ -129,7 +129,7 @@ const flow = (name, tags, desc, main, { also = [], no = {}, err = {} } = {}) => 
 {
   const f = "opsflow-intake-submit-api/", guard = f + "jira-submission-guard.sql";
   const req = "$('Code - 등록 요청 검증').first().json";
-  const claim = ["intake_id", "mail_message_key", "mail_sender", "mail_sent_at", "mail_subject_norm", "customer", "mail_references_json", "mail_quotes_json", "jsm_key"];
+  const claim = ["intake_id", "mail_message_key", "mail_sender", "mail_sent_at", "mail_subject_norm", "customer", "mail_references_json", "mail_quotes_json", "jsm_key", "jsm_known_json"];
   flow("opsflow-intake-submit-api", ["opsflow", "intake", "api"], "Jira 이슈 등록, 중복 막기", [
     webhook("Webhook - 등록 요청 수신", "submit"),
     team(),

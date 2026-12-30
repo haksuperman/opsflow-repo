@@ -209,6 +209,14 @@ Get the option ID first: in a browser signed in to Jira, open `https://<JIRA_SIT
 
 </details>
 
+### Manage a customer with several tenancies
+
+Keep one **고객사** option per tenancy, for example `A고객사_포털` and `A고객사_결제`, even when the same person at the customer is in charge of all of them. The tenancies finish at different times, and an issue holds one customer.
+
+- **Add a tenancy:** do *Add a new customer* for it. Several options can use the same Slack channel.
+- **Tell the team:** one mail or JSM request that covers several tenancies is registered once for each of them ([user manual](user-manual.md), *Register once for each tenancy*). Registered only once, it looks like work for that one tenancy.
+- **Check:** open the request in the **OCI-HelpCenter (JSM)** list, or put the mail file in again. The red note lists the registered issues with their customers; a tenancy missing there has no issue yet. `고객사 기록 없음` means the customer was not recorded for that issue; look at **고객사** in Jira.
+
 ### Retire a customer
 
 To pause for a while, use *Pause alerts for one customer*. The steps below are for the end of a contract.
@@ -908,6 +916,14 @@ Jira `고객사` 필드에 선택지를 넣으면 접수 웹에 바로 나옵니
 `violates check constraint`가 나오면 ID 대신 채널 이름을 넣은 것입니다.
 
 </details>
+
+#### 테넌시가 여러 개인 고객사 관리
+
+고객 쪽 담당자가 같아도 **고객사** 선택지는 테넌시마다 하나씩 둡니다. 예: `A고객사_포털`, `A고객사_결제`. 테넌시마다 완료 시점이 다르고, 이슈 하나에는 고객사를 하나만 넣을 수 있기 때문입니다.
+
+- **테넌시 추가:** 「신규 고객사 등록」을 그 테넌시로 합니다. 여러 선택지가 같은 Slack 채널을 써도 됩니다.
+- **팀에 알릴 것:** 메일이나 JSM 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다([사용자 매뉴얼](user-manual.md#한국어)의 「테넌시마다 한 번씩 등록」). 한 번만 등록하면 그 테넌시에만 해당하는 일로 보입니다.
+- **확인:** **OCI-HelpCenter (JSM)** 목록에서 그 요청을 체크하거나 메일 파일을 다시 올립니다. 빨간 안내에 등록된 이슈와 고객사가 나옵니다. 거기에 없는 테넌시는 아직 이슈가 없습니다. `고객사 기록 없음`은 그 이슈의 고객사가 기록되지 않았다는 뜻이니 Jira에서 **고객사**를 봅니다.
 
 #### 고객사 종료
 

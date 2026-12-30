@@ -7,7 +7,7 @@
 - **What it adds:** the intake page route **OCI-HelpCenter (JSM)**. It lists the JSM project's requests of the last 30 days (newest first, up to 50); the engineer ticks one and it becomes the source text of the draft. An older request can be loaded by its key (**목록에 없으면 요청 번호로 불러오기**).
 - **What is loaded:** only the request body the customer first wrote. Comments and internal notes stay in JSM, and the new issue links to the request.
 - **Attachments:** only files the customer attached when creating the request are copied: a file counts when its `created` time is at most 60 seconds after the request's. The request card says how many later files were left out. Limit 15MB per file. **메신저** and **유선** have a field **첨부파일 (선택)** for up to 20 files; they are not sent to the AI draft.
-- **Duplicates:** a request that already has an internal issue is greyed out with that issue's key, and the submit API refuses it.
+- **Duplicates:** a request that already has an internal issue is greyed out with that issue's key. The submit API refuses it unless the engineer ticks a box saying it is a separate item, for example one issue per customer (4D.7). A request whose earlier result is unconfirmed is always refused.
 - **Organisation column:** `backend` finds the JSM organisation field by its type, so no field ID is configured.
 - **Read only:** OpsFlow never writes to JSM and copies nothing automatically (PX-04).
 - **Real customer requests:** a JSM request carries real customer data, so it falls under requirement PR-04 (approval, processing region, retention, access). Tests use a request with made-up content.
@@ -20,7 +20,7 @@
 
 ## How it works
 
-`intake web: JSM` → `GET /api/backend/v1/jsm-requests` → `backend` searches the JSM projects in `OPSFLOW_JSM_PROJECT_KEYS` (`created >= -30d`, newest first, 50) and marks keys already in `jsm_request` → the engineer ticks one request → `GET /api/backend/v1/jsm-request?key=` → `backend` reads the issue with the `opsflow-bot` token (summary, reporter and the description the customer first wrote; comments and internal notes are left out) and lists the attachments added when the request was created (files added later with comments are left out) → the text fills **상세 내용** → the usual draft and review → `opsflow-intake-submit-api` claims the JSM key in `jsm_request` together with the intake ID → Jira issue with `JSM 요청: <link>` on top → the page fetches each attachment through `GET /api/backend/v1/jsm-attachment` and uploads it to the issue with `/api/intake/v1/attach`.
+`intake web: JSM` → `GET /api/backend/v1/jsm-requests` → `backend` searches the JSM projects in `OPSFLOW_JSM_PROJECT_KEYS` (`created >= -30d`, newest first, 50) and marks keys already in `jsm_request` → the engineer ticks one request → `GET /api/backend/v1/jsm-request?key=` → `backend` reads the issue with the `opsflow-bot` token (summary, reporter and the description the customer first wrote; comments and internal notes are left out) and lists the attachments added when the request was created (files added later with comments are left out) → the text fills **상세 내용** → the usual draft and review → `opsflow-intake-submit-api` claims the JSM key in `jsm_request` (one numbered row per issue) together with the intake ID → Jira issue with `JSM 요청: <link>` on top → the page fetches each attachment through `GET /api/backend/v1/jsm-attachment` and uploads it to the issue with `/api/intake/v1/attach`.
 
 ## Steps
 
@@ -73,7 +73,7 @@
   3. `Postgres - 접수 ID 선점`: **Query** = section **2J)** of [`jira-submission-guard.sql`](../../workflows/opsflow-intake-submit-api/jira-submission-guard.sql); **Query Parameters** (Expression):
 
      ```text
-     {{ [ $('Code - 등록 요청 검증').first().json.intake_id, $('Code - 등록 요청 검증').first().json.mail_message_key, $('Code - 등록 요청 검증').first().json.mail_sender, $('Code - 등록 요청 검증').first().json.mail_sent_at, $('Code - 등록 요청 검증').first().json.mail_subject_norm, $('Code - 등록 요청 검증').first().json.customer, $('Code - 등록 요청 검증').first().json.mail_references_json, $('Code - 등록 요청 검증').first().json.mail_quotes_json, $('Code - 등록 요청 검증').first().json.jsm_key ] }}
+     {{ [ $('Code - 등록 요청 검증').first().json.intake_id, $('Code - 등록 요청 검증').first().json.mail_message_key, $('Code - 등록 요청 검증').first().json.mail_sender, $('Code - 등록 요청 검증').first().json.mail_sent_at, $('Code - 등록 요청 검증').first().json.mail_subject_norm, $('Code - 등록 요청 검증').first().json.customer, $('Code - 등록 요청 검증').first().json.mail_references_json, $('Code - 등록 요청 검증').first().json.mail_quotes_json, $('Code - 등록 요청 검증').first().json.jsm_key, $('Code - 등록 요청 검증').first().json.jsm_known_json ] }}
      ```
 
   4. `Postgres - Jira 키 저장`: **Query** = section **3J)** of the same file. Leave the parameters.
@@ -95,7 +95,7 @@
   2. In OpsFlow pick **OCI-HelpCenter (JSM)**. The list **OCI-HelpCenter (JSM) 최근 요청** appears. Tick the test request.
   3. Make the draft, check it, press **Jira에 등록**.
   4. Press **새 요청 접수**, pick **OCI-HelpCenter (JSM)** and look at the same request in the list.
-- **Success:** step 2 lists the test request with its key, title, requester, time (KST) and JSM status; ticking it shows the request card and fills **상세 내용** with the request body only, without the comment. Step 3 creates an issue whose description starts with `OCI-HelpCenter (JSM) 요청:` and a link to the request. In step 4 the request is greyed out with `등록됨 <INTERNAL_ISSUE_KEY>` and cannot be ticked.
+- **Success:** step 2 lists the test request with its key, title, requester, time (KST) and JSM status; ticking it shows the request card and fills **상세 내용** with the request body only, without the comment. Step 3 creates an issue whose description starts with `OCI-HelpCenter (JSM) 요청:` and a link to the request. In step 4 the request is greyed out with `등록됨 <INTERNAL_ISSUE_KEY>`; ticking it shows a red note and **초안 만들기** stays off.
 - **If it fails:** the list is empty although the request exists: it is older than 30 days (use **목록에 없으면 요청 번호로 불러오기**) or 4D.1 is missing. *목록을 불러오지 못했습니다(HTTP 502)*: `sudo docker compose logs --tail 20 backend` and 4D.1. *OpsFlow에서 불러오도록 정한 JSM 프로젝트가 아닙니다* (key typed by hand): the key's project is not in `OPSFLOW_JSM_PROJECT_KEYS`. *JSM 스페이스가 아직 연결되지 않았습니다*: the variable is empty. *볼 수 없습니다* or *찾지 못했습니다*: 4D.1. The issue shows only the key, not a link: the Jira address is empty on the settings page.
 
 > **Placeholder** `<OPSFLOW_URL>`: the OpsFlow address: `http://localhost:<INTAKE_LOCAL_PORT>` through the SSH forward ([Phase 3, step 3.8](phase-3.md#38-read-the-settings-page)), or the public address after [Phase 8](phase-8.md). `<INTERNAL_ISSUE_KEY>`: the key of the issue created in step 3.
@@ -110,9 +110,41 @@
 - **Success:** in sub-step 2 the card lists only `first.txt` under *Jira에 올릴 파일 1개 (고객이 처음 요청할 때 올린 첨부)* and its note ends with *댓글 등 나중에 올린 첨부 1개는 옮기지 않음(JSM에서 확인)*; the new issue has only `first.txt`. In sub-step 3 the result screen says the file was attached.
 - **If it fails:** `first.txt` is missing and the note counts 2: the file was attached more than 60 seconds after the request was created; compare the times in the request's **History** and attach it in Jira by hand. *실패 · JSM에서 내려받지 못함*: `sudo docker compose logs --tail 20 backend` (a 403 from Jira means the service account cannot see the attachment, 4D.1). *15MB 초과*: attach it in Jira by hand.
 
+### 4D.7 Register one request for several customers
+
+One JSM request can need a separate issue per customer or tenancy, because each one finishes at a different time.
+
+> **Already in place?** On a system built from this repository (tables from 1C.7, pasted workflow from 4B.1b), skip to sub-step 4. Sub-steps 1 to 3 update a system whose `jsm_request` table has no `seq` column.
+
+- **Where:** VM shell in `<OPS_DIR>`, n8n → `opsflow-intake-submit-api`, then the browser at `<OPSFLOW_URL>`.
+- **Do:**
+  1. Run the block below. Go straight on to sub-step 2: until it is published, every registration stops with an error before an issue is created.
+  2. In n8n:
+     - `Code - 등록 요청 검증`: replace the code with [`code-submit-validate.js`](../../workflows/opsflow-intake-submit-api/code-submit-validate.js).
+     - `Postgres - 접수 ID 선점`: replace **Query** with section **2J)** and **Query Parameters** (Expression) with the list, both from sub-step 3 of 4D.4. The list ends with `jsm_known_json`.
+     - **Publish**: check the last version in the Publish timeline and raise the middle number, for example **Version name** `vX.Y.Z - JSM 요청 나눠 등록 추가`, **Describe changes** `등록 요청 검증: 확인한 이슈 키(known) 추가, 접수 ID 선점: 2J 쿼리와 10번째 매개변수 교체`.
+  3. Update the pages and `backend` with the block of [Apply a change from GitHub](../operations-runbook.md#apply-a-change-from-github), then reload the browser with Ctrl+Shift+R.
+  4. Pick **OCI-HelpCenter (JSM)** and tick the test request registered in 4D.5. A red note lists its issue.
+  5. Tick *…와 별개의 이슈 등록 건임을 직접 확인했습니다*, make the draft, choose **another customer** and press **Jira에 등록**.
+- **Paste:**
+
+  ```bash
+  git -C ~/opsflow-repo pull --ff-only
+  cd <OPS_DIR>
+  sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -v ON_ERROR_STOP=1 < ~/opsflow-repo/db/migrations/0015_jsm_split.sql
+  sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -c '\d jsm_request'
+  ```
+
+- **Success:** the block prints `COMMIT`, and the table shows `seq`, `customer` and the primary key `(jsm_key, seq)`. In sub-step 4 **초안 만들기** stays off until the box is ticked. Sub-step 5 creates a second issue; the list then shows `등록됨 <INTERNAL_ISSUE_KEY> 외 1건`, and ticking the request lists both issues with their customers.
+- **If it fails:**
+  - `column "seq" of relation "jsm_request" does not exist` in the n8n execution: sub-step 1 was not run.
+  - `there is no unique or exclusion constraint matching the ON CONFLICT specification`: `Postgres - 접수 ID 선점` still has the old query.
+  - `bind message supplies 9 parameters, but prepared statement "" requires 10`: the last item of **Query Parameters** is missing.
+  - *이미 등록된 OCI-HelpCenter (JSM) 요청입니다* although the box was ticked: `Code - 등록 요청 검증` still has the old code, or a colleague registered the same request in the meantime. Tick the request again and check the list of issues.
+
 ## Exit check
 
-- A test JSM request becomes one internal issue with a link back; the list then shows it as registered and loading it by key is refused; internal notes never reach the draft.
+- A test JSM request becomes one internal issue with a link back; the list then shows it as registered, and a second issue is made only after ticking the box; internal notes never reach the draft.
 
 ## Notes
 
@@ -127,7 +159,7 @@
 - **추가하는 것:** 접수 웹의 **OCI-HelpCenter (JSM)** 경로. JSM 프로젝트의 최근 30일 요청(최신순, 최대 50건)이 목록으로 나오고, 엔지니어가 하나를 체크하면 초안의 원문이 됩니다. 더 오래된 요청은 번호로 불러옵니다(**목록에 없으면 요청 번호로 불러오기**).
 - **불러오는 것:** 고객이 처음 쓴 요청 본문만입니다. 댓글과 내부 메모는 JSM에 남고, 새 이슈에 요청 링크가 붙습니다.
 - **첨부파일:** 고객이 요청을 만들 때 올린 파일만 옮깁니다. 첨부 시각(`created`)이 요청 생성 시각에서 60초 안인 파일입니다. 나중에 올린 파일 수는 요청 카드에 보입니다. 파일당 15MB까지입니다. **메신저**와 **유선**에는 **첨부파일 (선택)** 칸(최대 20개)이 있고, 이 파일은 AI 초안에 넣지 않습니다.
-- **중복:** 내부 이슈가 이미 있는 요청은 그 이슈 키와 함께 흐리게 보이고, 등록 API도 거절합니다.
+- **중복:** 내부 이슈가 이미 있는 요청은 그 이슈 키와 함께 흐리게 보입니다. 고객사별로 나눠 등록하는 것처럼 별개의 건이라고 확인란을 체크해야 등록 API가 받습니다(4D.7). 앞선 등록의 결과가 확인되지 않은 요청은 항상 거절합니다.
 - **조직 열:** `backend`가 JSM 조직 필드를 형식으로 찾으므로 필드 ID를 설정하지 않습니다.
 - **읽기만 함:** OpsFlow는 JSM에 쓰지 않고, 자동으로 복제하지 않습니다(PX-04).
 - **실제 고객 요청:** JSM 요청에는 실제 고객 정보가 있으므로 요구사항 PR-04(승인, 처리 리전, 보존, 열람 권한) 대상입니다. 시험은 내용을 지어낸 요청으로 합니다.
@@ -140,7 +172,7 @@
 
 ### 동작 흐름
 
-`접수 웹: JSM` → `GET /api/backend/v1/jsm-requests` → `backend`가 `OPSFLOW_JSM_PROJECT_KEYS`의 JSM 프로젝트에서 최근 요청을 검색(`created >= -30d`, 최신순, 50건)하고 `jsm_request`에 이미 있는 번호를 표시 → 엔지니어가 요청 하나를 체크 → `GET /api/backend/v1/jsm-request?key=` → `backend`가 `opsflow-bot` 토큰으로 요청을 읽음(제목, 요청자, 고객이 처음 쓴 본문. 댓글과 내부 메모는 뺌)과 요청을 만들 때 올린 첨부파일 목록을 읽음(댓글로 나중에 올린 파일은 뺌) → **상세 내용** 칸에 채움 → 평소처럼 초안·검토 → `opsflow-intake-submit-api`가 접수 ID와 함께 `jsm_request`에 요청 번호를 선점 → 설명 맨 위에 `JSM 요청: <링크>`가 있는 Jira 이슈 → 화면이 `GET /api/backend/v1/jsm-attachment`로 첨부파일을 받아 `/api/intake/v1/attach`로 그 이슈에 올림.
+`접수 웹: JSM` → `GET /api/backend/v1/jsm-requests` → `backend`가 `OPSFLOW_JSM_PROJECT_KEYS`의 JSM 프로젝트에서 최근 요청을 검색(`created >= -30d`, 최신순, 50건)하고 `jsm_request`에 이미 있는 번호를 표시 → 엔지니어가 요청 하나를 체크 → `GET /api/backend/v1/jsm-request?key=` → `backend`가 `opsflow-bot` 토큰으로 요청을 읽음(제목, 요청자, 고객이 처음 쓴 본문. 댓글과 내부 메모는 뺌)과 요청을 만들 때 올린 첨부파일 목록을 읽음(댓글로 나중에 올린 파일은 뺌) → **상세 내용** 칸에 채움 → 평소처럼 초안·검토 → `opsflow-intake-submit-api`가 접수 ID와 함께 `jsm_request`에 요청 번호를 선점(이슈마다 순번이 붙은 한 줄) → 설명 맨 위에 `JSM 요청: <링크>`가 있는 Jira 이슈 → 화면이 `GET /api/backend/v1/jsm-attachment`로 첨부파일을 받아 `/api/intake/v1/attach`로 그 이슈에 올림.
 
 ### 단계
 
@@ -193,7 +225,7 @@
   3. `Postgres - 접수 ID 선점`: **Query**를 [`jira-submission-guard.sql`](../../workflows/opsflow-intake-submit-api/jira-submission-guard.sql)의 **2J)**로 바꾸고, **Query Parameters**(Expression):
 
      ```text
-     {{ [ $('Code - 등록 요청 검증').first().json.intake_id, $('Code - 등록 요청 검증').first().json.mail_message_key, $('Code - 등록 요청 검증').first().json.mail_sender, $('Code - 등록 요청 검증').first().json.mail_sent_at, $('Code - 등록 요청 검증').first().json.mail_subject_norm, $('Code - 등록 요청 검증').first().json.customer, $('Code - 등록 요청 검증').first().json.mail_references_json, $('Code - 등록 요청 검증').first().json.mail_quotes_json, $('Code - 등록 요청 검증').first().json.jsm_key ] }}
+     {{ [ $('Code - 등록 요청 검증').first().json.intake_id, $('Code - 등록 요청 검증').first().json.mail_message_key, $('Code - 등록 요청 검증').first().json.mail_sender, $('Code - 등록 요청 검증').first().json.mail_sent_at, $('Code - 등록 요청 검증').first().json.mail_subject_norm, $('Code - 등록 요청 검증').first().json.customer, $('Code - 등록 요청 검증').first().json.mail_references_json, $('Code - 등록 요청 검증').first().json.mail_quotes_json, $('Code - 등록 요청 검증').first().json.jsm_key, $('Code - 등록 요청 검증').first().json.jsm_known_json ] }}
      ```
 
   4. `Postgres - Jira 키 저장`: **Query**를 같은 파일의 **3J)**로 바꿉니다. 매개변수는 그대로 둡니다.
@@ -215,7 +247,7 @@
   2. OpsFlow에서 **OCI-HelpCenter (JSM)**을 고릅니다. **OCI-HelpCenter (JSM) 최근 요청** 목록이 나오면 테스트 요청을 체크합니다.
   3. 초안을 만들고 확인한 뒤 **Jira에 등록**을 누릅니다.
   4. **새 요청 접수**를 누르고 **OCI-HelpCenter (JSM)**을 골라 목록에서 같은 요청을 봅니다.
-- **성공 시:** 2에서 목록에 테스트 요청이 번호, 제목, 요청자, 시각(KST), JSM 상태와 함께 나오고, 체크하면 요청 카드가 나오고 **상세 내용**에 댓글 없이 요청 본문만 채워집니다. 3에서 설명이 `OCI-HelpCenter (JSM) 요청:`과 요청 링크로 시작하는 이슈가 생깁니다. 4에서 그 요청이 흐리게 `등록됨 <INTERNAL_ISSUE_KEY>`로 보이고 체크할 수 없습니다.
+- **성공 시:** 2에서 목록에 테스트 요청이 번호, 제목, 요청자, 시각(KST), JSM 상태와 함께 나오고, 체크하면 요청 카드가 나오고 **상세 내용**에 댓글 없이 요청 본문만 채워집니다. 3에서 설명이 `OCI-HelpCenter (JSM) 요청:`과 요청 링크로 시작하는 이슈가 생깁니다. 4에서 그 요청이 흐리게 `등록됨 <INTERNAL_ISSUE_KEY>`로 보이고, 체크하면 빨간 안내가 나오며 **초안 만들기**가 꺼져 있습니다.
 - **실패 시 확인:** 요청이 있는데 목록이 비어 있음: 30일보다 오래됐거나(**목록에 없으면 요청 번호로 불러오기** 사용) 4D.1 권한이 없습니다. *목록을 불러오지 못했습니다(HTTP 502)*: `sudo docker compose logs --tail 20 backend`와 4D.1을 확인합니다. *OpsFlow에서 불러오도록 정한 JSM 프로젝트가 아닙니다*(번호 직접 입력 시): 그 프로젝트가 `OPSFLOW_JSM_PROJECT_KEYS`에 없습니다. *JSM 스페이스가 아직 연결되지 않았습니다*: 값이 비어 있습니다. *볼 수 없습니다*나 *찾지 못했습니다*: 4D.1. 이슈에 링크 없이 번호만 있음: 설정 화면의 Jira 주소가 비어 있습니다.
 
 > **참고** `<OPSFLOW_URL>`: OpsFlow 주소. SSH 포워딩한 `http://localhost:<INTAKE_LOCAL_PORT>`([Phase 3의 3.8](phase-3.md#38-설정-화면-읽기))나, [Phase 8](phase-8.md#한국어) 뒤에는 공개 주소입니다. `<INTERNAL_ISSUE_KEY>`: 3에서 만든 내부 이슈 키.
@@ -230,9 +262,41 @@
 - **성공 시:** 2에서 카드의 *Jira에 올릴 파일 1개 (고객이 처음 요청할 때 올린 첨부)* 아래에 `first.txt`만 보이고, 카드 설명 끝에 *댓글 등 나중에 올린 첨부 1개는 옮기지 않음(JSM에서 확인)*이 붙고, 새 이슈에 `first.txt`만 있습니다. 3에서는 결과 화면에 첨부했다고 나옵니다.
 - **실패 시 확인:** `first.txt`가 빠지고 2개로 세어짐: 요청 생성 60초 뒤에 붙은 파일입니다. JSM 요청의 **기록(History)**에서 시각을 비교하고 Jira에서 직접 첨부합니다. *실패 · JSM에서 내려받지 못함*: `sudo docker compose logs --tail 20 backend`(Jira가 403이면 서비스 계정이 첨부를 못 봄, 4D.1). *15MB 초과*: Jira에서 직접 첨부합니다.
 
+#### 4D.7 요청 하나를 고객사별로 나눠 등록하기
+
+JSM 요청 하나라도 고객사나 테넌시마다 완료 시점이 다르면 이슈를 따로 만들어야 할 수 있습니다.
+
+> **이미 되어 있다면** 이 저장소로 새로 구축했다면(1C.7의 테이블, 4B.1b에서 붙여 넣은 워크플로) 4로 갑니다. 1~3은 `jsm_request` 테이블에 `seq` 열이 없는 시스템을 바꾸는 순서입니다.
+
+- **화면:** `<OPS_DIR>`의 VM 셸, n8n → `opsflow-intake-submit-api`, 이어서 브라우저 `<OPSFLOW_URL>`.
+- **할 일:**
+  1. 아래 블록을 실행합니다. 바로 이어서 2를 합니다. 2를 Publish할 때까지는 모든 등록이 이슈를 만들기 전에 오류로 멈춥니다.
+  2. n8n에서 바꿉니다.
+     - `Code - 등록 요청 검증`: 코드를 [`code-submit-validate.js`](../../workflows/opsflow-intake-submit-api/code-submit-validate.js)로 바꿉니다.
+     - `Postgres - 접수 ID 선점`: **Query**를 **2J)**로, **Query Parameters**(Expression)를 목록으로 바꿉니다. 둘 다 4D.4의 3에 있습니다. 목록은 `jsm_known_json`으로 끝납니다.
+     - **Publish**: Publish 타임라인에서 직전 버전을 확인하고 가운데 숫자를 올립니다. 예: **Version name** `vX.Y.Z - JSM 요청 나눠 등록 추가`, **Describe changes** `등록 요청 검증: 확인한 이슈 키(known) 추가, 접수 ID 선점: 2J 쿼리와 10번째 매개변수 교체`.
+  3. [GitHub 변경 반영](../operations-runbook.md#github-변경-반영)의 블록으로 화면과 `backend`를 바꾸고, 브라우저를 Ctrl+Shift+R로 새로 고칩니다.
+  4. **OCI-HelpCenter (JSM)**을 고르고 4D.5에서 등록한 테스트 요청을 체크합니다. 빨간 안내에 등록된 이슈가 나옵니다.
+  5. *…와 별개의 이슈 등록 건임을 직접 확인했습니다*를 체크하고 초안을 만든 뒤, **다른 고객사**를 골라 **Jira에 등록**을 누릅니다.
+- **붙여 넣을 내용:**
+
+  ```bash
+  git -C ~/opsflow-repo pull --ff-only
+  cd <OPS_DIR>
+  sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -v ON_ERROR_STOP=1 < ~/opsflow-repo/db/migrations/0015_jsm_split.sql
+  sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -c '\d jsm_request'
+  ```
+
+- **성공 시:** 블록이 `COMMIT`을 출력하고, 테이블에 `seq`, `customer` 열과 기본 키 `(jsm_key, seq)`가 보입니다. 4에서는 확인란을 체크할 때까지 **초안 만들기**가 꺼져 있습니다. 5에서 두 번째 이슈가 생기고, 목록에 `등록됨 <INTERNAL_ISSUE_KEY> 외 1건`으로 보이며, 요청을 체크하면 두 이슈가 고객사와 함께 나옵니다.
+- **실패 시 확인:**
+  - n8n 실행에 `column "seq" of relation "jsm_request" does not exist`: 1을 실행하지 않았습니다.
+  - `there is no unique or exclusion constraint matching the ON CONFLICT specification`: `Postgres - 접수 ID 선점`에 예전 쿼리가 남아 있습니다.
+  - `bind message supplies 9 parameters, but prepared statement "" requires 10`: **Query Parameters**의 마지막 값이 빠졌습니다.
+  - 확인란을 체크했는데 *이미 등록된 OCI-HelpCenter (JSM) 요청입니다*: `Code - 등록 요청 검증`에 예전 코드가 있거나, 그사이 동료가 같은 요청을 등록했습니다. 요청을 다시 체크해 이슈 목록을 확인합니다.
+
 ### 완료 확인
 
-- 테스트 JSM 요청이 링크가 있는 내부 이슈 하나가 되고, 그 뒤 목록에서 등록됨으로 보이며 번호로 다시 불러와도 거절되고, 내부 메모는 초안에 들어가지 않습니다.
+- 테스트 JSM 요청이 링크가 있는 내부 이슈 하나가 되고, 그 뒤 목록에서 등록됨으로 보이며 확인란을 체크해야만 이슈를 더 만들 수 있고, 내부 메모는 초안에 들어가지 않습니다.
 
 ### 참고 사항
 

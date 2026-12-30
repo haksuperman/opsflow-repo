@@ -205,8 +205,9 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .jsm-item:hover { background: var(--sunk); }
 .jsm-item input { margin: 0; accent-color: var(--accent); }
 .jsm-item.is-on { background: var(--accent-soft); }
-.jsm-item.is-done { cursor: default; color: var(--text-3); }
-.jsm-item.is-done:hover { background: none; }
+.jsm-item.is-done { color: var(--text-3); }
+.jsm-item.is-off { cursor: default; }
+.jsm-item.is-off:hover { background: none; }
 .jsm-item-key { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .jsm-item-org { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text); }
 .jsm-item-org.is-none { color: var(--text-3); }
@@ -579,12 +580,12 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 #mail-quoted-hint ul { margin: 2px 0 0; padding-left: 18px; }  /* 체크박스 기본 여백(4+3)+너비 16+간격 8: 글자 시작에 맞춘다 */
 .mail-verdict { display: grid; gap: 10px; margin-top: 16px; }
 .mail-verdict[hidden] { display: none; }
-#mail-check { white-space: normal; }
+.mail-verdict .alert { white-space: normal; }
 .mail-check-text { margin: 0; white-space: pre-line; }
 .alert a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-#mail-check .check { margin-top: 10px; padding-top: 10px; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 25%, transparent);
+.mail-verdict .check { margin-top: 10px; padding-top: 10px; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 25%, transparent);
   display: flex; align-items: flex-start; color: var(--text); font-weight: 500; }
-#mail-check .check input { margin-top: 3px; flex: none; }
+.mail-verdict .check input { margin-top: 3px; flex: none; }
 .note.blocked { color: var(--danger); font-weight: 500; }
 .mailcard-files { display: grid; gap: 10px; }
 .mailcard-files-title { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 14px; font-weight: 600; }
