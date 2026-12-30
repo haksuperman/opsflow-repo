@@ -93,7 +93,9 @@ AI fills in the title, customer, customer contact, origin, start date, assignee 
 In the Jira description the summary comes first, then a divider, then the source text.
 
 - A table copied from Excel into **상세 내용** becomes a Jira table.
-- Tables and pictures inside a mail are not placed in the text: the table arrives as lines of text and the pictures are in the attachments. If you need them in place, edit the description in Jira and paste them there.
+- Pictures in the body and signature of a mail file are shown at the place they had in the mail. They are also in the attachments. Files such as Excel, PPT or logs are only in the attachments.
+- If a line such as `[사진 1: image001.png]` is left in the text, that picture could not be placed. Open it in the attachments.
+- A table inside a mail arrives as lines of text. If you need the table, edit the description in Jira and paste it there.
 - Very long source text is shown in a code block.
 
 The Jira field **소통 타이틀** is filled with what to search for in the original channel. Copy it into the mailbox or JSM search.
@@ -281,7 +283,9 @@ AI가 제목, 고객사, 고객담당자, 발생 경로, 시작일, 담당자, �
 Jira 설명에는 요약이 먼저 나오고, 구분선 아래에 원문이 나옵니다.
 
 - 엑셀에서 복사해 **상세 내용**에 붙여 넣은 표는 Jira 표로 들어갑니다.
-- 메일 안의 표와 사진은 본문의 제자리에 들어가지 않습니다. 표는 글자 줄로 풀리고 사진은 첨부에 있습니다. 제자리에 필요하면 Jira에서 설명을 편집해 붙여 넣습니다.
+- 메일 파일의 본문과 서명에 있던 사진은 메일에서 있던 자리에 보입니다. 첨부에도 함께 있습니다. 엑셀, PPT, 로그 같은 파일은 첨부에만 있습니다.
+- 원문에 `[사진 1: image001.png]` 같은 줄이 남아 있으면 그 사진을 자리에 넣지 못한 것입니다. 첨부에서 열어 봅니다.
+- 메일 안의 표는 글자 줄로 풀립니다. 표가 필요하면 Jira에서 설명을 편집해 붙여 넣습니다.
 - 아주 긴 원문은 코드 블록으로 보입니다.
 
 **소통 타이틀**에는 소통 채널에서 원본을 찾을 때 쓰는 값이 자동으로 들어갑니다. 그대로 복사해 메일함이나 JSM에서 검색합니다.

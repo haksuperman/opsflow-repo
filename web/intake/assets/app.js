@@ -204,6 +204,7 @@
     progress(0);
     let ok = 0;
     const fails = [];
+    const pictures = [];
     for (let i = 0; i < files.length; i++) {
       title.textContent = "Jira 이슈에 파일을 첨부하고 있습니다";
       sub.textContent = (i + 1) + " / " + files.length + " · 창을 닫지 말고 잠시 기다려 주세요.";
@@ -224,11 +225,24 @@
       const res = await postForm(API.attach, form, TIMEOUT_MS.attach);
       if (res.http === 200 && res.data && res.data.status === "ok") {
         ok += 1; setAttachState(rows[i], "ok");
+        if (files[i].mark && files[i].shown) pictures.push({ id: String(res.data.attachment_id || ""), mark: files[i].mark, ...files[i].shown });
       } else {
         fails.push(files[i].name);
         setAttachState(rows[i], "fail", "실패" + (res.http ? " · HTTP " + res.http : res.aborted ? " · 시간 초과" : " · 연결 실패"));
       }
       progress(i + 1);
+    }
+    // 메일 본문에 있던 사진: 다 올린 뒤 한 번만 Jira 설명을 고쳐, 원문의 「[사진 …]」 자리에 사진을 넣는다.
+    let placed = 0;
+    if (pictures.length) {
+      title.textContent = "본문 사진을 원문 자리에 넣고 있습니다";
+      sub.textContent = "창을 닫지 말고 잠시 기다려 주세요.";
+      const form = new FormData();
+      form.append("intake_id", intakeId);
+      form.append("jira_key", jiraKey);
+      form.append("pictures", JSON.stringify(pictures));
+      const res = await postForm(API.attach, form, TIMEOUT_MS.attach);
+      if (res.http === 200 && res.data && res.data.status === "ok") placed = Number(res.data.placed) || 0;
     }
     bar.hidden = true;
     if (!files.length) {
@@ -242,6 +256,13 @@
       box.classList.add("partial"); icon.setAttribute("href", "#i-alert");
       title.textContent = "파일 " + files.length + "개 중 " + ok + "개를 첨부했습니다";
       sub.textContent = "실패한 " + fails.length + "개는 Jira 이슈에서 직접 첨부하세요.";
+    }
+    if (pictures.length) {
+      const note = placed >= pictures.length
+        ? "본문 사진 " + placed + "개는 이슈 설명의 원래 자리에도 넣었습니다."
+        : "본문 사진 " + (pictures.length - placed) + "개는 첨부했지만 이슈 설명에는 넣지 못했습니다. 설명의 「[사진 번호: 이름]」 자리를 보고 첨부파일에서 확인하세요.";
+      if (placed < pictures.length) { box.className = "result-attach partial"; icon.setAttribute("href", "#i-alert"); }
+      sub.textContent = [note, sub.textContent].filter(Boolean).join(" ");
     }
     sub.hidden = !sub.textContent;
   }
@@ -312,7 +333,7 @@
     const attachments = mail.attachments.filter(a => withQuoted || !a.quoted);
     const left = mail.attachments.length - attachments.length;
     // 내용을 꺼내지 못했거나 너무 크면 올리지 않고, Jira에서 직접 첨부하도록 안내한다.
-    state.mailFiles = attachments.map(a => ({ name: a.name, size: a.blob ? a.blob.size : a.size, blob: a.blob,
+    state.mailFiles = attachments.map(a => ({ name: a.name, size: a.blob ? a.blob.size : a.size, blob: a.blob, mark: a.mark || "", shown: a.shown || null,
       tag: a.isMessage ? "첨부 메일" : a.inline ? "본문 이미지" : "첨부" }))
     .map(f => Object.assign(f, {
       note: !f.blob ? "직접 첨부" : f.size > ATTACH_MAX ? "15MB 초과 · 직접 첨부" : "",
@@ -346,6 +367,11 @@
   // 메일 경로의 원문: 상세 내용 칸 없이 메일 파일에서 만든다(머리글 줄 + 새로 쓴 본문, 인용은 선택 시).
   function mailSource() {
     return state.mail ? Mail.composeSource(state.mail, $("#mail-include-quoted").checked).slice(0, LIMITS.source) : "";
+  }
+  // AI 초안에는 사진 자리 표시(「[사진 1: 이름]」 줄)를 빼고 보낸다. Jira 설명에 들어갈 원문에는 그대로 둔다.
+  function withoutMarks(text) {
+    const marks = new Set((state.mailFiles || []).map(f => f.mark).filter(Boolean));
+    return text.split("\n").filter(line => !marks.has(line)).join("\n").replace(/\n{3,}/g, "\n\n");
   }
 
   // 접수 경로에 따라 입력 칸을 나눈다: 메일은 파일만(중복 확인을 위해), 메신저·유선은 직접 입력.
@@ -892,7 +918,7 @@
       $("#draft-elapsed").textContent = String(Math.floor((Date.now() - started) / 1000));
     }, 1000);
 
-    const res = await post(API.draft, state.input, TIMEOUT_MS.draft);
+    const res = await post(API.draft, isMail ? { ...state.input, source_text: withoutMarks(text) } : state.input, TIMEOUT_MS.draft);
 
     clearInterval(tick);
     $("#draft-elapsed").textContent = "0";
@@ -1830,11 +1856,13 @@
     return { status: "ok", verdict: issues.size ? "linked" : "unknown", same_mail: null, issues: [...issues.values()].slice(0, 5) };
   }
 
+  let mockAttachId = 0;
   async function mockPostForm(url, form) {
     await new Promise(r => setTimeout(r, 900));  // 미리보기에서 올리는 중 상태가 보이도록 조금 기다린다.
     const f = form.get("file");
+    if (form.get("pictures")) return { http: 200, data: { status: "ok", placed: JSON.parse(form.get("pictures")).length } };
     if (!/^opsflow-/.test(String(form.get("intake_id"))) || !form.get("jira_key") || !f) return { http: 400, data: { status: "invalid" } };
-    return { http: 200, data: { status: "ok", jira_key: form.get("jira_key"), file_name: f.name } };
+    return { http: 200, data: { status: "ok", jira_key: form.get("jira_key"), file_name: f.name, attachment_id: String(10000 + (mockAttachId += 1)) } };
   }
 
   async function mockPost(url, body) {
