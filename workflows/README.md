@@ -35,7 +35,7 @@ How the admin uses each one is in the [admin guide](../docs/operations-runbook.m
 | Node | `<System> - <action>` | `Webhook - 초안 요청 수신`, `Jira - 담당자 그룹 조회`, `Code - 초안 응답 구성` |
 | Webhook path | `opsflow/<area>/v<major>/<action>` | `opsflow/intake/v1/draft` |
 | Web API path (nginx) | `/api/<area>/v<major>/<action>` | `/api/intake/v1/submit` |
-| Credential | `opsflow-<area>-<purpose>` | `opsflow-frontendhook-key` |
+| Credential | `opsflow-<area>-<purpose>` | `opsflow-intake-webhook-key` |
 | Environment variable | `OPSFLOW_<AREA>_<PURPOSE>` | `OPSFLOW_INTAKE_WEBHOOK_KEY` |
 | Jira group | Free; must match the n8n group lookup URL | `<JIRA_TEAM_GROUP>` (assignee dropdown members) |
 | New database objects | snake_case | `jira_submission_guard` |
@@ -98,7 +98,7 @@ n8n 워크플로 9개를 만드는 데 필요한 파일입니다. 실제 값, �
 | 노드 | `<시스템> - <동작>` | `Webhook - 초안 요청 수신`, `Jira - 담당자 그룹 조회`, `Code - 초안 응답 구성` |
 | Webhook 경로 | `opsflow/<영역>/v<주 버전>/<동작>` | `opsflow/intake/v1/draft` |
 | 웹 API 경로(nginx) | `/api/<영역>/v<주 버전>/<동작>` | `/api/intake/v1/submit` |
-| 자격 증명 | `opsflow-<영역>-<용도>` | `opsflow-frontendhook-key` |
+| 자격 증명 | `opsflow-<영역>-<용도>` | `opsflow-intake-webhook-key` |
 | 환경 변수 | `OPSFLOW_<영역>_<용도>` | `OPSFLOW_INTAKE_WEBHOOK_KEY` |
 | Jira 그룹 | 자유. n8n 그룹 조회 URL과 같아야 함 | `<JIRA_TEAM_GROUP>` (담당자 드롭다운 멤버) |
 | 새 DB 객체 | snake_case | `jira_submission_guard` |

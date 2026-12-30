@@ -47,7 +47,7 @@
 ### 4B.2 Create the workflow and webhook
 
 - **Where:** n8n → **Overview** → **Create workflow**.
-- **Do:** name `opsflow-intake-submit-api`, tags `opsflow`, `intake`, `api`. Add **Webhook**, named `Webhook - 등록 요청 수신`: **HTTP Method** `POST`; **Path** `opsflow/intake/v1/submit`; **Authentication** *Header Auth*, credential `opsflow-frontendhook-key`; **Respond** *Using 'Respond to Webhook' Node*.
+- **Do:** name `opsflow-intake-submit-api`, tags `opsflow`, `intake`, `api`. Add **Webhook**, named `Webhook - 등록 요청 수신`: **HTTP Method** `POST`; **Path** `opsflow/intake/v1/submit`; **Authentication** *Header Auth*, credential `opsflow-intake-webhook-key`; **Respond** *Using 'Respond to Webhook' Node*.
 - **Success:** the production URL ends with `/webhook/opsflow/intake/v1/submit`.
 
 ### 4B.3 Read the team group again
@@ -403,7 +403,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
 #### 4B.2 워크플로와 Webhook 만들기
 
 - **화면:** n8n → **Overview** → **Create workflow**.
-- **할 일:** 이름 `opsflow-intake-submit-api`, 태그 `opsflow`, `intake`, `api`. **Webhook**을 추가하고 이름을 `Webhook - 등록 요청 수신`으로 합니다. **HTTP Method** `POST`, **Path** `opsflow/intake/v1/submit`, **Authentication** *Header Auth*(자격 증명 `opsflow-frontendhook-key`), **Respond** *Using 'Respond to Webhook' Node*.
+- **할 일:** 이름 `opsflow-intake-submit-api`, 태그 `opsflow`, `intake`, `api`. **Webhook**을 추가하고 이름을 `Webhook - 등록 요청 수신`으로 합니다. **HTTP Method** `POST`, **Path** `opsflow/intake/v1/submit`, **Authentication** *Header Auth*(자격 증명 `opsflow-intake-webhook-key`), **Respond** *Using 'Respond to Webhook' Node*.
 - **성공 시:** Production URL이 `/webhook/opsflow/intake/v1/submit`으로 끝납니다.
 
 #### 4B.3 팀 그룹 다시 읽기

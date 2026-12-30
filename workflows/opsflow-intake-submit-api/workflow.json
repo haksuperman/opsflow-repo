@@ -17,7 +17,7 @@
       "credentials": {
         "httpHeaderAuth": {
           "id": null,
-          "name": "opsflow-frontendhook-key"
+          "name": "opsflow-intake-webhook-key"
         }
       },
       "position": [

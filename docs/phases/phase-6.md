@@ -131,7 +131,12 @@ Workflow `opsflow-intake-delete-api`:
 
 - **Where:** Jira, then n8n, then the VM shell, then the browser.
 - **Do:**
-  1. Jira → the request space → **Space settings** → **Permissions**: give *Delete issues* to the role of `opsflow-bot`. If people share that role, they can then delete issues in Jira too; to avoid that, make a separate role for `opsflow-bot` with its present permissions plus *Delete issues*. The token needs no change: `write:jira-work` includes deleting issues.
+  1. Give `opsflow-bot` a role of its own that may delete issues. The member role (구성원) cannot, and people keep that role unchanged.
+     1. Jira → the request space → **스페이스 설정** (Space settings) → **액세스** (Access) → the gear at the top right → **역할 관리** (Manage roles) → **구성원** (Member) → **복제** (Duplicate).
+     2. Name `OpsFlow Bot`, description `OpsFlow 연동 계정 전용. 구성원 권한에 업무 항목 삭제를 더함`. Under *이슈 관리*, tick only **이슈 삭제** (Delete issues) and leave the rest as it is. Leave the assignment box at the bottom empty and click **만들기** (Create).
+     3. In the access list, open the role of `opsflow-bot` and tick `OpsFlow Bot`. **구성원** may stay ticked: the permissions add up, and the row shows *여러 (2개 역할)*.
+
+     The token needs no change: `write:jira-work` includes deleting issues.
   2. Open the current [`setup.html`](../../workflows/setup.html) as in [Phase 2B, step 2B.8b](phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows), enter your values, and paste `opsflow-intake-delete-api` as a new workflow with the tags `opsflow`, `intake`, `api`.
   3. **Publish** it. **Version name** `v1.0.0 - 최초 배포`, **Describe changes** `잘못 등록한 이슈 확인과 삭제, 관련 기록 정리`.
   4. Put the nginx template and the page on the VM with the block of [admin manual, *Apply a change from GitHub*](../operations-runbook.md#apply-a-change-from-github). There is no migration and no new `.env` value.
@@ -149,9 +154,11 @@ Workflow `opsflow-intake-delete-api`:
 
 - **Success:** the workflow has 24 nodes and no red warning. The block prints `delete without sign-in 401`. After sub-step 7 a note says *… 이슈를 삭제하고 관련 기록을 정리했습니다*, the key no longer opens in Jira, and **변경 기록** shows `issue.delete`. Typing the key again says *OpsFlow로 등록한 이슈가 아니거나 없는 키입니다*.
 - **If it fails:**
+  - **복제** or **만들기** is blocked, or Jira asks you to upgrade: the Free plan cannot create or change space roles.
+  - *(HTTP 403)*: the **Webhook** node uses another Header Auth credential than the other intake workflows. Pick `opsflow-intake-webhook-key` and publish again.
   - The block prints `404`: nginx still has the old template; do sub-step 4 again.
   - *이슈 삭제 기능이 응답하지 않습니다(HTTP 404)*: the workflow is not published.
-  - *OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다*: do sub-step 1. Also check that the changed role is the one `opsflow-bot` has.
+  - *OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다*: do sub-step 1. Also check that `opsflow-bot` has the role `OpsFlow Bot` in the access list.
   - *Jira에서 이슈를 확인하지 못했습니다*: n8n → **Executions** → `opsflow-intake-delete-api`, and look at the output of `Jira - 봇 권한 조회` and `Jira - 이슈 조회`. `401`: the token expired.
   - *Jira 이슈는 삭제됐지만 OpsFlow 기록을 정리하지 못했습니다*: type the same key again. The page says it is already deleted in Jira, and **남은 기록 정리** removes the rest.
 
@@ -300,7 +307,12 @@ To bring in a new version, follow [admin manual, *Apply GitHub changes*](../oper
 
 - **화면:** Jira, 이어서 n8n, VM 셸, 브라우저.
 - **할 일:**
-  1. Jira → 요청 스페이스 → **Space settings** → **Permissions**: `opsflow-bot`의 역할에 *이슈 삭제*(Delete issues)를 줍니다. 사람도 같은 역할을 쓰면 그 사람들도 Jira에서 이슈를 지울 수 있게 됩니다. 이를 피하려면 지금 권한에 *이슈 삭제*를 더한 `opsflow-bot` 전용 역할을 따로 만듭니다. 토큰은 바꾸지 않습니다. `write:jira-work`에 이슈 삭제가 들어 있습니다.
+  1. `opsflow-bot`에 이슈를 삭제할 수 있는 전용 역할을 줍니다. 구성원 역할로는 삭제할 수 없고, 사람들의 구성원 역할은 그대로 둡니다.
+     1. Jira → 요청 스페이스 → **스페이스 설정**(Space settings) → **액세스**(Access) → 오른쪽 위 톱니바퀴 → **역할 관리**(Manage roles) → **구성원**(Member) → **복제**(Duplicate).
+     2. 이름 `OpsFlow Bot`, 설명 `OpsFlow 연동 계정 전용. 구성원 권한에 업무 항목 삭제를 더함`. *이슈 관리* 아래에서 **이슈 삭제**(Delete issues)만 체크하고 나머지는 그대로 둡니다. 맨 아래 할당 칸은 비워 두고 **만들기**(Create)를 누릅니다.
+     3. 액세스 목록에서 `opsflow-bot`의 역할을 열어 `OpsFlow Bot`을 체크합니다. **구성원**은 체크된 채로 두어도 됩니다. 권한이 합쳐지고, 목록에는 *여러 (2개 역할)*로 보입니다.
+
+     토큰은 바꾸지 않습니다. `write:jira-work`에 이슈 삭제가 들어 있습니다.
   2. [Phase 2B의 2B.8b](phase-2b.md#2b8b-값을-넣고-워크플로-복사하기)처럼 최신 [`setup.html`](../../workflows/setup.html)을 열어 값을 넣고, `opsflow-intake-delete-api`를 새 워크플로로 붙여 넣습니다. 태그는 `opsflow`, `intake`, `api`입니다.
   3. **Publish**합니다. **Version name** `v1.0.0 - 최초 배포`, **Describe changes** `잘못 등록한 이슈 확인과 삭제, 관련 기록 정리`.
   4. [관리자 매뉴얼 「GitHub 변경 반영」](../operations-runbook.md#github-변경-반영)의 블록으로 nginx 템플릿과 화면을 VM에 넣습니다. 마이그레이션과 새 `.env` 값은 없습니다.
@@ -318,9 +330,11 @@ To bring in a new version, follow [admin manual, *Apply GitHub changes*](../oper
 
 - **성공 시:** 워크플로는 노드 24개이고 빨간 경고가 없습니다. 블록은 `delete without sign-in 401`을 보여 줍니다. 7번 뒤에는 *… 이슈를 삭제하고 관련 기록을 정리했습니다*가 뜨고, Jira에서 그 키가 열리지 않으며, **변경 기록**에 `issue.delete`가 있습니다. 같은 키를 다시 넣으면 *OpsFlow로 등록한 이슈가 아니거나 없는 키입니다*가 나옵니다.
 - **실패 시 확인:**
+  - **복제**나 **만들기**가 막혀 있거나 업그레이드 안내가 뜸: Free 요금제에서는 스페이스 역할을 만들거나 바꿀 수 없습니다.
+  - *(HTTP 403)*: **Webhook** 노드의 Header Auth 자격 증명이 다른 접수 워크플로와 다릅니다. `opsflow-intake-webhook-key`를 고르고 다시 Publish합니다.
   - 블록이 `404`: nginx가 예전 템플릿입니다. 4번을 다시 합니다.
   - *이슈 삭제 기능이 응답하지 않습니다(HTTP 404)*: 워크플로를 Publish하지 않았습니다.
-  - *OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다*: 1번을 합니다. 권한을 준 역할이 `opsflow-bot`의 역할인지도 봅니다.
+  - *OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다*: 1번을 합니다. 액세스 목록에서 `opsflow-bot`에 `OpsFlow Bot` 역할이 있는지도 봅니다.
   - *Jira에서 이슈를 확인하지 못했습니다*: n8n → **Executions** → `opsflow-intake-delete-api`에서 `Jira - 봇 권한 조회`와 `Jira - 이슈 조회`의 출력을 봅니다. `401`이면 토큰이 만료됐습니다.
   - *Jira 이슈는 삭제됐지만 OpsFlow 기록을 정리하지 못했습니다*: 같은 키를 다시 넣습니다. Jira에서 이미 삭제됐다고 나오고, **남은 기록 정리**가 나머지를 지웁니다.
 
@@ -360,3 +374,5 @@ To bring in a new version, follow [admin manual, *Apply GitHub changes*](../oper
 - [Jira Cloud REST API: Issues (delete issue)](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/)
 - [Jira Cloud REST API: Permissions (get my permissions)](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-permissions/)
 - [Jira scopes: `write:jira-work`](https://developer.atlassian.com/cloud/jira/platform/scopes-for-oauth-2-3LO-and-forge-apps/)
+- [Atlassian: Team-managed space permissions](https://support.atlassian.com/jira-software-cloud/docs/next-gen-permissions/)
+- [Atlassian: Manage how people and agents access your team-managed space](https://support.atlassian.com/jira-software-cloud/docs/manage-how-people-access-your-team-managed-project/)

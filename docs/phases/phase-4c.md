@@ -79,9 +79,9 @@
 
 ### 4C.6 Check the attachment settings
 
-- **Where:** Jira → **⚙ Settings** → **System** → **Attachments**; then the request space → **Space settings** → **Permissions**.
-- **Do:** check that attachments are enabled and note the maximum size. In the space permissions, check that the service account `opsflow-bot` has **Create attachments** through its role.
-- **Success:** attachments are on, the size limit is noted, and the role of `opsflow-bot` has **Create attachments**.
+- **Where:** Jira → **⚙ Settings** → **System** → **Attachments**; then the request space → **Space settings** → **Access**.
+- **Do:** check that attachments are enabled and note the maximum size. In the space's access list, check that the service account `opsflow-bot` has the member role (구성원), which can add attachments.
+- **Success:** attachments are on, the size limit is noted, and `opsflow-bot` is listed with the member role.
 - **If it fails:** without Jira admin rights the System menu is missing; ask an admin for the two values.
 
 ### 4C.7 Upload one synthetic file to a test issue
@@ -161,7 +161,7 @@
 
 - **Where:** n8n → **Overview** → **Create workflow**.
 - **Do:** name `opsflow-intake-mail-check-api`, tags `opsflow`, `intake`, `api`. The page calls it right after reading a mail file. It only reads `mail_message`; it never writes or calls Jira. It receives no body text or attachments (ML-10), only the mail key, the Message-IDs in the reply headers and the quoted blocks (sender, sent minute, normalised subject).
-  1. **Webhook**, named `Webhook - 메일 확인 요청 수신`: **HTTP Method** `POST`; **Path** `opsflow/intake/v1/mail-check`; **Authentication** *Header Auth*, credential `opsflow-frontendhook-key`; **Respond** *Using 'Respond to Webhook' Node*.
+  1. **Webhook**, named `Webhook - 메일 확인 요청 수신`: **HTTP Method** `POST`; **Path** `opsflow/intake/v1/mail-check`; **Authentication** *Header Auth*, credential `opsflow-intake-webhook-key`; **Respond** *Using 'Respond to Webhook' Node*.
   2. **Code**, named `Code - 메일 확인 요청 검증`, *Run Once for All Items*, JavaScript: paste [`code-mail-check-validate.js`](../../workflows/opsflow-intake-mail-check-api/code-mail-check-validate.js).
   3. **If**, named `If - 메일 확인 요청 통과`: **Boolean** → `{{ $json.ok }}` → *is true*. On **false** add **Respond to Webhook**, named `Respond - 메일 확인 검증 실패`: *JSON*, **Response Code** `400`, **Response Body** (Expression):
 
@@ -281,7 +281,7 @@
 - **Where:** n8n → **Overview** → **Create workflow**, then the VM shell in `<OPS_DIR>`, then the browser.
 - **Do:** after the issue is created, the page sends every listed file (attachments and inline images; there is no per-file choice, pictures found only in an earlier mail are left out as in 4C.14b, and the original mail file itself is not uploaded) one by one to a new API, which checks that the intake ID created that very issue and hands the file to Jira as an attachment. Files are not stored on the server (ML-10). A file over 15 MB, or one the browser cannot extract (for example a mail embedded in a `.msg`), is shown with a yellow *직접 첨부 필요* label and the reason next to its size (for example *15MB 초과*): attach it in Jira by hand.
   1. Create workflow `opsflow-intake-attach-api`, tags `opsflow`, `intake`, `api`, with these nodes:
-     - **Webhook** `Webhook - 첨부 요청 수신`: `POST`, **Path** `opsflow/intake/v1/attach`, *Header Auth* `opsflow-frontendhook-key`, **Respond** *Using 'Respond to Webhook' Node*.
+     - **Webhook** `Webhook - 첨부 요청 수신`: `POST`, **Path** `opsflow/intake/v1/attach`, *Header Auth* `opsflow-intake-webhook-key`, **Respond** *Using 'Respond to Webhook' Node*.
      - **Code** `Code - 첨부 요청 검증`: [`code-attach-validate.js`](../../workflows/opsflow-intake-attach-api/code-attach-validate.js).
      - **If** `If - 첨부 요청 통과`: `{{ $json.ok }}` *is true*; **false** → **Respond to Webhook** `Respond - 첨부 검증 실패`, `400`, body `{{ JSON.stringify({ status: "invalid", errors: $json.errors }) }}`.
      - **Postgres** `Postgres - 첨부 대상 확인` (same credential as `Postgres - 접수 ID 선점`): **Query** from `SELECT EXISTS` in [`attach-target.sql`](../../workflows/opsflow-intake-attach-api/attach-target.sql), **Query Parameters** `{{ [ $json.intake_id, $json.jira_key ] }}`.
@@ -326,7 +326,7 @@
 
 - **Where:** Jira, then n8n → `opsflow-intake-attach-api`, then the VM shell and the browser.
 - **Do:** pictures of the mail body and signature appear in the Jira description, below the divider, at the place they had in the mail. Files such as Excel, PPT or logs stay attachments only. The page puts a line such as `[사진 1: image001.png]` at each place; Jira can show a picture only after it is uploaded, so when all files are up the page calls the attach API once more and the workflow swaps those lines for the pictures.
-  1. Jira → the request space → **Space settings** → **Permissions**: *Edit issues* includes the role of `opsflow-bot`.
+  1. Jira → the request space → **Space settings** → **Access**: `opsflow-bot` has the member role (구성원), which can edit issues.
   2. If you pasted the current 19-node workflow in 4C.9b, go to item 4. Otherwise open [`setup.html`](../../workflows/setup.html) as in [step 2B.8b](phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows), fill in **Jira Cloud ID** and press **복사** next to `opsflow-intake-attach-api`. This workflow needs no other value.
   3. n8n → open the existing `opsflow-intake-attach-api`. Click the empty canvas, press **Ctrl+A** and **Delete**, then **Ctrl+V**. Check that every node has its credential, then **Publish**: **Version name** `v1.1.0 - 메일 본문 사진을 설명 제자리에 표시`, **Describe changes** `If - 파일 첨부 요청과 사진 표시 노드 6개 추가, 첨부 요청 검증·첨부 완료 응답 수정`.
   4. Deploy the page files with the block of [Apply a change from GitHub](../operations-runbook.md#apply-a-change-from-github), after n8n, and press Ctrl+Shift+R.
@@ -446,9 +446,9 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 #### 4C.6 첨부 설정 확인
 
-- **화면:** Jira → **⚙ Settings** → **System** → **Attachments**, 이어서 요청 스페이스 → **Space settings** → **Permissions**.
-- **할 일:** 첨부가 켜져 있는지와 최대 크기를 확인합니다. 스페이스 권한에서 서비스 계정 `opsflow-bot`의 역할에 **Create attachments**가 있는지 확인합니다.
-- **성공 시:** 첨부가 켜져 있고 크기 상한을 적었으며, `opsflow-bot`의 역할에 **Create attachments**가 있습니다.
+- **화면:** Jira → **⚙ Settings** → **System** → **Attachments**, 이어서 요청 스페이스 → **Space settings** → **Access**(액세스).
+- **할 일:** 첨부가 켜져 있는지와 최대 크기를 확인합니다. 스페이스 액세스 목록에서 서비스 계정 `opsflow-bot`이 첨부를 올릴 수 있는 구성원 역할인지 확인합니다.
+- **성공 시:** 첨부가 켜져 있고 크기 상한을 적었으며, `opsflow-bot`이 구성원 역할로 보입니다.
 - **실패 시 확인:** Jira 관리자 권한이 없으면 System 메뉴가 보이지 않습니다. 관리자에게 두 값을 요청합니다.
 
 #### 4C.7 테스트 이슈에 가상 파일 하나 올리기
@@ -528,7 +528,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 - **화면:** n8n → **Overview** → **Create workflow**.
 - **할 일:** 이름 `opsflow-intake-mail-check-api`, 태그 `opsflow`, `intake`, `api`. 페이지가 메일 파일을 읽은 직후 이 API를 부릅니다. `mail_message`를 읽기만 하고 쓰지 않으며 Jira도 부르지 않습니다. 본문과 첨부는 받지 않고(ML-10) 메일 키, 회신 헤더의 Message-ID, 본문 인용 블록(발신자, 보낸 시각(분), 정규화한 제목)만 받습니다.
-  1. **Webhook**, 이름 `Webhook - 메일 확인 요청 수신`: **HTTP Method** `POST`, **Path** `opsflow/intake/v1/mail-check`, **Authentication** *Header Auth*(자격 증명 `opsflow-frontendhook-key`), **Respond** *Using 'Respond to Webhook' Node*.
+  1. **Webhook**, 이름 `Webhook - 메일 확인 요청 수신`: **HTTP Method** `POST`, **Path** `opsflow/intake/v1/mail-check`, **Authentication** *Header Auth*(자격 증명 `opsflow-intake-webhook-key`), **Respond** *Using 'Respond to Webhook' Node*.
   2. **Code**, 이름 `Code - 메일 확인 요청 검증`, *Run Once for All Items*, JavaScript: [`code-mail-check-validate.js`](../../workflows/opsflow-intake-mail-check-api/code-mail-check-validate.js)를 붙여 넣습니다.
   3. **If**, 이름 `If - 메일 확인 요청 통과`: **Boolean** → `{{ $json.ok }}` → *is true*. **false** 출력에 **Respond to Webhook**을 추가하고 이름을 `Respond - 메일 확인 검증 실패`로 합니다. *JSON*, **Response Code** `400`, **Response Body**(Expression):
 
@@ -648,7 +648,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 - **화면:** n8n → **Overview** → **Create workflow**, 이어서 `<OPS_DIR>`의 VM 셸, 브라우저.
 - **할 일:** 이슈를 만든 뒤 페이지가 목록의 파일(첨부와 본문 이미지. 파일별로 고르지 않고, 이전 메일에만 있는 사진은 4C.14b처럼 빼고, 원본 메일 파일 자체는 올리지 않음)을 모두 하나씩 새 API로 보냅니다. API는 그 접수 ID로 만든 바로 그 이슈인지 확인한 뒤 파일을 Jira 첨부로 넘깁니다. 서버에는 파일을 저장하지 않습니다(ML-10). 15MB를 넘거나 브라우저가 꺼내지 못한 파일(예: `.msg` 안에 넣은 메일)은 노란 *직접 첨부 필요* 딱지와 크기 옆 이유(예: *15MB 초과*)로 보이며 Jira에서 직접 올립니다.
   1. 워크플로 `opsflow-intake-attach-api`(태그 `opsflow`, `intake`, `api`)를 만들고 아래 노드를 둡니다.
-     - **Webhook** `Webhook - 첨부 요청 수신`: `POST`, **Path** `opsflow/intake/v1/attach`, *Header Auth* `opsflow-frontendhook-key`, **Respond** *Using 'Respond to Webhook' Node*.
+     - **Webhook** `Webhook - 첨부 요청 수신`: `POST`, **Path** `opsflow/intake/v1/attach`, *Header Auth* `opsflow-intake-webhook-key`, **Respond** *Using 'Respond to Webhook' Node*.
      - **Code** `Code - 첨부 요청 검증`: [`code-attach-validate.js`](../../workflows/opsflow-intake-attach-api/code-attach-validate.js).
      - **If** `If - 첨부 요청 통과`: `{{ $json.ok }}` *is true*. **false** → **Respond to Webhook** `Respond - 첨부 검증 실패`, `400`, 본문 `{{ JSON.stringify({ status: "invalid", errors: $json.errors }) }}`.
      - **Postgres** `Postgres - 첨부 대상 확인`(`Postgres - 접수 ID 선점`과 같은 자격 증명): **Query**는 [`attach-target.sql`](../../workflows/opsflow-intake-attach-api/attach-target.sql)의 `SELECT EXISTS`부터, **Query Parameters** `{{ [ $json.intake_id, $json.jira_key ] }}`.
@@ -693,7 +693,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 - **화면:** Jira, 이어서 n8n → `opsflow-intake-attach-api`, VM 셸과 브라우저.
 - **할 일:** 메일 본문과 서명의 사진이 Jira 설명의 구분선 아래 원문에서 메일에 있던 자리에 보입니다. 엑셀, PPT, 로그 같은 파일은 첨부로만 둡니다. 페이지는 사진 자리마다 `[사진 1: image001.png]` 같은 줄을 넣어 등록합니다. Jira는 사진을 올린 뒤에야 설명에 보여 줄 수 있어서, 파일을 다 올리면 페이지가 첨부 API를 한 번 더 부르고 워크플로가 그 줄을 사진으로 바꿉니다.
-  1. Jira → 요청 스페이스 → **Space settings** → **Permissions**: *Edit issues*에 `opsflow-bot`의 역할이 있는지 봅니다.
+  1. Jira → 요청 스페이스 → **Space settings** → **Access**(액세스): `opsflow-bot`이 이슈를 편집할 수 있는 구성원 역할인지 봅니다.
   2. 4C.9b에서 노드 19개인 지금 워크플로를 붙여 넣었다면 4번으로 갑니다. 아니면 [2B.8b](phase-2b.md#2b8b-값을-넣고-워크플로-복사하기)처럼 [`setup.html`](../../workflows/setup.html)을 열어 **Jira Cloud ID**를 넣고 `opsflow-intake-attach-api`의 **복사**를 누릅니다. 이 워크플로에는 다른 값이 필요 없습니다.
   3. n8n에서 기존 `opsflow-intake-attach-api`를 엽니다. 빈 캔버스를 누르고 **Ctrl+A**, **Delete**, **Ctrl+V**를 차례로 누릅니다. 모든 노드에 자격 증명이 붙었는지 보고 **Publish**합니다. **Version name** `v1.1.0 - 메일 본문 사진을 설명 제자리에 표시`, **Describe changes** `If - 파일 첨부 요청과 사진 표시 노드 6개 추가, 첨부 요청 검증·첨부 완료 응답 수정`.
   4. n8n을 먼저 바꾼 뒤 관리자 가이드의 [GitHub 변경 반영](../operations-runbook.md#github-변경-반영) 블록으로 페이지 파일을 배포하고 Ctrl+Shift+R을 누릅니다.
