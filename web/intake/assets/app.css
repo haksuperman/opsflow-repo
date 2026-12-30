@@ -219,8 +219,7 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .jsm-list-msg.is-error { color: var(--danger); }
 /* JSM 화면의 두 부분: 요청 고르기, 선택한 요청 */
 .jsm-part { padding: 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.jsm-picked { display: contents; }
-.jsm-picked.jsm-part { display: grid; gap: 20px; }
+.jsm-picked { display: grid; gap: 20px; }
 .jsm-or { display: flex; align-items: center; gap: 12px; margin: 18px 0; font-size: 13px; color: var(--text-3); }
 .jsm-or::before, .jsm-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .jsm-manual .label { margin: 0 0 8px; }
