@@ -402,10 +402,10 @@
     updateDraftGate();
   }
 
-  // ---------- 1-1b. JSM 요청 번호로 불러오기 (Phase 4D) ----------
+  // ---------- 1-1b. JSM 이슈 번호로 불러오기 (Phase 4D) ----------
   const jsmKeyInput = $("#jsm-key");
   const JSM_ERRORS = {
-    bad_key: "요청 번호 형식이 아닙니다. 예: HELP-123",
+    bad_key: "JSM 이슈 번호 형식이 아닙니다.",
     not_allowed_project: "OpsFlow에서 불러오도록 정한 JSM 프로젝트가 아닙니다.",
     not_found: "JSM에서 이 요청을 찾지 못했습니다. 번호를 확인하세요. OpsFlow 계정에 그 JSM 프로젝트 보기 권한이 없을 때도 이렇게 보입니다.",
     moved: "요청이 다른 번호로 옮겨졌습니다.",
@@ -445,7 +445,7 @@
       const head = document.createElement("div");
       head.className = "jsm-head";
       head.setAttribute("aria-hidden", "true");
-      ["", "요청 번호", "조직", "제목 · 보고자 · 요청일", "상태"].forEach(t => {
+      ["", "JSM 이슈 번호", "조직", "제목 · 보고자 · 요청일", "상태"].forEach(t => {
         const c = document.createElement("span");
         c.textContent = t;
         head.appendChild(c);
@@ -500,6 +500,8 @@
     if (res.http === 200 && d.status === "ok" && Array.isArray(d.items)) {
       jsmList.loaded = true;
       jsmList.items = d.items;
+      // 예시는 실제로 쓰는 JSM 프로젝트 키로 보여 준다(예: HELP-123).
+      if (Array.isArray(d.projects) && d.projects[0]) jsmKeyInput.placeholder = "예: " + d.projects[0] + "-123";
       renderJsmList();
       const open = d.items.filter(i => !(i.issues || []).length).length;
       listMsg(d.items.length
@@ -555,13 +557,22 @@
     $("#jsm-card-note").textContent = notes.join(" · ");
     $("#jsm-card").hidden = false;
   }
+  // 메신저·유선에서 직접 적은 글이 상세 내용에 남아 있으면 덮어쓰기 전에 한 번 묻는다.
+  // JSM에서 불러온 글은 다른 요청을 고르면 묻지 않고 바꾼다(수정은 초안을 만든 뒤 검토 화면에서 한다).
+  let typedText = false;
+  sourceText.addEventListener("input", () => { if (currentChannel() !== "jsm") typedText = true; });
   async function loadJsm() {
     const key = jsmKeyInput.value.trim().toUpperCase();
     jsmKeyInput.value = key;
     setError(formInput, "jsm", "");
-    if (!/^[A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,8}$/.test(key)) { setError(formInput, "jsm", JSM_ERRORS.bad_key); jsmKeyInput.focus(); return; }
+    if (!/^[A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,8}$/.test(key)) { setError(formInput, "jsm", JSM_ERRORS.bad_key + " " + jsmKeyInput.placeholder); jsmKeyInput.focus(); return; }
     if (state.jsm && state.jsm.key === key) return;
-    if (state.jsm && sourceText.value.trim() && !window.confirm("상세 내용을 새 요청의 내용으로 바꿉니다. 계속할까요?")) { jsmKeyInput.value = state.jsm.key; syncJsmList(); return; }
+    if (sourceText.value.trim() && typedText &&
+        !window.confirm("다른 접수 경로에서 직접 적은 상세 내용이 있습니다. JSM 요청을 불러오면 그 내용이 사라집니다. 불러올까요?")) {
+      if (state.jsm) jsmKeyInput.value = state.jsm.key;
+      syncJsmList();
+      return;
+    }
     const btn = $("#btn-jsm-load");
     btn.disabled = true;
     jsmKeyInput.disabled = true;
@@ -576,6 +587,7 @@
         pick: (Number(a.size) || 0) <= ATTACH_MAX, note: (Number(a.size) || 0) > ATTACH_MAX ? "15MB 초과 · 직접 첨부" : ""
       })));
       sourceText.value = d.text.slice(0, LIMITS.source);
+      typedText = false;
       sourceText.dispatchEvent(new Event("input"));
       renderJsmCard(d);
       renderJsmCheck();
@@ -589,7 +601,7 @@
     applyChannel();
     let msg;
     if (res.http === 409 && d.status === "pending") {
-      msg = "이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다. Jira에서 요청 번호나 제목으로 먼저 찾아보세요.";
+      msg = "이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다. Jira에서 JSM 이슈 번호나 제목으로 먼저 찾아보세요.";
     } else if (d.reason === "moved" && d.moved_to) {
       msg = JSM_ERRORS.moved + " 새 번호 " + d.moved_to + "로 다시 불러오세요.";
     } else {
@@ -1613,7 +1625,7 @@
       renderResult("info", "i", "이미 등록된 OCI-HelpCenter (JSM) 요청입니다",
         data.jira_key
           ? "같은 JSM 요청으로 만든 내부 이슈가 있어 새 이슈를 만들지 않았습니다. 기존 이슈에 이어서 기록하세요. 별개의 건이면 「새 요청 접수」에서 이 요청을 다시 고르고 확인란을 체크하세요."
-          : "같은 JSM 요청으로 등록을 시도한 기록이 있어 새 이슈를 만들지 않았습니다. Jira에서 요청 번호로 기존 이슈를 먼저 찾아보세요.", data);
+          : "같은 JSM 요청으로 등록을 시도한 기록이 있어 새 이슈를 만들지 않았습니다. Jira에서 JSM 이슈 번호로 기존 이슈를 먼저 찾아보세요.", data);
     } else if (res.http === 409 && data.status === "duplicate" && data.mail_duplicate) {
       renderResult("info", "i", "이미 등록된 메일입니다",
         data.jira_key
