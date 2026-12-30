@@ -41,7 +41,7 @@ function serve() {
   await p.addStyleTag({ content: `#demo-cursor{position:fixed;z-index:99999;left:0;top:0;width:22px;height:22px;pointer-events:none;transition:none}
     #demo-cursor.click::after{content:"";position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:rgba(15,118,110,.35)}
     #demo-cap{position:fixed;z-index:99998;left:0;right:0;bottom:0;height:60px;display:flex;align-items:center;justify-content:center;background:#111827;color:#fff;font:600 20px/1 "Pretendard Variable",sans-serif;letter-spacing:-.01em;border-top:1px solid #0f766e}
-    body{padding-bottom:60px} .submit-bar{bottom:60px !important}` });
+    body{padding-bottom:60px} .submit-bar,.result-bar{bottom:60px !important}` });
   await p.evaluate(() => {
     const c = document.createElement('div'); c.id = 'demo-cursor';
     c.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.5 1 3.8 7-2.8 1.4-3.8-7L4 20z" fill="#111" stroke="#fff" stroke-width="1.5"/></svg>';
