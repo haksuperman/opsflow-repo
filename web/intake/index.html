@@ -195,20 +195,15 @@
           <p class="error" data-error-for="jsm"></p>
         </div>
 
-        <!-- 선택한 JSM 요청. 다른 접수 경로에서는 상자 없이 상세 내용 칸만 보인다. -->
-        <div class="jsm-picked" id="jsm-picked">
-          <div id="jsm-card" class="origin jsm-card" hidden role="status">
+        <!-- 선택한 JSM 요청. 요청을 고른 뒤에만 보인다. -->
+        <div class="jsm-part jsm-picked" id="jsm-picked" hidden>
+          <div id="jsm-card" class="origin jsm-card" role="status">
             <p class="origin-head"><svg class="ico"><use href="#i-ticket"/></svg><a id="jsm-card-link" target="_blank" rel="noopener noreferrer" title="JSM에서 열기"></a><span class="jsm-card-key" id="jsm-card-plain"></span><span class="origin-title" id="jsm-card-title"></span></p>
             <dl class="mailcard-meta" id="jsm-card-meta"></dl>
           </div>
-          <div class="field" id="text-field" hidden>
-            <label class="label" for="source_text">상세 내용<span class="label-optional" id="source-origin" hidden> (고객이 처음 요청한 원문)</span></label>
-            <div class="textarea-wrap">
-              <textarea id="source_text" name="source_text" rows="13" maxlength="30000"
-                placeholder="메신저 대화나 통화 메모를 그대로 적거나 붙여넣으세요.&#10;요청과 관련 없는 대화는 빼 주세요."></textarea>
-              <span class="counter in-box"><span id="source_count">0</span> / 30,000자</span>
-            </div>
-            <p class="error" data-error-for="source_text"></p>
+          <div class="mail-source-wrap">
+            <p class="label" id="jsm-source-label">상세 내용<span class="label-optional"> (고객이 처음 요청한 원문)</span></p>
+            <div class="mail-source" id="jsm-source" role="region" aria-labelledby="jsm-source-label" tabindex="0"></div>
           </div>
           <div class="mailcard-files jsm-files" id="jsm-files-wrap" hidden>
             <p class="mailcard-files-title"><svg class="ico"><use href="#i-clip"/></svg><span id="jsm-files-title"></span></p>
@@ -216,6 +211,16 @@
             <p class="hint" id="jsm-files-later" hidden></p>
             <p class="hint" id="jsm-files-note">위 파일은 Jira 이슈를 만든 뒤 그 이슈에 첨부로 모두 올립니다. 파일 하나에 15MB까지 올릴 수 있고, 넘는 파일은 Jira에서 직접 첨부하세요.</p>
           </div>
+        </div>
+
+        <div class="field" id="text-field" hidden>
+          <label class="label" for="source_text">상세 내용</label>
+          <div class="textarea-wrap">
+            <textarea id="source_text" name="source_text" rows="13" maxlength="30000"
+              placeholder="메신저 대화나 통화 메모를 그대로 적거나 붙여넣으세요.&#10;요청과 관련 없는 대화는 빼 주세요."></textarea>
+            <span class="counter in-box"><span id="source_count">0</span> / 30,000자</span>
+          </div>
+          <p class="error" data-error-for="source_text"></p>
         </div>
 
         <div class="field" id="extra-field" hidden>

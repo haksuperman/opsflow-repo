@@ -65,7 +65,7 @@ Pick how the request came in, fill it in as below, then press **초안 만들기
 
 **OCI-HelpCenter (JSM)**
 
-- When you tick a request, a box opens below with its key and title, requester, JSM status, the body the customer first wrote in **상세 내용**, and the files to attach. You can edit **상세 내용**. Comments and internal notes are left out.
+- When you tick a request, a box opens below with its key and title, requester, JSM status, the body the customer first wrote in **상세 내용**, and the files to attach. **상세 내용** is read-only. Comments and internal notes are left out.
 - The column on the right is the request's status in JSM. If the request already has an internal issue, a red note above **초안 만들기** shows every issue with its customer when you tick it. You can still register it for another tenancy.
 - If the request covers several tenancies, register it once for each: see *Register once for each tenancy* below.
 - *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다* means **Jira에 등록** was pressed before but OpsFlow could not confirm that an issue was made. Search Jira first, then tell the OpsFlow owner.
@@ -108,8 +108,6 @@ The Jira field **소통 타이틀** is filled with what to search for in the ori
 | Mail file | The mail's subject |
 | OCI-HelpCenter (JSM) | JSM issue key and title, for example `HELP-123 VPN 접속이 자주 끊김` |
 | 메신저, 유선, mail pasted as text | Empty. Type it in Jira if you need it |
-
-For a JSM request, only the key goes in if you delete the first two lines of **상세 내용** (`[JSM 요청] …`, `제목: …`).
 
 ### Register once for each tenancy
 
@@ -288,7 +286,7 @@ OpsFlow를 매일 쓰는 팀원을 위한 안내입니다. OpsFlow를 운영하�
 
 **OCI-HelpCenter (JSM)**
 
-- 요청을 체크하면 아래 상자에 번호와 제목, 요청자, JSM 상태, 고객이 처음 쓴 본문(**상세 내용**), 올릴 첨부가 나옵니다. 상세 내용은 고쳐도 됩니다. 댓글과 내부 메모는 들어가지 않습니다.
+- 요청을 체크하면 아래 상자에 번호와 제목, 요청자, JSM 상태, 고객이 처음 쓴 본문(**상세 내용**), 올릴 첨부가 나옵니다. 상세 내용은 읽기 전용입니다. 댓글과 내부 메모는 들어가지 않습니다.
 - 오른쪽 **상태**는 JSM 요청의 상태입니다. 이미 내부 이슈가 있는 요청은 체크하면 **초안 만들기** 버튼 위 빨간 안내에 등록된 이슈가 고객사와 함께 모두 나옵니다. 다른 테넌시로 더 등록할 수 있습니다.
 - 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다. 아래 「테넌시마다 한 번씩 등록」을 봅니다.
 - *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다*는 전에 **Jira에 등록**을 눌렀지만 이슈가 만들어졌는지 OpsFlow가 확인하지 못했다는 뜻입니다. Jira에서 먼저 찾아보고 OpsFlow 담당자에게 알립니다.
@@ -331,8 +329,6 @@ Jira 설명에는 요약이 먼저 나오고, 구분선 아래에 원문이 나�
 | 메일 파일 | 메일 제목 |
 | OCI-HelpCenter (JSM) | JSM 이슈 번호와 제목. 예: `HELP-123 VPN 접속이 자주 끊김` |
 | 메신저, 유선, 글로 붙여 넣은 메일 | 비어 있음. 필요하면 Jira에서 직접 적습니다 |
-
-JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`)을 지우면 번호만 들어갑니다.
 
 #### 테넌시마다 한 번씩 등록
 

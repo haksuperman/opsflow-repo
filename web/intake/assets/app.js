@@ -386,7 +386,7 @@
     email: "메일 머리글과 새로 쓴 본문으로 초안을 만들고, 시작일은 메일 보낸 날짜로 채웁니다.",
     messaging: "날짜가 적힌 줄을 남겨 두면 시작일이 자동으로 채워집니다. 비밀번호, 키, 개인정보는 지우고 붙여넣으세요.",
     phone: "통화한 날짜를 적어 두면 시작일이 자동으로 채워집니다. 비밀번호, 키, 개인정보는 적지 마세요.",
-    jsm: "불러온 내용은 고쳐도 됩니다. 비밀번호, 키, 개인정보가 있으면 지우고 초안을 만드세요."
+    jsm: "위 원문으로 초안을 만듭니다. 비밀번호, 키, 개인정보가 보이면 JSM에서 먼저 지우고 다시 불러오세요."
   };
   function currentChannel() {
     const c = formInput.querySelector('input[name="source_channel"]:checked');
@@ -401,15 +401,10 @@
     $("#mail-field").hidden = !file;
     $("#jsm-field").hidden = ch !== "jsm";
     $("#extra-field").hidden = ch !== "messaging" && ch !== "phone";
-    // JSM은 불러온 뒤에만 상세 내용 칸을 보여 준다(불러온 원문을 고칠 수 있게).
-    $("#text-field").hidden = !ch || file || (ch === "jsm" && !state.jsm);
-    const picked = ch === "jsm" && Boolean(state.jsm);
-    $("#jsm-picked").classList.toggle("jsm-part", picked);
-    $("#source-origin").hidden = !picked;
+    $("#text-field").hidden = !ch || file || ch === "jsm";
+    $("#jsm-picked").hidden = ch !== "jsm" || !state.jsm;
     if (!file && state.mail) clearMail();
     if (ch !== "jsm" && state.jsm) clearJsm(true);
-    // JSM에서 불러온 글을 메신저·유선의 상세 내용으로 남기지 않는다.
-    if (ch !== "jsm" && jsmText) { sourceText.value = ""; sourceText.dispatchEvent(new Event("input")); typedText = false; jsmText = false; }
     if (ch === "jsm" && !jsmList.loaded && !jsmList.loading) loadJsmList();
     updateDraftGate();
   }
@@ -534,7 +529,6 @@
     state.jsm = null;
     renderJsmFiles([]);
     if (!keepKey) jsmKeyInput.value = "";
-    $("#jsm-card").hidden = true;
     renderJsmCheck();
     setError(formInput, "jsm", "");
     syncJsmList();
@@ -566,13 +560,7 @@
     addMeta(meta, "요청자", j.reporter);
     addMeta(meta, "JSM 상태", j.jsm_status);
     addMeta(meta, "본문", j.truncated ? "길어서 뒷부분은 잘림" : "");
-    $("#jsm-card").hidden = false;
   }
-  // 메신저·유선에서 직접 적은 글이 상세 내용에 남아 있으면 덮어쓰기 전에 한 번 묻는다.
-  // JSM에서 불러온 글은 다른 요청을 고르면 묻지 않고 바꾼다(수정은 초안을 만든 뒤 검토 화면에서 한다).
-  let typedText = false;
-  let jsmText = false; // 상세 내용이 JSM에서 불러온 글인지
-  sourceText.addEventListener("input", () => { if (currentChannel() !== "jsm") typedText = true; });
   // picked: 목록에서 고른 번호. 없으면 입력 칸의 번호를 읽는다.
   async function loadJsm(picked) {
     const key = picked || jsmKeyInput.value.trim().toUpperCase();
@@ -580,11 +568,6 @@
     setError(formInput, "jsm", "");
     if (!/^[A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,8}$/.test(key)) { setError(formInput, "jsm", JSM_ERRORS.bad_key + " " + jsmKeyInput.placeholder); jsmKeyInput.focus(); return; }
     if (state.jsm && state.jsm.key === key) return;
-    if (sourceText.value.trim() && typedText &&
-        !window.confirm("다른 접수 경로에서 직접 적은 상세 내용이 있습니다. JSM 요청을 불러오면 그 내용이 사라집니다. 불러올까요?")) {
-      syncJsmList();
-      return;
-    }
     const btn = $("#btn-jsm-load");
     btn.disabled = true;
     jsmKeyInput.disabled = true;
@@ -593,15 +576,13 @@
     jsmKeyInput.disabled = false;
     const d = res.data || {};
     if (res.http === 200 && d.status === "ok" && typeof d.text === "string") {
-      state.jsm = { key: d.key, url: d.url || "", summary: d.summary || "", issues: Array.isArray(d.issues) ? d.issues : [] };
+      state.jsm = { key: d.key, url: d.url || "", summary: d.summary || "", text: d.text.slice(0, LIMITS.source), issues: Array.isArray(d.issues) ? d.issues : [] };
       renderJsmFiles((Array.isArray(d.attachments) ? d.attachments : []).map(a => ({
         name: String(a.name || "첨부"), size: Number(a.size) || 0, tag: "JSM 첨부", blob: null, jsmId: String(a.id), jsmKey: d.key,
         pick: (Number(a.size) || 0) <= ATTACH_MAX, note: (Number(a.size) || 0) > ATTACH_MAX ? "15MB 초과 · 직접 첨부" : ""
       })), Number(d.attachments_later) || 0);
-      sourceText.value = d.text.slice(0, LIMITS.source);
-      typedText = false;
-      jsmText = true;
-      sourceText.dispatchEvent(new Event("input"));
+      $("#jsm-source").textContent = state.jsm.text;
+      $("#jsm-source").scrollTop = 0;
       renderJsmCard(d);
       renderJsmCheck();
       applyChannel();
@@ -609,7 +590,6 @@
     }
     state.jsm = null;
     renderJsmFiles([]);
-    $("#jsm-card").hidden = true;
     renderJsmCheck();
     applyChannel();
     let msg;
@@ -680,10 +660,9 @@
   jsmKeyInput.addEventListener("input", () => {
     setError(formInput, "jsm", "");
     if (state.jsm && jsmKeyInput.value.trim().toUpperCase() !== state.jsm.key) {
-      // 번호를 바꾸면 불러온 내용과 맞지 않으므로 다시 불러오게 한다. 상세 내용은 지우지 않는다.
+      // 번호를 바꾸면 불러온 내용과 맞지 않으므로 다시 불러오게 한다.
       state.jsm = null;
       renderJsmFiles([]);
-      $("#jsm-card").hidden = true;
       renderJsmCheck();
       syncJsmList();
       applyChannel();
@@ -821,7 +800,7 @@
     const ch = currentChannel();
     const empty = !ch ? "접수 경로를 고르면 초안을 만들 수 있습니다."
       : usesMailFile() ? (state.mail ? "" : "메일 파일을 올리면 초안을 만들 수 있습니다.")
-      : ch === "jsm" && !state.jsm ? "등록할 JSM 요청을 목록에서 고르면 초안을 만들 수 있습니다."
+      : ch === "jsm" ? (state.jsm ? "" : "등록할 JSM 요청을 목록에서 고르면 초안을 만들 수 있습니다.")
       : sourceText.value.trim() ? "" : "상세 내용을 입력하면 초안을 만들 수 있습니다. 비밀번호, 키, 개인정보는 지우고 적으세요.";
     const reason = empty || (usesMailFile() && state.mail ? mailBlockReason() : ch === "jsm" ? jsmBlockReason() : "");
     btn.disabled = Boolean(reason);
@@ -939,7 +918,7 @@
 
     const channel = formInput.querySelector('input[name="source_channel"]:checked');
     const isMail = Boolean(channel) && usesMailFile();
-    const text = isMail ? mailSource() : sourceText.value;
+    const text = isMail ? mailSource() : channel && channel.value === "jsm" ? (state.jsm ? state.jsm.text : "") : sourceText.value;
     let ok = true;
     if (!channel) { setError(formInput, "source_channel", "접수 경로를 선택하세요."); ok = false; }
     else if (isMail) {
