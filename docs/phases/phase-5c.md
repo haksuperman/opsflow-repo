@@ -179,7 +179,7 @@ The checkpoint is a copy of the morning workflow: the AI nodes and their names s
   - Second run: no Slack message; `Code - 확인 대상 계산` returns `skip: true, reason: "nothing_new"` (or only the lines that did not fit the first time).
   - The newest `alert_run.detail` has `kind: "checkpoint"`.
 - **If it fails:**
-  - A channel message instead of a thread reply: there is no `alert_message` row for today; run the morning workflow once (step 5C.2).
+  - A channel message instead of a thread reply: there is no `alert_message` row for this customer today. That is normal when it had no open issue at the time of the briefing; otherwise run the morning workflow once (step 5C.2).
   - `failed` with `not_in_channel` or `invalid_auth`: the bot or credential, as in Phase 5B.
   - The promise is missing: open `Code - AI 결과 정리` → `fresh` and check `promise_due`; if null, note the comment wording for prompt tuning.
   - Many issues in `run.unknown` with `no_current_ai_judgement`: AI analysis failed or more than 30 issues changed; they are checked after the next analysis.
@@ -421,7 +421,7 @@ On synthetic data, each of the five conditions is reported once in the thread of
   - 두 번째 실행: Slack 메시지 없음. `Code - 확인 대상 계산`이 `skip: true, reason: "nothing_new"`를 돌려줍니다(첫 실행에 못 보낸 줄이 있으면 그 줄만 보냄).
   - 최신 `alert_run.detail`에 `kind: "checkpoint"`가 있습니다.
 - **실패 시 확인:**
-  - 스레드 답글이 아니라 채널 메시지로 옴: 오늘 `alert_message` 줄이 없습니다. 아침 워크플로를 한 번 실행합니다(5C.2).
+  - 스레드 답글이 아니라 채널 메시지로 옴: 그 고객사의 오늘 `alert_message` 줄이 없습니다. 브리핑 때 열린 이슈가 없었다면 정상이고, 있었다면 아침 워크플로를 한 번 실행합니다(5C.2).
   - `failed`에 `not_in_channel`이나 `invalid_auth`: Phase 5A처럼 봇 초대나 자격 증명을 확인합니다.
   - 약속이 안 나옴: `Code - AI 결과 정리` → `fresh`에서 `promise_due`를 봅니다. null이면 댓글 문구를 프롬프트 조정용으로 적어 둡니다.
   - `run.unknown`에 `no_current_ai_judgement`가 많음: AI 분석이 실패했거나 바뀐 이슈가 30건을 넘었습니다. 다음 분석 뒤에 확인합니다.

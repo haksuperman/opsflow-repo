@@ -118,7 +118,7 @@ For a JSM request, only the key goes in if you delete the first two lines of **�
 
 ## Read the morning briefing (09:00)
 
-On business days at 09:00, each connected customer channel gets one message with that customer's open issues, grouped by whose turn it is. Nothing comes on weekends or team holidays.
+On business days at 09:00, each connected customer channel gets one message with that customer's open issues, grouped by whose turn it is. Nothing comes on weekends or team holidays, or for a customer with no open issue at 09:00.
 
 | Group | Meaning | What you do |
 | --- | --- | --- |
@@ -135,7 +135,7 @@ On business days at 09:00, each connected customer channel gets one message with
 
 ## Act on the 14:00 check
 
-If issues are still left behind at 14:00 on a business day, OpsFlow replies **in the thread of the morning briefing** and mentions the customer's main and backup owner.
+If issues are still left behind at 14:00 on a business day, OpsFlow replies **in the thread of the morning briefing** and mentions the customer's main and backup owner. If the customer had no briefing that day, for example because its first open issue was registered after 09:00, the check comes as a new message in the channel.
 
 > **Act in Jira.** OpsFlow reads only Jira, so a Slack reply does not clear anything. Leave a comment, set the assignee or change the status.
 
@@ -184,7 +184,7 @@ Within 5 minutes after a new issue is registered, `opsflow-bot` may leave one co
 | --- | --- |
 | An issue is in another customer's channel | Fix **고객사** on the Jira issue |
 | The AI summary is wrong | Leave a clear comment in Jira. The next morning's briefing reads it |
-| No briefing on a business day | Tell the person who runs OpsFlow (admin manual, *No morning briefing*) |
+| No briefing on a business day, though the customer had an open issue at 09:00 | Tell the person who runs OpsFlow (admin manual, *No morning briefing*) |
 | The wrong person is mentioned | Tell the person who runs OpsFlow (admin manual, *Set or change the main and backup owner*) |
 | `유사 이슈 확인 실패` on an issue in the briefing | Finding similar issues failed for that new issue. Look for past cases yourself; tell the admin if it repeats |
 
@@ -308,7 +308,7 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 
 ### 아침 브리핑 읽기(09:00)
 
-영업일 09:00에 연결된 고객사 채널마다 메시지가 하나 옵니다. 그 고객사의 열린 이슈를 누구 차례인지로 묶어 보여 줍니다. 주말과 팀 휴무일에는 오지 않습니다.
+영업일 09:00에 연결된 고객사 채널마다 메시지가 하나 옵니다. 그 고객사의 열린 이슈를 누구 차례인지로 묶어 보여 줍니다. 주말과 팀 휴무일, 09:00에 열린 이슈가 없는 고객사에는 오지 않습니다.
 
 | 묶음 | 뜻 | 할 일 |
 | --- | --- | --- |
@@ -325,7 +325,7 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 
 ### 14:00 업무 중 확인에 대응
 
-영업일 14:00에 아직 남은 이슈가 있으면 OpsFlow가 **아침 브리핑의 스레드에** 답글을 달고, 그 고객사의 정·부 담당을 멘션합니다.
+영업일 14:00에 아직 남은 이슈가 있으면 OpsFlow가 **아침 브리핑의 스레드에** 답글을 달고, 그 고객사의 정·부 담당을 멘션합니다. 그날 아침 브리핑이 없던 고객사(예: 09:00 이후에 첫 이슈를 등록한 경우)에는 채널에 새 메시지로 보냅니다.
 
 > **대응은 Jira에서 합니다.** OpsFlow는 Jira만 읽으므로 Slack에 답글을 달아도 풀리지 않습니다. 댓글을 남기거나, 담당자를 지정하거나, 상태를 바꿉니다.
 
@@ -374,7 +374,7 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 | --- | --- |
 | 이슈가 다른 고객사 채널에 나옴 | Jira 이슈의 **고객사**를 고칩니다 |
 | AI 요약이 틀림 | Jira에 분명한 댓글을 남깁니다. 다음 날 아침 브리핑이 그 댓글을 읽습니다 |
-| 영업일인데 브리핑이 없음 | OpsFlow 운영 담당에게 알립니다(관리자 매뉴얼 「아침 브리핑이 오지 않음」) |
+| 영업일 09:00에 열린 이슈가 있었는데 브리핑이 없음 | OpsFlow 운영 담당에게 알립니다(관리자 매뉴얼 「아침 브리핑이 오지 않음」) |
 | 엉뚱한 사람이 멘션됨 | OpsFlow 운영 담당에게 알립니다(관리자 매뉴얼 「정·부 담당 지정과 변경」) |
 | 브리핑의 이슈에 `유사 이슈 확인 실패` 표시 | 그 신규 이슈의 유사 이슈 찾기가 실패했습니다. 지난 사례는 직접 찾고, 반복되면 관리자에게 알립니다 |
 
