@@ -196,7 +196,7 @@ A Jira text field that tells people what to search for in the original channel.
 | Channel | Value |
 | --- | --- |
 | Mail file | The mail's subject |
-| JSM | Request key and title, for example `HELP-123 VPN 접속이 자주 끊김` |
+| JSM | JSM issue key and title, for example `HELP-123 VPN 접속이 자주 끊김` |
 | 메신저, 유선, pasted mail | Empty; there is no title to search for |
 
 - **Where:** Jira → **⚙ Settings** → **Work items** → **Fields**, then n8n → `opsflow-intake-submit-api` → `Code - Jira 등록 데이터 구성` → **JavaScript** (not Expression).
@@ -204,7 +204,7 @@ A Jira text field that tells people what to search for in the original channel.
   1. In Jira, **Create new field** `소통 타이틀`, type *Short text*, and add it to the `작업` create screen (as in [Phase 2B, step 2B.3](phase-2b.md#2b3-create-the-intake-fields)). If you have the older field `메일 제목`, rename it instead: the ID and the values stay. If that one was deleted, restore it first from the **Trashed** tab (`⋯` → **Restore field**); Jira keeps a deleted field for 60 days.
   2. Note its `fieldId` as in [2B.4](phase-2b.md#2b4-read-create-metadata-and-note-the-ids).
   3. In the Code node replace `<CF_SOURCE_TITLE>`. If the node has no `sourceTitle` yet, add the three parts below.
-  4. **Publish**, for example **Version name** `vX.Y.Z - 소통 타이틀 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 번호와 제목을 소통 타이틀 필드에 입력`.
+  4. **Publish**, for example **Version name** `vX.Y.Z - 소통 타이틀 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 이슈 번호와 제목을 소통 타이틀 필드에 입력`.
 - **Paste (JavaScript in the Code node):**
 
   In `FIELD`, right above the `mailMessageId:` line:
@@ -552,7 +552,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
 | 소통 채널 | 들어가는 값 |
 | --- | --- |
 | 메일 파일 | 메일 제목 |
-| JSM | 요청 번호와 제목. 예: `HELP-123 VPN 접속이 자주 끊김` |
+| JSM | JSM 이슈 번호와 제목. 예: `HELP-123 VPN 접속이 자주 끊김` |
 | 메신저, 유선, 붙여 넣은 메일 | 비움. 검색할 제목이 없음 |
 
 - **화면:** Jira → **⚙ Settings** → **Work items** → **Fields**, 이어서 n8n → `opsflow-intake-submit-api` → `Code - Jira 등록 데이터 구성` → **JavaScript**(Expression 아님).
@@ -560,7 +560,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
   1. Jira에서 **Create new field**로 `소통 타이틀`(유형 *짧은 텍스트*)을 만들고 `작업`의 생성 화면에 추가합니다([Phase 2B의 2B.3](phase-2b.md#2b3-접수-필드-만들기)과 같은 방법). 예전 `메일 제목` 필드가 있으면 새로 만들지 않고 이름만 바꿉니다. ID와 값은 그대로입니다. 그 필드를 지웠다면 먼저 **Trashed**(휴지통) 탭에서 `⋯` → **Restore field**로 복원합니다. Jira는 지운 필드를 60일 동안 보관합니다.
   2. [2B.4](phase-2b.md#2b4-생성-메타데이터-읽고-id-적기)와 같은 방법으로 `fieldId`를 적습니다.
   3. Code 노드에서 `<CF_SOURCE_TITLE>`을 바꿉니다. 노드에 `sourceTitle`이 아직 없으면 아래 세 부분을 넣습니다.
-  4. **Publish**합니다. 예: **Version name** `vX.Y.Z - 소통 타이틀 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 번호와 제목을 소통 타이틀 필드에 입력`.
+  4. **Publish**합니다. 예: **Version name** `vX.Y.Z - 소통 타이틀 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 이슈 번호와 제목을 소통 타이틀 필드에 입력`.
 - **붙여 넣을 내용(Code 노드의 JavaScript):**
 
   `FIELD`의 `mailMessageId:` 줄 바로 위:
