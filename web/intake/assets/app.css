@@ -217,24 +217,29 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .jsm-item-badge.st-done { background: var(--ok-soft); color: var(--ok); }
 .jsm-list-msg { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
 .jsm-list-msg.is-error { color: var(--danger); }
-.jsm-manual { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--sunk); }
+/* JSM 화면의 두 부분: 요청 고르기, 선택한 요청 */
+.jsm-part { padding: 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.jsm-picked { display: contents; }
+.jsm-picked.jsm-part { display: grid; gap: 20px; }
+.jsm-or { display: flex; align-items: center; gap: 12px; margin: 18px 0; font-size: 13px; color: var(--text-3); }
+.jsm-or::before, .jsm-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .jsm-manual .label { margin: 0 0 8px; }
 .jsm-manual .hint { margin: 8px 0 0; }
-.jsm-manual input { background: var(--panel); }
 .jsm-row { display: flex; gap: 8px; align-items: stretch; }
+.jsm-row .btn { height: auto; }
 .jsm-row input { flex: 1; min-width: 0; text-transform: uppercase; font-variant-numeric: tabular-nums; }
-.jsm-card {
-  display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center;
-  margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line, #d9dee3); border-radius: 10px; background: var(--surface-2, #f6f8f7);
-}
-.jsm-card-key { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; grid-row: span 2; }
-.jsm-card-key .ico { width: 18px; height: 18px; }
-.jsm-card-title { font-weight: 600; overflow-wrap: anywhere; }
-.jsm-card-note { color: var(--muted, #5b6670); font-size: .9em; }
+/* 접수한 원문의 머리글(메일, JSM 공용): 제목과 그 아래 한 줄에 한 항목 */
+.origin { display: grid; gap: 14px; min-width: 0; }
+.origin-head { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 17px; font-weight: 700; line-height: 1.45; }
+.origin-head .ico { flex: none; width: 19px; height: 19px; color: var(--accent); align-self: flex-start; margin-top: 3px; }
+.origin-head a, .jsm-card-key { flex: none; color: var(--accent); }
+.origin-head a { text-underline-offset: 3px; }
+.origin-title { min-width: 0; overflow-wrap: anywhere; }
+.jsm-card { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .channel { position: relative; cursor: pointer; }
 .channel input { position: absolute; opacity: 0; pointer-events: none; }
 .channel-body {
-  display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center;
+  display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center; align-content: center;
   height: 100%; padding: 15px 16px;
   border: 1.5px solid var(--line); border-radius: 12px; background: var(--panel);
   transition: border-color .15s, background-color .15s, box-shadow .15s;
@@ -394,6 +399,8 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
   .steps li.is-current .step-text { display: inline; }
   .headline h1 { font-size: 24px; }
   .compose { padding: 22px 18px; }
+  .jsm-part { padding: 18px 16px; }
+  .compose .mailcard-head { flex-direction: column; }
   .channels { grid-template-columns: 1fr; }
   .editor { padding: 0 18px; }
   .submit-bar { margin: 0 -18px; padding: 14px 18px; }
@@ -547,18 +554,14 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .dropzone.compact > .ico { width: 32px; height: 32px; padding: 6px; }
 .dropzone.compact .dropzone-text { justify-items: start; text-align: left; }
 .label-optional { font-weight: 400; color: var(--text-3); }
-.jsm-files { margin-top: 14px; }
 #extra-files { margin-top: 10px; }
 .mailfiles .file-remove { flex: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text-2); font: inherit; font-size: 12.5px; cursor: pointer; }
 .mailfiles .file-remove:hover { border-color: var(--danger, #c0392b); color: var(--danger, #c0392b); }
 .mail-reading { display: flex; align-items: center; gap: 12px; padding: 14px 4px; font-size: 14px; color: var(--text-2); }
 
 .mailcard { display: grid; gap: 22px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.mailcard-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.mailcard-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 #btn-mail-clear { flex: none; }
-.mailcard-file { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; font-size: 14px; }
-.mailcard-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mailcard-file .ico { color: var(--accent); }
 .btn.small { height: 32px; padding: 0 10px; font-size: 13px; }
 .mailcard-meta { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; font-size: 14px; }
 .mailcard-meta dt { color: var(--text-3); }
@@ -567,12 +570,18 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .mailcard-meta.compact { padding: 12px 14px; border-radius: 10px; background: var(--sunk); font-size: 13px; gap: 4px 12px; }
 .alert.info { background: var(--info-soft); color: var(--info); }
 .alert.warn { background: var(--warn-soft); color: var(--warn); }
-#mail-quoted-wrap { padding-top: 16px; border-top: 1px solid var(--line); }
+.mail-source {
+  max-height: 360px; min-height: 120px; overflow: auto; padding: 16px 18px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--sunk);
+  font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.mail-source:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 #mail-quoted-wrap[hidden] { display: none; }
 #mail-quoted-hint { margin: 6px 0 0 31px; }
 #mail-quoted-hint p { margin: 0; }
 #mail-quoted-hint ul { margin: 2px 0 0; padding-left: 18px; }  /* 체크박스 기본 여백(4+3)+너비 16+간격 8: 글자 시작에 맞춘다 */
 .mail-verdict { display: grid; gap: 10px; margin-top: 16px; }
+#jsm-verdict { margin-top: -12px; } /* 폼 간격 28px에서 빼서 메일처럼 상자와 16px */
 .mail-verdict[hidden] { display: none; }
 .mail-verdict .alert { white-space: normal; }
 .mail-check-text { margin: 0; white-space: pre-line; }

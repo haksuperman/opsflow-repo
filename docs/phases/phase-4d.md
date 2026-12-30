@@ -7,7 +7,7 @@
 - **What it adds:** the intake page route **OCI-HelpCenter (JSM)**. It lists the JSM project's requests of the last 30 days (newest first, up to 50); the engineer ticks one and it becomes the source text of the draft. An older request can be loaded by its key (**목록에 없으면 JSM 이슈 번호로 불러오기**).
 - **What is loaded:** only the request body the customer first wrote. Comments and internal notes stay in JSM, and the new issue links to the request.
 - **Attachments:** only files the customer attached when creating the request are copied: a file counts when its `created` time is at most 60 seconds after the request's. The request card says how many later files were left out. Limit 15MB per file. **메신저** and **유선** have a field **첨부파일 (선택)** for up to 20 files; they are not sent to the AI draft.
-- **Duplicates:** ticking a request that already has an internal issue shows a red note with every issue and its customer. The list itself shows only the JSM status. The submit API refuses it unless the engineer ticks a box saying it is a separate item, for example one issue per customer (4D.7). A request whose earlier result is unconfirmed is always refused.
+- **Duplicates:** ticking a request that already has an internal issue shows a red note above **초안 만들기** with every issue and its customer. The list itself shows only the JSM status. The submit API refuses it unless the engineer ticks a box saying it is a separate item, for example one issue per customer (4D.7). A request whose earlier result is unconfirmed is always refused.
 - **Organisation column:** `backend` finds the JSM organisation field by its type, so no field ID is configured.
 - **Read only:** OpsFlow never writes to JSM and copies nothing automatically (PX-04).
 - **Real customer requests:** a JSM request carries real customer data, so it falls under requirement PR-04 (approval, processing region, retention, access). Tests use a request with made-up content.
@@ -95,7 +95,7 @@
   2. In OpsFlow pick **OCI-HelpCenter (JSM)**. The list **OCI-HelpCenter (JSM) 최근 요청** appears. Tick the test request.
   3. Make the draft, check it, press **Jira에 등록**.
   4. Press **새 요청 접수**, pick **OCI-HelpCenter (JSM)** and look at the same request in the list.
-- **Success:** step 2 lists the test request with its key, title, requester, time (KST) and JSM status; ticking it shows the request card and fills **상세 내용** with the request body only, without the comment. Step 3 creates an issue whose description starts with `OCI-HelpCenter (JSM) 요청:` and a link to the request. In step 4 ticking the request shows a red note with `<INTERNAL_ISSUE_KEY>`, and **초안 만들기** stays off.
+- **Success:** step 2 lists the test request with its key, title, requester, time (KST) and JSM status; ticking it opens a box below, headed by its key and title, with **상세 내용** holding the request body only, without the comment. Step 3 creates an issue whose description starts with `OCI-HelpCenter (JSM) 요청:` and a link to the request. In step 4 ticking the request shows a red note with `<INTERNAL_ISSUE_KEY>`, and **초안 만들기** stays off.
 - **If it fails:** the list is empty although the request exists: it is older than 30 days (use **목록에 없으면 JSM 이슈 번호로 불러오기**) or 4D.1 is missing. *목록을 불러오지 못했습니다(HTTP 502)*: `sudo docker compose logs --tail 20 backend` and 4D.1. *OpsFlow에서 불러오도록 정한 JSM 프로젝트가 아닙니다* (key typed by hand): the key's project is not in `OPSFLOW_JSM_PROJECT_KEYS`. *JSM 스페이스가 아직 연결되지 않았습니다*: the variable is empty. *볼 수 없습니다* or *찾지 못했습니다*: 4D.1. The issue shows only the key, not a link: the Jira address is empty on the settings page.
 
 > **Placeholder** `<OPSFLOW_URL>`: the OpsFlow address: `http://localhost:<INTAKE_LOCAL_PORT>` through the SSH forward ([Phase 3, step 3.8](phase-3.md#38-read-the-settings-page)), or the public address after [Phase 8](phase-8.md). `<INTERNAL_ISSUE_KEY>`: the key of the issue created in step 3.
@@ -107,7 +107,7 @@
   1. In JSM create a test request with made-up text and one small made-up file (for example `first.txt`). A few minutes later add a comment with another file (for example `later.txt`).
   2. In OpsFlow pick **OCI-HelpCenter (JSM)**, press **목록 새로 고침**, tick the request, make the draft and press **Jira에 등록**.
   3. Press **새 요청 접수**, pick **메신저**, paste made-up text, add one small file under **첨부파일 (선택)**, make the draft and register.
-- **Success:** in sub-step 2 the card lists only `first.txt` under *Jira에 올릴 파일 1개 (고객이 처음 요청할 때 올린 첨부)* and its note ends with *댓글 등 나중에 올린 첨부 1개는 옮기지 않음(JSM에서 확인)*; the new issue has only `first.txt`. In sub-step 3 the result screen says the file was attached.
+- **Success:** in sub-step 2 the request box lists only `first.txt` under *Jira에 올릴 파일 1개 (고객이 처음 요청할 때 올린 첨부)* and the line under the files says *댓글 등 나중에 올린 첨부 1개는 옮기지 않습니다. 필요하면 JSM에서 확인하세요.*; the new issue has only `first.txt`. In sub-step 3 the result screen says the file was attached.
 - **If it fails:** `first.txt` is missing and the note counts 2: the file was attached more than 60 seconds after the request was created; compare the times in the request's **History** and attach it in Jira by hand. *실패 · JSM에서 내려받지 못함*: `sudo docker compose logs --tail 20 backend` (a 403 from Jira means the service account cannot see the attachment, 4D.1). *15MB 초과*: attach it in Jira by hand.
 
 ### 4D.7 Register one request for several customers
@@ -159,7 +159,7 @@ One JSM request can need a separate issue per customer or tenancy, because each 
 - **추가하는 것:** 접수 웹의 **OCI-HelpCenter (JSM)** 경로. JSM 프로젝트의 최근 30일 요청(최신순, 최대 50건)이 목록으로 나오고, 엔지니어가 하나를 체크하면 초안의 원문이 됩니다. 더 오래된 요청은 번호로 불러옵니다(**목록에 없으면 JSM 이슈 번호로 불러오기**).
 - **불러오는 것:** 고객이 처음 쓴 요청 본문만입니다. 댓글과 내부 메모는 JSM에 남고, 새 이슈에 요청 링크가 붙습니다.
 - **첨부파일:** 고객이 요청을 만들 때 올린 파일만 옮깁니다. 첨부 시각(`created`)이 요청 생성 시각에서 60초 안인 파일입니다. 나중에 올린 파일 수는 요청 카드에 보입니다. 파일당 15MB까지입니다. **메신저**와 **유선**에는 **첨부파일 (선택)** 칸(최대 20개)이 있고, 이 파일은 AI 초안에 넣지 않습니다.
-- **중복:** 내부 이슈가 이미 있는 요청을 체크하면 빨간 안내에 모든 이슈와 고객사가 나옵니다. 목록에는 JSM 상태만 보입니다. 고객사별로 나눠 등록하는 것처럼 별개의 건이라고 확인란을 체크해야 등록 API가 받습니다(4D.7). 앞선 등록의 결과가 확인되지 않은 요청은 항상 거절합니다.
+- **중복:** 내부 이슈가 이미 있는 요청을 체크하면 **초안 만들기** 버튼 위 빨간 안내에 모든 이슈와 고객사가 나옵니다. 목록에는 JSM 상태만 보입니다. 고객사별로 나눠 등록하는 것처럼 별개의 건이라고 확인란을 체크해야 등록 API가 받습니다(4D.7). 앞선 등록의 결과가 확인되지 않은 요청은 항상 거절합니다.
 - **조직 열:** `backend`가 JSM 조직 필드를 형식으로 찾으므로 필드 ID를 설정하지 않습니다.
 - **읽기만 함:** OpsFlow는 JSM에 쓰지 않고, 자동으로 복제하지 않습니다(PX-04).
 - **실제 고객 요청:** JSM 요청에는 실제 고객 정보가 있으므로 요구사항 PR-04(승인, 처리 리전, 보존, 열람 권한) 대상입니다. 시험은 내용을 지어낸 요청으로 합니다.
@@ -247,7 +247,7 @@ One JSM request can need a separate issue per customer or tenancy, because each 
   2. OpsFlow에서 **OCI-HelpCenter (JSM)**을 고릅니다. **OCI-HelpCenter (JSM) 최근 요청** 목록이 나오면 테스트 요청을 체크합니다.
   3. 초안을 만들고 확인한 뒤 **Jira에 등록**을 누릅니다.
   4. **새 요청 접수**를 누르고 **OCI-HelpCenter (JSM)**을 골라 목록에서 같은 요청을 봅니다.
-- **성공 시:** 2에서 목록에 테스트 요청이 번호, 제목, 요청자, 시각(KST), JSM 상태와 함께 나오고, 체크하면 요청 카드가 나오고 **상세 내용**에 댓글 없이 요청 본문만 채워집니다. 3에서 설명이 `OCI-HelpCenter (JSM) 요청:`과 요청 링크로 시작하는 이슈가 생깁니다. 4에서 그 요청을 체크하면 `<INTERNAL_ISSUE_KEY>`가 있는 빨간 안내가 나오고 **초안 만들기**가 꺼져 있습니다.
+- **성공 시:** 2에서 목록에 테스트 요청이 번호, 제목, 요청자, 시각(KST), JSM 상태와 함께 나오고, 체크하면 아래 상자에 번호와 제목이 머리글로 나오고 **상세 내용**에 댓글 없이 요청 본문만 채워집니다. 3에서 설명이 `OCI-HelpCenter (JSM) 요청:`과 요청 링크로 시작하는 이슈가 생깁니다. 4에서 그 요청을 체크하면 `<INTERNAL_ISSUE_KEY>`가 있는 빨간 안내가 나오고 **초안 만들기**가 꺼져 있습니다.
 - **실패 시 확인:** 요청이 있는데 목록이 비어 있음: 30일보다 오래됐거나(**목록에 없으면 JSM 이슈 번호로 불러오기** 사용) 4D.1 권한이 없습니다. *목록을 불러오지 못했습니다(HTTP 502)*: `sudo docker compose logs --tail 20 backend`와 4D.1을 확인합니다. *OpsFlow에서 불러오도록 정한 JSM 프로젝트가 아닙니다*(번호 직접 입력 시): 그 프로젝트가 `OPSFLOW_JSM_PROJECT_KEYS`에 없습니다. *JSM 스페이스가 아직 연결되지 않았습니다*: 값이 비어 있습니다. *볼 수 없습니다*나 *찾지 못했습니다*: 4D.1. 이슈에 링크 없이 번호만 있음: 설정 화면의 Jira 주소가 비어 있습니다.
 
 > **참고** `<OPSFLOW_URL>`: OpsFlow 주소. SSH 포워딩한 `http://localhost:<INTAKE_LOCAL_PORT>`([Phase 3의 3.8](phase-3.md#38-설정-화면-읽기))나, [Phase 8](phase-8.md#한국어) 뒤에는 공개 주소입니다. `<INTERNAL_ISSUE_KEY>`: 3에서 만든 내부 이슈 키.
@@ -259,7 +259,7 @@ One JSM request can need a separate issue per customer or tenancy, because each 
   1. JSM에서 지어낸 내용과 작은 파일 하나(예: `first.txt`)로 테스트 요청을 만듭니다. 몇 분 뒤 다른 파일(예: `later.txt`)을 붙여 댓글을 답니다.
   2. OpsFlow에서 **OCI-HelpCenter (JSM)**을 고르고 **목록 새로 고침**을 누른 뒤 요청을 체크하고, 초안을 만들고 **Jira에 등록**을 누릅니다.
   3. **새 요청 접수**를 누르고 **메신저**를 골라 지어낸 내용을 붙여 넣고, **첨부파일 (선택)**에 작은 파일 하나를 올린 뒤 초안을 만들고 등록합니다.
-- **성공 시:** 2에서 카드의 *Jira에 올릴 파일 1개 (고객이 처음 요청할 때 올린 첨부)* 아래에 `first.txt`만 보이고, 카드 설명 끝에 *댓글 등 나중에 올린 첨부 1개는 옮기지 않음(JSM에서 확인)*이 붙고, 새 이슈에 `first.txt`만 있습니다. 3에서는 결과 화면에 첨부했다고 나옵니다.
+- **성공 시:** 2에서 아래 상자의 *Jira에 올릴 파일 1개 (고객이 처음 요청할 때 올린 첨부)* 아래에 `first.txt`만 보이고, 파일 아래에 *댓글 등 나중에 올린 첨부 1개는 옮기지 않습니다. 필요하면 JSM에서 확인하세요.*가 나오고, 새 이슈에 `first.txt`만 있습니다. 3에서는 결과 화면에 첨부했다고 나옵니다.
 - **실패 시 확인:** `first.txt`가 빠지고 2개로 세어짐: 요청 생성 60초 뒤에 붙은 파일입니다. JSM 요청의 **기록(History)**에서 시각을 비교하고 Jira에서 직접 첨부합니다. *실패 · JSM에서 내려받지 못함*: `sudo docker compose logs --tail 20 backend`(Jira가 403이면 서비스 계정이 첨부를 못 봄, 4D.1). *15MB 초과*: Jira에서 직접 첨부합니다.
 
 #### 4D.7 요청 하나를 고객사별로 나눠 등록하기

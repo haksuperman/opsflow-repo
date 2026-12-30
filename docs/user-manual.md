@@ -57,6 +57,7 @@ Pick how the request came in, fill it in as below, then press **초안 만들기
 **메일**
 
 - `.eml` comes from 「원문 받기」 in the groupware; `.msg` is a file dragged out of Outlook.
+- **상세 내용** on the card shows the mail text that goes into the draft, read-only. Check it before you make the draft.
 - Pictures that are only in an earlier mail below the new text are not uploaded; the card shows how many were left out. To upload them too, tick **이전 메일 인용도 AI 초안 분석에 넣기**. The earlier mails then also go into the AI draft and the Jira description.
 - Files such as Excel or PDF are all uploaded, whichever mail they came from.
 - If the mail, or the mail it replies to, is already registered, a red note shows the issue. Continue in that issue.
@@ -64,8 +65,8 @@ Pick how the request came in, fill it in as below, then press **초안 만들기
 
 **OCI-HelpCenter (JSM)**
 
-- When you tick a request, the body the customer first wrote fills **상세 내용**. You can edit it. Comments and internal notes are left out.
-- The column on the right is the request's status in JSM. If the request already has an internal issue, a red note shows every issue with its customer when you tick it. You can still register it for another tenancy.
+- When you tick a request, a box opens below with its key and title, requester, JSM status, the body the customer first wrote in **상세 내용**, and the files to attach. You can edit **상세 내용**. Comments and internal notes are left out.
+- The column on the right is the request's status in JSM. If the request already has an internal issue, a red note above **초안 만들기** shows every issue with its customer when you tick it. You can still register it for another tenancy.
 - If the request covers several tenancies, register it once for each: see *Register once for each tenancy* below.
 - *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다* means **Jira에 등록** was pressed before but OpsFlow could not confirm that an issue was made. Search Jira first, then tell the OpsFlow owner.
 - For an older request, use **목록에 없으면 JSM 이슈 번호로 불러오기** below the list: type its JSM issue key (for example `HELP-123`) and press **불러오기**.
@@ -279,6 +280,7 @@ OpsFlow를 매일 쓰는 팀원을 위한 안내입니다. OpsFlow를 운영하�
 **메일**
 
 - `.eml`은 그룹웨어의 「원문 받기」로 받고, `.msg`는 Outlook에서 끌어낸 파일입니다.
+- 카드의 **상세 내용**에 초안에 쓰일 메일 원문이 그대로 보입니다. 읽기 전용이니 초안을 만들기 전에 확인만 하세요.
 - 아래에 붙은 이전 메일에만 있는 사진은 올리지 않고, 카드에 뺀 개수가 보입니다. 함께 올리려면 **이전 메일 인용도 AI 초안 분석에 넣기**를 체크합니다. 그러면 이전 메일의 글도 AI 초안과 Jira 설명에 들어갑니다.
 - 엑셀, PDF 같은 파일은 어느 메일에서 왔든 모두 올립니다.
 - 이미 등록된 메일이나 그 회신이면 빨간 안내에 이슈가 보입니다. 그 이슈에 이어서 기록합니다.
@@ -286,8 +288,8 @@ OpsFlow를 매일 쓰는 팀원을 위한 안내입니다. OpsFlow를 운영하�
 
 **OCI-HelpCenter (JSM)**
 
-- 요청을 체크하면 고객이 처음 쓴 본문이 **상세 내용**에 채워집니다. 고쳐도 됩니다. 댓글과 내부 메모는 들어가지 않습니다.
-- 오른쪽 **상태**는 JSM 요청의 상태입니다. 이미 내부 이슈가 있는 요청은 체크하면 빨간 안내에 등록된 이슈가 고객사와 함께 모두 나옵니다. 다른 테넌시로 더 등록할 수 있습니다.
+- 요청을 체크하면 아래 상자에 번호와 제목, 요청자, JSM 상태, 고객이 처음 쓴 본문(**상세 내용**), 올릴 첨부가 나옵니다. 상세 내용은 고쳐도 됩니다. 댓글과 내부 메모는 들어가지 않습니다.
+- 오른쪽 **상태**는 JSM 요청의 상태입니다. 이미 내부 이슈가 있는 요청은 체크하면 **초안 만들기** 버튼 위 빨간 안내에 등록된 이슈가 고객사와 함께 모두 나옵니다. 다른 테넌시로 더 등록할 수 있습니다.
 - 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다. 아래 「테넌시마다 한 번씩 등록」을 봅니다.
 - *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다*는 전에 **Jira에 등록**을 눌렀지만 이슈가 만들어졌는지 OpsFlow가 확인하지 못했다는 뜻입니다. Jira에서 먼저 찾아보고 OpsFlow 담당자에게 알립니다.
 - 더 오래된 요청은 목록 아래 **목록에 없으면 JSM 이슈 번호로 불러오기**에 번호(예: `HELP-123`)를 넣고 **불러오기**를 누릅니다.

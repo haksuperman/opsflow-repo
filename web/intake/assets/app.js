@@ -306,10 +306,10 @@
   }
 
   function renderMailCard(mail) {
-    $("#mail-file-name").textContent = mail.fileName;
+    $("#mail-title").textContent = mail.subject || "(제목 없음) " + mail.fileName;
+    $("#mail-title").title = mail.fileName;
     const meta = $("#mail-meta");
     meta.replaceChildren();
-    addMeta(meta, "제목", mail.subject || "(제목 없음)", "subject");
     addMeta(meta, "보낸 사람", mail.from);
     addMeta(meta, "받는 사람", mail.to.join(", "));
     addMeta(meta, "참조", mail.cc.join(", "));
@@ -319,6 +319,7 @@
 
     $("#mail-quoted-wrap").hidden = !mail.quoted;
     $("#mail-include-quoted").checked = false;
+    renderMailSource();
     renderMailFiles(mail);
     dropzone.hidden = true;
     $("#mail-card").hidden = false;
@@ -361,12 +362,18 @@
     list.hidden = !files;
     $("#mail-files-note").hidden = !files;
     $("#mail-files-left").hidden = !left;
-    $("#mail-files-left").textContent = left ? "이전 메일에 있던 사진 " + left + "개는 올리지 않습니다. 필요하면 아래 「이전 메일 인용도 AI 초안 분석에 넣기」를 체크하세요." : "";
+    $("#mail-files-left").textContent = left ? "이전 메일에 있던 사진 " + left + "개는 올리지 않습니다. 필요하면 위 「이전 메일 인용도 AI 초안 분석에 넣기」를 체크하세요." : "";
   }
 
   // 메일 경로의 원문: 상세 내용 칸 없이 메일 파일에서 만든다(머리글 줄 + 새로 쓴 본문, 인용은 선택 시).
   function mailSource() {
     return state.mail ? Mail.composeSource(state.mail, $("#mail-include-quoted").checked).slice(0, LIMITS.source) : "";
+  }
+  // 초안의 원문으로 쓰일 글을 메일 카드에 그대로 보여 준다(읽기 전용). 인용 체크가 바뀌면 다시 그린다.
+  function renderMailSource() {
+    $("#mail-source").textContent = mailSource();
+    $("#mail-source").scrollTop = 0;
+    $("#mail-source-origin").textContent = $("#mail-include-quoted").checked ? " (받은 메일과 이전 메일 원문)" : " (받은 메일 원문)";
   }
   // AI 초안에는 사진 자리 표시(「[사진 1: 이름]」 줄)를 빼고 보낸다. Jira 설명에 들어갈 원문에는 그대로 둔다.
   function withoutMarks(text) {
@@ -396,8 +403,13 @@
     $("#extra-field").hidden = ch !== "messaging" && ch !== "phone";
     // JSM은 불러온 뒤에만 상세 내용 칸을 보여 준다(불러온 원문을 고칠 수 있게).
     $("#text-field").hidden = !ch || file || (ch === "jsm" && !state.jsm);
+    const picked = ch === "jsm" && Boolean(state.jsm);
+    $("#jsm-picked").classList.toggle("jsm-part", picked);
+    $("#source-origin").hidden = !picked;
     if (!file && state.mail) clearMail();
     if (ch !== "jsm" && state.jsm) clearJsm(true);
+    // JSM에서 불러온 글을 메신저·유선의 상세 내용으로 남기지 않는다.
+    if (ch !== "jsm" && jsmText) { sourceText.value = ""; sourceText.dispatchEvent(new Event("input")); typedText = false; jsmText = false; }
     if (ch === "jsm" && !jsmList.loaded && !jsmList.loading) loadJsmList();
     updateDraftGate();
   }
@@ -512,8 +524,8 @@
     listMsg(LIST_ERRORS[d.reason] || ("목록을 불러오지 못했습니다" + (res.http ? "(HTTP " + res.http + ")" : res.aborted ? "(응답 시간 초과)" : "(연결 실패)") + ". 「목록 새로 고침」을 누르거나 아래에서 번호로 불러오세요."), true);
   }
   async function pickJsm(key) {
-    jsmKeyInput.value = key;
-    await loadJsm();
+    jsmKeyInput.value = ""; // 번호 칸은 직접 입력할 때만 쓴다.
+    await loadJsm(key);
     syncJsmList();
   }
   $("#btn-jsm-refresh").addEventListener("click", loadJsmList);
@@ -531,7 +543,7 @@
   function renderJsmCheck() {
     const issues = state.jsm ? state.jsm.issues : [];
     $("#jsm-override").checked = false;
-    $("#jsm-verdict").hidden = !issues.length;
+    $("#jsm-verdict").hidden = !issues.length || currentChannel() !== "jsm";
     if (!issues.length) return;
     fillWithKeyLinks($("#jsm-check-text"), "이미 Jira에 등록된 요청입니다: " + issueRefs(issues) + "\n" +
       "같은 건이면 이미 생성된 Jira 이슈에 이어서 기록하세요. 고객사별로 나눠 등록하는 것처럼 별개의 건이면 아래 확인란을 체크하세요.");
@@ -539,7 +551,7 @@
   }
   function jsmBlockReason() {
     if (!state.jsm || !state.jsm.issues.length || $("#jsm-override").checked) return "";
-    return "등록된 이슈 " + issueRefs(state.jsm.issues) + "와 별개의 건이면 위 확인란을 체크하고 진행하세요. 검토 화면에서 고객사를 꼭 확인하세요.";
+    return "등록된 이슈 " + issueRefs(state.jsm.issues) + "와 별개의 요청이면 위 확인란을 체크하고 진행하세요. 만들어진 초안은 반드시 검토한 뒤 등록하세요.";
   }
   $("#jsm-override").addEventListener("change", () => { setError(formInput, "jsm", ""); updateDraftGate(); });
   function renderJsmCard(j) {
@@ -549,27 +561,27 @@
     if (j.url) link.href = j.url; else link.removeAttribute("href");
     $("#jsm-card-plain").textContent = j.url ? "" : j.key;
     $("#jsm-card-title").textContent = j.summary || "(제목 없음)";
-    const notes = [];
-    if (j.reporter) notes.push("요청자 " + j.reporter);
-    if (j.jsm_status) notes.push("JSM 상태 " + j.jsm_status);
-    if (j.truncated) notes.push("길어서 뒷부분은 잘림");
-    if (Number(j.attachments_later) > 0) notes.push("댓글 등 나중에 올린 첨부 " + Number(j.attachments_later) + "개는 옮기지 않음(JSM에서 확인)");
-    $("#jsm-card-note").textContent = notes.join(" · ");
+    const meta = $("#jsm-card-meta");
+    meta.replaceChildren();
+    addMeta(meta, "요청자", j.reporter);
+    addMeta(meta, "JSM 상태", j.jsm_status);
+    addMeta(meta, "본문", j.truncated ? "길어서 뒷부분은 잘림" : "");
     $("#jsm-card").hidden = false;
   }
   // 메신저·유선에서 직접 적은 글이 상세 내용에 남아 있으면 덮어쓰기 전에 한 번 묻는다.
   // JSM에서 불러온 글은 다른 요청을 고르면 묻지 않고 바꾼다(수정은 초안을 만든 뒤 검토 화면에서 한다).
   let typedText = false;
+  let jsmText = false; // 상세 내용이 JSM에서 불러온 글인지
   sourceText.addEventListener("input", () => { if (currentChannel() !== "jsm") typedText = true; });
-  async function loadJsm() {
-    const key = jsmKeyInput.value.trim().toUpperCase();
-    jsmKeyInput.value = key;
+  // picked: 목록에서 고른 번호. 없으면 입력 칸의 번호를 읽는다.
+  async function loadJsm(picked) {
+    const key = picked || jsmKeyInput.value.trim().toUpperCase();
+    if (!picked) jsmKeyInput.value = key;
     setError(formInput, "jsm", "");
     if (!/^[A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,8}$/.test(key)) { setError(formInput, "jsm", JSM_ERRORS.bad_key + " " + jsmKeyInput.placeholder); jsmKeyInput.focus(); return; }
     if (state.jsm && state.jsm.key === key) return;
     if (sourceText.value.trim() && typedText &&
         !window.confirm("다른 접수 경로에서 직접 적은 상세 내용이 있습니다. JSM 요청을 불러오면 그 내용이 사라집니다. 불러올까요?")) {
-      if (state.jsm) jsmKeyInput.value = state.jsm.key;
       syncJsmList();
       return;
     }
@@ -585,9 +597,10 @@
       renderJsmFiles((Array.isArray(d.attachments) ? d.attachments : []).map(a => ({
         name: String(a.name || "첨부"), size: Number(a.size) || 0, tag: "JSM 첨부", blob: null, jsmId: String(a.id), jsmKey: d.key,
         pick: (Number(a.size) || 0) <= ATTACH_MAX, note: (Number(a.size) || 0) > ATTACH_MAX ? "15MB 초과 · 직접 첨부" : ""
-      })));
+      })), Number(d.attachments_later) || 0);
       sourceText.value = d.text.slice(0, LIMITS.source);
       typedText = false;
+      jsmText = true;
       sourceText.dispatchEvent(new Event("input"));
       renderJsmCard(d);
       renderJsmCheck();
@@ -609,7 +622,7 @@
     }
     setError(formInput, "jsm", msg);
   }
-  $("#btn-jsm-load").addEventListener("click", loadJsm);
+  $("#btn-jsm-load").addEventListener("click", () => loadJsm());
 
   // 파일 목록 한 줄: 종류 딱지, 이름, 크기, (올리지 못하면) 이유, (직접 고른 파일이면) 빼기 버튼.
   function fileRow(f, onRemove) {
@@ -626,12 +639,16 @@
     }
     return li;
   }
-  function renderJsmFiles(files) {
+  // later: 댓글 등으로 나중에 올라와 옮기지 않는 첨부 수
+  function renderJsmFiles(files, later = 0) {
     state.jsmFiles = files;
     const list = $("#jsm-files");
     list.replaceChildren(...files.map(f => fileRow(f)));
-    $("#jsm-files-title").textContent = "Jira에 올릴 파일 " + files.length + "개 (고객이 처음 요청할 때 올린 첨부)";
-    $("#jsm-files-wrap").hidden = !files.length;
+    $("#jsm-files-title").textContent = files.length ? "Jira에 올릴 파일 " + files.length + "개 (고객이 처음 요청할 때 올린 첨부)" : "Jira에 올릴 파일 없음";
+    $("#jsm-files-later").textContent = later ? "댓글 등 나중에 올린 첨부 " + later + "개는 옮기지 않습니다. 필요하면 JSM에서 확인하세요." : "";
+    $("#jsm-files-later").hidden = !later;
+    $("#jsm-files-note").hidden = !files.length;
+    $("#jsm-files-wrap").hidden = !files.length && !later;
   }
 
   // ---------- 1-1c. 메신저·유선의 첨부파일 직접 올리기 ----------
@@ -668,7 +685,8 @@
       renderJsmFiles([]);
       $("#jsm-card").hidden = true;
       renderJsmCheck();
-      updateDraftGate();
+      syncJsmList();
+      applyChannel();
     }
   });
   formInput.querySelectorAll('input[name="source_channel"]').forEach(r => r.addEventListener("change", () => {
@@ -811,7 +829,7 @@
     // 중복 확인란을 체크하고 넘어가면, 초안을 꼭 검토하라는 안내를 남긴다.
     const overridden = !reason && usesMailFile() && state.mail && judgeMail().block && $("#mail-override").checked;
     const jsmSplit = !reason && ch === "jsm" && state.jsm.issues.length;
-    note.textContent = reason || (jsmSplit ? "등록된 이슈와 별개의 건으로 진행합니다. 검토 화면에서 고객사를 꼭 확인하세요." : "") || (overridden ? (judgeMail().overrideKind === "separate" ? "등록된 이슈와 별개의 요청으로 진행합니다. " : "새 요청으로 진행합니다. ") + "만들어진 초안은 반드시 검토한 뒤 등록하세요." : "") ||
+    note.textContent = reason || (jsmSplit || overridden ? (jsmSplit || judgeMail().overrideKind === "separate" ? "등록된 이슈와 별개의 요청으로 진행합니다. " : "새 요청으로 진행합니다. ") + "만들어진 초안은 반드시 검토한 뒤 등록하세요." : "") ||
       NOTES[currentChannel()] || "비밀번호, 키, 개인정보는 넣지 마세요.";
   }
 
@@ -877,7 +895,7 @@
 
   mailInput.addEventListener("change", () => readMailFile(mailInput.files[0]));
   $("#mail-override").addEventListener("change", () => { setError(formInput, "mail_file", ""); updateDraftGate(); });
-  $("#mail-include-quoted").addEventListener("change", () => { if (state.mail) renderMailFiles(state.mail); });
+  $("#mail-include-quoted").addEventListener("change", () => { if (state.mail) { renderMailSource(); renderMailFiles(state.mail); } });
   $("#btn-mail-clear").addEventListener("click", clearMail);
 
   // 메일 경로를 고른 뒤 「메일 파일」 칸에 놓은 파일만 받는다(소유자 요청, 2026-12-18).
@@ -1843,16 +1861,17 @@
   const mockJsm = new Map([["HELP-10", [{ jira_key: "MOCK-101", customer: "A고객사" }]], ["HELP-9", [{ jira_key: null, customer: "A고객사" }]]]);
 
   // 미리보기의 가상 JSM 요청. HELP-404는 없는 요청, HELP-10은 등록된 요청, HELP-9는 결과를 확인하지 못한 요청으로 흉내 낸다.
+  const MOCK_JSM = [
+    ["HELP-13", "가상 신규 인스턴스 생성 요청", "가상 C고객사", "가상 고객 C", "2026-12-20 11:10", "요청 접수", "new"],
+    ["HELP-12", "가상 VPN 접속이 자주 끊김", "가상 A고객사", "가상 고객 A", "2026-12-20 09:30", "진행 중", "indeterminate"],
+    ["HELP-11", "가상 Object Storage 버킷 권한 문의", "", "가상 고객 B", "2026-12-19 16:05", "해결됨", "done"],
+    ["HELP-10", "가상 DB 백업 실패 알림", "가상 A고객사", "가상 고객 A", "2026-12-18 08:40", "대기 중", "new"],
+    ["HELP-9", "가상 방화벽 규칙 추가 요청", "가상 A고객사", "가상 고객 A", "2026-12-17 14:20", "대기 중", "new"]
+  ];
   async function mockGet(url) {
     await new Promise(r => setTimeout(r, 500));
     if (new URL(url, location.href).pathname === API.jsmList) {
-      const items = [
-        ["HELP-13", "가상 신규 인스턴스 생성 요청", "가상 C고객사", "가상 고객 C", "2026-12-20 11:10", "요청 접수", "new"],
-        ["HELP-12", "가상 VPN 접속이 자주 끊김", "가상 A고객사", "가상 고객 A", "2026-12-20 09:30", "진행 중", "indeterminate"],
-        ["HELP-11", "가상 Object Storage 버킷 권한 문의", "", "가상 고객 B", "2026-12-19 16:05", "해결됨", "done"],
-        ["HELP-10", "가상 DB 백업 실패 알림", "가상 A고객사", "가상 고객 A", "2026-12-18 08:40", "대기 중", "new"],
-        ["HELP-9", "가상 방화벽 규칙 추가 요청", "가상 A고객사", "가상 고객 A", "2026-12-17 14:20", "대기 중", "new"]
-      ].map(([key, summary, organization, reporter, created, status, status_category]) => ({ key, summary, organization, reporter, created, status, status_category,
+      const items = MOCK_JSM.map(([key, summary, organization, reporter, created, status, status_category]) => ({ key, summary, organization, reporter, created, status, status_category,
         issues: mockJsm.get(key) || [] }));
       return { http: 200, data: { status: "ok", projects: ["HELP"], items } };
     }
@@ -1861,11 +1880,12 @@
     if (key === "HELP-404") return { http: 404, data: { status: "jira_error", reason: "not_found" } };
     const issues = mockJsm.get(key) || [];
     if (issues.some(i => !i.jira_key)) return { http: 409, data: { status: "pending", key, issues } };
-    return { http: 200, data: { status: "ok", key, issues, summary: "가상 VPN 접속이 자주 끊김", reporter: "가상 고객", jsm_status: "대기 중",
+    const [, summary, , reporter, created, status] = MOCK_JSM.find(r => r[0] === key) || [key, "가상 지난 요청", "", "가상 고객 A", "2026-11-02 10:00", "해결됨"];
+    return { http: 200, data: { status: "ok", key, issues, summary, reporter, jsm_status: status,
       url: "", truncated: false,
-      attachments: [{ id: "501", name: "가상-VPN-오류로그.txt", size: 2048, mime: "text/plain" }, { id: "502", name: "가상-화면캡처.png", size: 184320, mime: "image/png" }],
+      attachments: [{ id: "501", name: "가상-오류로그.txt", size: 2048, mime: "text/plain" }, { id: "502", name: "가상-화면캡처.png", size: 184320, mime: "image/png" }],
       attachments_later: 1,
-      text: "[JSM 요청] " + key + "\n제목: 가상 VPN 접속이 자주 끊김\n요청자: 가상 고객\n요청 시각(KST): 2026-12-20 09:30\nJSM 상태: 대기 중\n\n요청 내용:\n어제부터 테스트 VM VPN이 10분마다 끊깁니다." } };
+      text: "[JSM 요청] " + key + "\n제목: " + summary + "\n요청자: " + reporter + "\n요청 시각(KST): " + created + "\nJSM 상태: " + status + "\n\n요청 내용:\n" + summary + " 건입니다. 확인 부탁드립니다." } };
   }
   // 가상 등록 메일 기록(새로고침하면 사라짐). 서버 대조 SQL과 같은 규칙으로 흉내 낸다.
   const mockMails = [];
