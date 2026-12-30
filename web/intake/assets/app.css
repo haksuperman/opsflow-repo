@@ -573,6 +573,7 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 #mail-quoted-hint p { margin: 0; }
 #mail-quoted-hint ul { margin: 2px 0 0; padding-left: 18px; }  /* 체크박스 기본 여백(4+3)+너비 16+간격 8: 글자 시작에 맞춘다 */
 .mail-verdict { display: grid; gap: 10px; margin-top: 16px; }
+#jsm-verdict { margin-top: 0; }
 .mail-verdict[hidden] { display: none; }
 .mail-verdict .alert { white-space: normal; }
 .mail-check-text { margin: 0; white-space: pre-line; }

@@ -7,7 +7,7 @@
 - **What it adds:** the intake page route **OCI-HelpCenter (JSM)**. It lists the JSM project's requests of the last 30 days (newest first, up to 50); the engineer ticks one and it becomes the source text of the draft. An older request can be loaded by its key (**목록에 없으면 JSM 이슈 번호로 불러오기**).
 - **What is loaded:** only the request body the customer first wrote. Comments and internal notes stay in JSM, and the new issue links to the request.
 - **Attachments:** only files the customer attached when creating the request are copied: a file counts when its `created` time is at most 60 seconds after the request's. The request card says how many later files were left out. Limit 15MB per file. **메신저** and **유선** have a field **첨부파일 (선택)** for up to 20 files; they are not sent to the AI draft.
-- **Duplicates:** ticking a request that already has an internal issue shows a red note with every issue and its customer. The list itself shows only the JSM status. The submit API refuses it unless the engineer ticks a box saying it is a separate item, for example one issue per customer (4D.7). A request whose earlier result is unconfirmed is always refused.
+- **Duplicates:** ticking a request that already has an internal issue shows a red note above **초안 만들기** with every issue and its customer. The list itself shows only the JSM status. The submit API refuses it unless the engineer ticks a box saying it is a separate item, for example one issue per customer (4D.7). A request whose earlier result is unconfirmed is always refused.
 - **Organisation column:** `backend` finds the JSM organisation field by its type, so no field ID is configured.
 - **Read only:** OpsFlow never writes to JSM and copies nothing automatically (PX-04).
 - **Real customer requests:** a JSM request carries real customer data, so it falls under requirement PR-04 (approval, processing region, retention, access). Tests use a request with made-up content.
@@ -159,7 +159,7 @@ One JSM request can need a separate issue per customer or tenancy, because each 
 - **추가하는 것:** 접수 웹의 **OCI-HelpCenter (JSM)** 경로. JSM 프로젝트의 최근 30일 요청(최신순, 최대 50건)이 목록으로 나오고, 엔지니어가 하나를 체크하면 초안의 원문이 됩니다. 더 오래된 요청은 번호로 불러옵니다(**목록에 없으면 JSM 이슈 번호로 불러오기**).
 - **불러오는 것:** 고객이 처음 쓴 요청 본문만입니다. 댓글과 내부 메모는 JSM에 남고, 새 이슈에 요청 링크가 붙습니다.
 - **첨부파일:** 고객이 요청을 만들 때 올린 파일만 옮깁니다. 첨부 시각(`created`)이 요청 생성 시각에서 60초 안인 파일입니다. 나중에 올린 파일 수는 요청 카드에 보입니다. 파일당 15MB까지입니다. **메신저**와 **유선**에는 **첨부파일 (선택)** 칸(최대 20개)이 있고, 이 파일은 AI 초안에 넣지 않습니다.
-- **중복:** 내부 이슈가 이미 있는 요청을 체크하면 빨간 안내에 모든 이슈와 고객사가 나옵니다. 목록에는 JSM 상태만 보입니다. 고객사별로 나눠 등록하는 것처럼 별개의 건이라고 확인란을 체크해야 등록 API가 받습니다(4D.7). 앞선 등록의 결과가 확인되지 않은 요청은 항상 거절합니다.
+- **중복:** 내부 이슈가 이미 있는 요청을 체크하면 **초안 만들기** 버튼 위 빨간 안내에 모든 이슈와 고객사가 나옵니다. 목록에는 JSM 상태만 보입니다. 고객사별로 나눠 등록하는 것처럼 별개의 건이라고 확인란을 체크해야 등록 API가 받습니다(4D.7). 앞선 등록의 결과가 확인되지 않은 요청은 항상 거절합니다.
 - **조직 열:** `backend`가 JSM 조직 필드를 형식으로 찾으므로 필드 ID를 설정하지 않습니다.
 - **읽기만 함:** OpsFlow는 JSM에 쓰지 않고, 자동으로 복제하지 않습니다(PX-04).
 - **실제 고객 요청:** JSM 요청에는 실제 고객 정보가 있으므로 요구사항 PR-04(승인, 처리 리전, 보존, 열람 권한) 대상입니다. 시험은 내용을 지어낸 요청으로 합니다.

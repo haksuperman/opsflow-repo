@@ -531,7 +531,7 @@
   function renderJsmCheck() {
     const issues = state.jsm ? state.jsm.issues : [];
     $("#jsm-override").checked = false;
-    $("#jsm-verdict").hidden = !issues.length;
+    $("#jsm-verdict").hidden = !issues.length || currentChannel() !== "jsm";
     if (!issues.length) return;
     fillWithKeyLinks($("#jsm-check-text"), "이미 Jira에 등록된 요청입니다: " + issueRefs(issues) + "\n" +
       "같은 건이면 이미 생성된 Jira 이슈에 이어서 기록하세요. 고객사별로 나눠 등록하는 것처럼 별개의 건이면 아래 확인란을 체크하세요.");
@@ -539,7 +539,7 @@
   }
   function jsmBlockReason() {
     if (!state.jsm || !state.jsm.issues.length || $("#jsm-override").checked) return "";
-    return "위 확인란을 체크하면 초안을 만들 수 있습니다.";
+    return "등록된 이슈 " + issueRefs(state.jsm.issues) + "와 별개의 요청이면 위 확인란을 체크하고 진행하세요. 만들어진 초안은 반드시 검토한 뒤 등록하세요.";
   }
   $("#jsm-override").addEventListener("change", () => { setError(formInput, "jsm", ""); updateDraftGate(); });
   function renderJsmCard(j) {
@@ -808,11 +808,11 @@
       : sourceText.value.trim() ? "" : "상세 내용을 입력하면 초안을 만들 수 있습니다. 비밀번호, 키, 개인정보는 지우고 적으세요.";
     const reason = empty || (usesMailFile() && state.mail ? mailBlockReason() : ch === "jsm" ? jsmBlockReason() : "");
     btn.disabled = Boolean(reason);
-    note.classList.toggle("blocked", Boolean(reason) && !empty && ch !== "jsm");
+    note.classList.toggle("blocked", Boolean(reason) && !empty);
     // 중복 확인란을 체크하고 넘어가면, 초안을 꼭 검토하라는 안내를 남긴다.
     const overridden = !reason && usesMailFile() && state.mail && judgeMail().block && $("#mail-override").checked;
     const jsmSplit = !reason && ch === "jsm" && state.jsm.issues.length;
-    note.textContent = reason || (jsmSplit ? "추가로 등록합니다. 검토 화면에서 고객사를 이번 테넌시로 바꾸세요." : "") || (overridden ? (judgeMail().overrideKind === "separate" ? "등록된 이슈와 별개의 요청으로 진행합니다. " : "새 요청으로 진행합니다. ") + "만들어진 초안은 반드시 검토한 뒤 등록하세요." : "") ||
+    note.textContent = reason || (jsmSplit || overridden ? (jsmSplit || judgeMail().overrideKind === "separate" ? "등록된 이슈와 별개의 요청으로 진행합니다. " : "새 요청으로 진행합니다. ") + "만들어진 초안은 반드시 검토한 뒤 등록하세요." : "") ||
       NOTES[currentChannel()] || "비밀번호, 키, 개인정보는 넣지 마세요.";
   }
 

@@ -190,16 +190,6 @@
             <span class="jsm-card-title" id="jsm-card-title"></span>
             <span class="jsm-card-note" id="jsm-card-note"></span>
           </div>
-          <div id="jsm-verdict" class="mail-verdict" hidden>
-            <div class="alert danger" role="status">
-              <p class="mail-check-text" id="jsm-check-text"></p>
-              <label class="check">
-                <input type="checkbox" id="jsm-override">
-                <span id="jsm-override-text"></span>
-              </label>
-            </div>
-            <p class="delete-help" id="jsm-delete-help"><span class="can">등록된 이슈를 삭제해야 하면 <a href="/admin/#cleanup">설정에서 삭제하기</a></span><span class="cannot">등록된 이슈를 삭제해야 하면 관리자나 운영자에게 요청하세요.</span></p>
-          </div>
           <div class="mailcard-files jsm-files" id="jsm-files-wrap" hidden>
             <p class="mailcard-files-title"><svg class="ico"><use href="#i-clip"/></svg><span id="jsm-files-title"></span></p>
             <ul id="jsm-files" class="mailfiles"></ul>
@@ -231,6 +221,18 @@
           <ul id="extra-files" class="mailfiles" hidden></ul>
           <p class="hint">고른 파일은 Jira 이슈를 만든 뒤 그 이슈에 첨부로 올립니다. AI 초안 분석에는 넣지 않습니다.</p>
           <p class="error" data-error-for="extra_file"></p>
+        </div>
+
+        <!-- 등록된 JSM 요청 안내. 메일처럼 초안 버튼 바로 위에 둔다. -->
+        <div id="jsm-verdict" class="mail-verdict" hidden>
+          <div class="alert danger" role="status">
+            <p class="mail-check-text" id="jsm-check-text"></p>
+            <label class="check">
+              <input type="checkbox" id="jsm-override">
+              <span id="jsm-override-text"></span>
+            </label>
+          </div>
+          <p class="delete-help" id="jsm-delete-help"><span class="can">등록된 이슈를 삭제해야 하면 <a href="/admin/#cleanup">설정에서 삭제하기</a></span><span class="cannot">등록된 이슈를 삭제해야 하면 관리자나 운영자에게 요청하세요.</span></p>
         </div>
 
         <div class="compose-foot">
