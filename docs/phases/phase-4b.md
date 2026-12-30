@@ -341,7 +341,7 @@ A Jira text field that tells people what to search for in the original channel.
 
 - **Where:** Tabby *Private VM* profile, then the Windows browser.
 - **Do:** add a *Local* forward `<LOCAL_PORT>` → `127.0.0.1:8080` (see [Phase 1B, step 1B.8](phase-1b.md#1b8-save-the-connection-in-tabby)) and reconnect. Open `http://localhost:<LOCAL_PORT>/?mock=1` to check the screens with synthetic responses and no API call. Then open it without `?mock=1`, paste a synthetic request, review the draft, choose an assignee (or 「미배정」), and register.
-- **Success:** on the review screen, the **고객사** (customer) list under **고객사 선택** is in Korean alphabetical order, Hangul names first and Latin names after. The page sorts it, so the order of the Jira options does not matter. Then the result screen shows the new Jira key and a link to it; the issue has the reviewed title, bullets, the source text below a divider and the assignee, and the reporter is the service account `opsflow-bot`.
+- **Success:** on the review screen, the **고객사** (customer) list under **고객사 선택** is in Korean alphabetical order, Hangul names first and Latin names after. The page sorts it, so the order of the Jira options does not matter. Then the result screen shows the new Jira key and a link to it; the issue has the reviewed title, bullets, the source text below a divider and the assignee, and the reporter is the service account `opsflow-bot`. The green **새 요청 접수** button stays at the bottom of the result screen without scrolling and starts the next request.
 - **If it fails:** an *unknown result* message means the API returned something other than 200, 400 or 409. Do not resend; check n8n **Executions** and Jira for the intake ID first.
 
 > **Placeholder** `<LOCAL_PORT>`: any free port on your PC, for example `8080` if nothing else uses it. Check in PowerShell with `netstat -ano | findstr :<LOCAL_PORT>` (no output means free).
@@ -697,7 +697,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
 
 - **화면:** Tabby *Private VM* 프로필, 이어서 Windows 브라우저.
 - **할 일:** *Local* 포워딩 `<LOCAL_PORT>` → `127.0.0.1:8080`을 추가하고([Phase 1B의 1B.8](phase-1b.md#1b8-tabby에-접속-저장하기)) 다시 연결합니다. `http://localhost:<LOCAL_PORT>/?mock=1`을 열어 API 호출 없이 가상 응답으로 화면을 확인합니다. 그다음 `?mock=1` 없이 열어 가상 요청을 붙여 넣고, 초안을 검토하고, 담당자(또는 「미배정」)를 고른 뒤 등록합니다.
-- **성공 시:** 검토 화면의 **고객사** 목록은 **고객사 선택** 아래로 가나다순(한글 먼저, 영문은 뒤)입니다. 접수 웹이 정렬하므로 Jira 선택지 순서는 맞추지 않아도 됩니다. 결과 화면에 새 Jira 키와 링크가 보이고, 이슈에 검토한 제목, 불릿, 구분선 아래 원문, 담당자가 들어 있으며, 보고자는 서비스 계정 `opsflow-bot`입니다.
+- **성공 시:** 검토 화면의 **고객사** 목록은 **고객사 선택** 아래로 가나다순(한글 먼저, 영문은 뒤)입니다. 접수 웹이 정렬하므로 Jira 선택지 순서는 맞추지 않아도 됩니다. 결과 화면에 새 Jira 키와 링크가 보이고, 이슈에 검토한 제목, 불릿, 구분선 아래 원문, 담당자가 들어 있으며, 보고자는 서비스 계정 `opsflow-bot`입니다. 결과 화면 아래에는 스크롤하지 않아도 초록색 **새 요청 접수** 버튼이 늘 보이고, 누르면 다음 요청을 시작합니다.
 - **실패 시 확인:** *결과 확인 필요* 메시지는 API가 200·400·409 외의 결과를 돌려준 것입니다. 다시 보내지 말고 n8n **Executions**와 Jira에서 그 접수 ID부터 확인합니다.
 
 > **자리표시자** `<LOCAL_PORT>`: PC에서 비어 있는 포트. 다른 프로그램이 쓰지 않으면 `8080`도 됩니다. PowerShell에서 `netstat -ano | findstr :<LOCAL_PORT>`로 확인합니다(출력이 없으면 비어 있음).

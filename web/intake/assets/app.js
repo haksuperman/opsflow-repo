@@ -1710,19 +1710,19 @@
     $("#btn-copy-key").hidden = !key;
     $("#btn-copy-key").classList.remove("done");
     const open = $("#btn-open-jira");
-    const newBtn = $("#btn-new");
     if (browseUrl) {
-      // 링크가 있으면 「Jira에서 열기」가 다음 할 일이므로 진한 버튼, 「새 요청 접수」는 보조 버튼으로 둡니다.
       open.href = browseUrl;
       open.hidden = false;
-      newBtn.className = "btn ghost";
     } else {
       open.removeAttribute("href");
       open.hidden = true;
-      newBtn.className = "btn primary";
     }
 
-    $("#btn-recheck").hidden = kind !== "danger";
+    // 아래 고정 줄의 진한 버튼은 다음 할 일 하나만 둡니다.
+    // 보통은 「새 요청 접수」이고, 결과를 확인하지 못했으면 「결과 다시 확인」이 먼저입니다.
+    const unknown = kind === "danger";
+    $("#btn-recheck").hidden = !unknown;
+    $("#btn-new").className = unknown ? "btn ghost" : "btn primary";
     $("#result-delete-help").hidden = !key;
     renderSummary(state.lastPayload);
     show("result", [title, body]);
