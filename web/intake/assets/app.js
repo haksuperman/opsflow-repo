@@ -308,8 +308,12 @@
   function renderMailCard(mail) {
     $("#mail-title").textContent = mail.subject || "(제목 없음) " + mail.fileName;
     $("#mail-title").title = mail.fileName;
-    $("#mail-sub").textContent = [mail.from && "보낸 사람 " + mail.from, "보낸 날짜 " + (mail.sentAt ? mail.sentAt + " (KST)" : "확인 안 됨")].filter(Boolean).join(" · ");
-    $("#mail-to").textContent = [mail.to.length && "받는 사람 " + mail.to.join(", "), mail.cc.length && "참조 " + mail.cc.join(", ")].filter(Boolean).join(" · ");
+    const meta = $("#mail-meta");
+    meta.replaceChildren();
+    addMeta(meta, "보낸 사람", mail.from);
+    addMeta(meta, "받는 사람", mail.to.join(", "));
+    addMeta(meta, "참조", mail.cc.join(", "));
+    addMeta(meta, "보낸 날짜", mail.sentAt ? mail.sentAt + " (KST)" : "확인 안 됨");
 
     // 첫 메일인지(규칙 판단)는 따로 띄우지 않고, 아래 등록 여부 판정 안내 하나에 합쳐 보여 준다(judgeMail).
 
@@ -548,8 +552,11 @@
     if (j.url) link.href = j.url; else link.removeAttribute("href");
     $("#jsm-card-plain").textContent = j.url ? "" : j.key;
     $("#jsm-card-title").textContent = j.summary || "(제목 없음)";
-    $("#jsm-card-sub").textContent = [j.reporter && "요청자 " + j.reporter, j.jsm_status && "JSM 상태 " + j.jsm_status,
-      j.truncated && "본문이 길어서 뒷부분은 잘림"].filter(Boolean).join(" · ");
+    const meta = $("#jsm-card-meta");
+    meta.replaceChildren();
+    addMeta(meta, "요청자", j.reporter);
+    addMeta(meta, "JSM 상태", j.jsm_status);
+    addMeta(meta, "본문", j.truncated ? "길어서 뒷부분은 잘림" : "");
     $("#jsm-card").hidden = false;
   }
   // 메신저·유선에서 직접 적은 글이 상세 내용에 남아 있으면 덮어쓰기 전에 한 번 묻는다.

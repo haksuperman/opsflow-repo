@@ -228,16 +228,14 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .jsm-row { display: flex; gap: 8px; align-items: stretch; }
 .jsm-row .btn { height: auto; }
 .jsm-row input { flex: 1; min-width: 0; text-transform: uppercase; font-variant-numeric: tabular-nums; }
-/* 접수한 원문의 머리글(메일, JSM 공용): 제목과 그 아래 작은 글씨 한 줄 */
-.origin { display: grid; gap: 4px; min-width: 0; }
+/* 접수한 원문의 머리글(메일, JSM 공용): 제목과 그 아래 한 줄에 한 항목 */
+.origin { display: grid; gap: 14px; min-width: 0; }
 .origin-head { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 17px; font-weight: 700; line-height: 1.45; }
 .origin-head .ico { flex: none; width: 19px; height: 19px; color: var(--accent); align-self: flex-start; margin-top: 3px; }
 .origin-head a, .jsm-card-key { flex: none; color: var(--accent); }
 .origin-head a { text-underline-offset: 3px; }
 .origin-title { min-width: 0; overflow-wrap: anywhere; }
-.origin-sub { margin: 0; font-size: 13.5px; color: var(--text-2); overflow-wrap: anywhere; }
-.origin-sub:empty { display: none; }
-.jsm-card { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.jsm-card { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .channel { position: relative; cursor: pointer; }
 .channel input { position: absolute; opacity: 0; pointer-events: none; }
 .channel-body {
@@ -562,7 +560,7 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .mail-reading { display: flex; align-items: center; gap: 12px; padding: 14px 4px; font-size: 14px; color: var(--text-2); }
 
 .mailcard { display: grid; gap: 22px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.mailcard-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.mailcard-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 #btn-mail-clear { flex: none; }
 .btn.small { height: 32px; padding: 0 10px; font-size: 13px; }
 .mailcard-meta { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; font-size: 14px; }
