@@ -147,7 +147,7 @@ If issues are still left behind at 14:00 on a business day, OpsFlow replies **in
 | … 차례인데 … 기록이 없어요 | Comment with the current state |
 | 예정일 대기 중이에요 … | Check the date. If it moved, comment with the new one |
 | … 예정이 다가왔어요 | Check that the work is ready. If the date moved, comment with the new one |
-| 조치가 끝난 것으로 보여 … | Close the issue if it is done |
+| 조치가 끝난 것으로 보여 … | Close the issue if it is done. Sent when the issue is still open one business day after the last comment |
 
 Each reason is sent once. After a new comment or assignment, the issue is checked again from that point.
 
@@ -337,7 +337,7 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 | … 차례인데 … 기록이 없어요 | 지금 상태를 댓글로 남깁니다 |
 | 예정일 대기 중이에요 … | 날짜가 맞는지 봅니다. 바뀌었으면 새 날짜를 댓글로 남깁니다 |
 | … 예정이 다가왔어요 | 준비 상황을 확인합니다. 바뀌었으면 새 날짜를 댓글로 남깁니다 |
-| 조치가 끝난 것으로 보여 … | 끝났으면 완료 처리합니다 |
+| 조치가 끝난 것으로 보여 … | 끝났으면 완료 처리합니다. 마지막 댓글 후 1영업일이 지나도 열려 있으면 옵니다 |
 
 같은 이유는 한 번만 옵니다. 새 댓글이나 담당자 지정이 있으면 그 시점부터 다시 봅니다.
 

@@ -12,13 +12,13 @@
 //                     같은 시간 기준을 넘으면 대기 중이라고 한 번(basis 'waiting:날짜|마지막 댓글'), 예정일 3영업일 전(basis 'planned3:날짜')과
 //                     직전 영업일(basis 'planned:날짜')에 한 번씩 미리 알림. 그날 실행이 빠지면 다음 실행에서 알림
 //  - promise_overdue: AI가 읽은 약속 기한이 지났고 그 뒤 댓글 없음
-//  - done_candidate:  AI가 완료 처리 가능으로 판단했는데 이슈가 열려 있음
+//  - done_candidate:  AI가 완료 처리 가능으로 판단했고 마지막 댓글(없으면 생성) 후 1영업일이 지났는데 이슈가 열려 있음
 // 같은 이슈·조건·기준(생성, 지정, 마지막 댓글, 약속 기한)은 alert_sent에 있으면 다시 보내지 않습니다.
 // 댓글 수와 마지막 댓글 시각은 AI 분석(ai_issue_insight)에서 읽으므로, 판단이 최신이 아닌 이슈는
 // 댓글 기준 조건을 건너뛰고 run.unknown에 남깁니다.
 const MAX_LINES = 10;
 const PLANNED_EARLY_DAYS = 3; // 예정일을 처음 미리 알리는 때(영업일). 직전 영업일에는 항상 한 번 더 알림
-const HOURS = { unassigned_2h: 2, no_first_record: 4, record_gap_us: 9, record_gap_wait: 18 };
+const HOURS = { unassigned_2h: 2, no_first_record: 4, record_gap_us: 9, record_gap_wait: 18, done_candidate: 9 };
 
 const setting = $('Postgres - 알림 설정 읽기').first().json;
 const routes = new Map((setting.routes || []).map(r => [String(r.option_id), r]));
@@ -194,7 +194,8 @@ for (const issue of issues) {
     } else if (gap >= limit) {
       hits.push({ rule: 'record_gap', basis: iso(lastComment), reason: `${TURN_PHRASE[valid.turn]} ${span(gap)}째 기록이 없어요.`, hours: gap });
     }
-    if (valid.turn === 'done_candidate') {
+    // 조치가 막 끝난 이슈나 당일 등록한 이슈는 방치가 아니므로 1영업일이 지난 뒤에만 알림
+    if (valid.turn === 'done_candidate' && businessHours(lastComment || toDate(f.created), now) >= HOURS.done_candidate) {
       hits.push({ rule: 'done_candidate', basis: lastComment ? iso(lastComment) : String(f.updated), reason: '조치가 끝난 것으로 보여 완료 처리해도 될 것 같아요.', hours: 0 });
     }
   }
