@@ -79,9 +79,9 @@
 
 ### 4C.6 Check the attachment settings
 
-- **Where:** Jira → **⚙ Settings** → **System** → **Attachments**; then the request space → **Space settings** → **Permissions**.
-- **Do:** check that attachments are enabled and note the maximum size. In the space permissions, check that the service account `opsflow-bot` has **Create attachments** through its role.
-- **Success:** attachments are on, the size limit is noted, and the role of `opsflow-bot` has **Create attachments**.
+- **Where:** Jira → **⚙ Settings** → **System** → **Attachments**; then the request space → **스페이스 설정** (Space settings) → **액세스** (Access).
+- **Do:** check that attachments are enabled and note the maximum size. On the access page, check that the service account `opsflow-bot` is listed with the role **구성원** (Member).
+- **Success:** attachments are on, the size limit is noted, and `opsflow-bot` is a **구성원**.
 - **If it fails:** without Jira admin rights the System menu is missing; ask an admin for the two values.
 
 ### 4C.7 Upload one synthetic file to a test issue
@@ -326,7 +326,7 @@
 
 - **Where:** Jira, then n8n → `opsflow-intake-attach-api`, then the VM shell and the browser.
 - **Do:** pictures of the mail body and signature appear in the Jira description, below the divider, at the place they had in the mail. Files such as Excel, PPT or logs stay attachments only. The page puts a line such as `[사진 1: image001.png]` at each place; Jira can show a picture only after it is uploaded, so when all files are up the page calls the attach API once more and the workflow swaps those lines for the pictures.
-  1. Jira → the request space → **Space settings** → **Permissions**: *Edit issues* includes the role of `opsflow-bot`.
+  1. Jira → the request space → **스페이스 설정** (Space settings) → **액세스** (Access): `opsflow-bot` is listed with the role **구성원** (Member), which may edit work items.
   2. If you pasted the current 19-node workflow in 4C.9b, go to item 4. Otherwise open [`setup.html`](../../workflows/setup.html) as in [step 2B.8b](phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows), fill in **Jira Cloud ID** and press **복사** next to `opsflow-intake-attach-api`. This workflow needs no other value.
   3. n8n → open the existing `opsflow-intake-attach-api`. Click the empty canvas, press **Ctrl+A** and **Delete**, then **Ctrl+V**. Check that every node has its credential, then **Publish**: **Version name** `v1.1.0 - 메일 본문 사진을 설명 제자리에 표시`, **Describe changes** `If - 파일 첨부 요청과 사진 표시 노드 6개 추가, 첨부 요청 검증·첨부 완료 응답 수정`.
   4. Deploy the page files with the block of [Apply a change from GitHub](../operations-runbook.md#apply-a-change-from-github), after n8n, and press Ctrl+Shift+R.
@@ -345,8 +345,10 @@
 - **Paste:** nothing besides the workflow. Register [`reply-images.synthetic.eml`](../../fixtures/mail/reply-images.synthetic.eml) (tick the confirmation, since it is a reply).
 - **Success:** the result screen says *본문 사진 2개는 이슈 설명의 원래 자리에도 넣었습니다*. In Jira the two small squares appear in the source text below *화면을 첨부합니다.*, and both files are in the attachments.
 - **If it fails:** the issue and its attachments are safe; the description keeps the `[사진 1: …]` lines. Open **Executions** and look at the last run.
+  - **Publish** says *Credential not configured*: open the named node and pick the credential (`Webhook - 첨부 요청 수신`: `opsflow-frontendhook-key`; Jira nodes: `opsflow-jira-bot-work`; Postgres: `opsflow-postgres`). Do not create a new one.
+  - After the paste there are still 11 nodes: the clipboard had the old workflow. Delete the nodes first, then press **복사** on the page, then paste.
   - The result screen says pictures were not placed and the run stops at `Respond - 첨부 검증 실패`: n8n still has the old workflow. Repeat items 2 and 3.
-  - `Jira - 설명 수정` returns `403`: *Edit issues* is missing (item 1). `400`: read the message; Jira refused the description.
+  - `Jira - 설명 수정` returns `403`: `opsflow-bot` may not edit work items in this space (item 1). `400`: read the message; Jira refused the description.
   - `Code - 사진 넣은 설명 구성` says *사진의 미디어 ID를 찾지 못했습니다*: open `Jira - 사진 위치 조회`. The status must be `303` with a `location` header. If it is `200`, **Follow Redirects** is on.
   - Only some mails: EMF, TIFF and pictures a mail links from a web address are not placed. Pictures whose place cannot be told stay attachments, without a line.
 
@@ -446,9 +448,9 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 #### 4C.6 첨부 설정 확인
 
-- **화면:** Jira → **⚙ Settings** → **System** → **Attachments**, 이어서 요청 스페이스 → **Space settings** → **Permissions**.
-- **할 일:** 첨부가 켜져 있는지와 최대 크기를 확인합니다. 스페이스 권한에서 서비스 계정 `opsflow-bot`의 역할에 **Create attachments**가 있는지 확인합니다.
-- **성공 시:** 첨부가 켜져 있고 크기 상한을 적었으며, `opsflow-bot`의 역할에 **Create attachments**가 있습니다.
+- **화면:** Jira → **⚙ Settings** → **System** → **Attachments**, 이어서 요청 스페이스 → **스페이스 설정** → **액세스**.
+- **할 일:** 첨부가 켜져 있는지와 최대 크기를 확인합니다. 액세스 화면에서 서비스 계정 `opsflow-bot`이 **구성원** 역할로 있는지 확인합니다.
+- **성공 시:** 첨부가 켜져 있고 크기 상한을 적었으며, `opsflow-bot`이 **구성원**입니다.
 - **실패 시 확인:** Jira 관리자 권한이 없으면 System 메뉴가 보이지 않습니다. 관리자에게 두 값을 요청합니다.
 
 #### 4C.7 테스트 이슈에 가상 파일 하나 올리기
@@ -693,7 +695,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 - **화면:** Jira, 이어서 n8n → `opsflow-intake-attach-api`, VM 셸과 브라우저.
 - **할 일:** 메일 본문과 서명의 사진이 Jira 설명의 구분선 아래 원문에서 메일에 있던 자리에 보입니다. 엑셀, PPT, 로그 같은 파일은 첨부로만 둡니다. 페이지는 사진 자리마다 `[사진 1: image001.png]` 같은 줄을 넣어 등록합니다. Jira는 사진을 올린 뒤에야 설명에 보여 줄 수 있어서, 파일을 다 올리면 페이지가 첨부 API를 한 번 더 부르고 워크플로가 그 줄을 사진으로 바꿉니다.
-  1. Jira → 요청 스페이스 → **Space settings** → **Permissions**: *Edit issues*에 `opsflow-bot`의 역할이 있는지 봅니다.
+  1. Jira → 요청 스페이스 → **스페이스 설정** → **액세스**: `opsflow-bot`이 업무 항목을 편집할 수 있는 **구성원** 역할로 있는지 봅니다.
   2. 4C.9b에서 노드 19개인 지금 워크플로를 붙여 넣었다면 4번으로 갑니다. 아니면 [2B.8b](phase-2b.md#2b8b-값을-넣고-워크플로-복사하기)처럼 [`setup.html`](../../workflows/setup.html)을 열어 **Jira Cloud ID**를 넣고 `opsflow-intake-attach-api`의 **복사**를 누릅니다. 이 워크플로에는 다른 값이 필요 없습니다.
   3. n8n에서 기존 `opsflow-intake-attach-api`를 엽니다. 빈 캔버스를 누르고 **Ctrl+A**, **Delete**, **Ctrl+V**를 차례로 누릅니다. 모든 노드에 자격 증명이 붙었는지 보고 **Publish**합니다. **Version name** `v1.1.0 - 메일 본문 사진을 설명 제자리에 표시`, **Describe changes** `If - 파일 첨부 요청과 사진 표시 노드 6개 추가, 첨부 요청 검증·첨부 완료 응답 수정`.
   4. n8n을 먼저 바꾼 뒤 관리자 가이드의 [GitHub 변경 반영](../operations-runbook.md#github-변경-반영) 블록으로 페이지 파일을 배포하고 Ctrl+Shift+R을 누릅니다.
@@ -712,8 +714,10 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 - **붙여 넣을 내용:** 워크플로 말고는 없습니다. [`reply-images.synthetic.eml`](../../fixtures/mail/reply-images.synthetic.eml)을 등록합니다(회신 메일이라 확인란을 체크).
 - **성공 시:** 결과 화면에 *본문 사진 2개는 이슈 설명의 원래 자리에도 넣었습니다*가 보입니다. Jira에서는 원문의 *화면을 첨부합니다.* 아래에 작은 네모 사진 두 개가 보이고, 첨부에도 두 파일이 있습니다.
 - **실패 시 확인:** 이슈와 첨부는 그대로이고, 설명에는 `[사진 1: …]` 줄이 남습니다. **Executions**에서 마지막 실행을 엽니다.
+  - **Publish**에서 *Credential not configured*: 그 노드를 열어 자격 증명을 고릅니다(`Webhook - 첨부 요청 수신`은 `opsflow-frontendhook-key`, Jira 노드는 `opsflow-jira-bot-work`, Postgres는 `opsflow-postgres`). 새로 만들지 않습니다.
+  - 붙여 넣어도 노드가 11개: 클립보드에 예전 워크플로가 있었습니다. 노드를 먼저 지우고, 화면의 **복사**를 누른 뒤 붙여 넣습니다.
   - 결과 화면에 설명에 넣지 못했다고 나오고 실행이 `Respond - 첨부 검증 실패`에서 끝남: n8n이 예전 워크플로입니다. 2~3번을 다시 합니다.
-  - `Jira - 설명 수정`이 `403`: *Edit issues* 권한이 없습니다(1번). `400`: Jira가 설명을 거절했으니 메시지를 읽습니다.
+  - `Jira - 설명 수정`이 `403`: `opsflow-bot`이 이 스페이스의 업무 항목을 편집할 수 없습니다(1번). `400`: Jira가 설명을 거절했으니 메시지를 읽습니다.
   - `Code - 사진 넣은 설명 구성`에 *사진의 미디어 ID를 찾지 못했습니다*: `Jira - 사진 위치 조회`를 엽니다. 상태가 `303`이고 `location` 헤더가 있어야 합니다. `200`이면 **Follow Redirects**가 켜져 있습니다.
   - 일부 메일만 안 됨: EMF·TIFF와, 메일이 웹 주소로 연결한 사진은 넣지 않습니다. 자리를 알 수 없는 사진은 표시 줄 없이 첨부로만 남습니다.
 
