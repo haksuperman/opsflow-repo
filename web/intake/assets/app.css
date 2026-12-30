@@ -226,10 +226,11 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .jsm-manual .label { margin: 0 0 8px; }
 .jsm-manual .hint { margin: 8px 0 0; }
 .jsm-row { display: flex; gap: 8px; align-items: stretch; }
+.jsm-row .btn { height: auto; }
 .jsm-row input { flex: 1; min-width: 0; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .jsm-card {
   display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center;
-  padding: 12px 14px; border: 1px solid var(--line, #d9dee3); border-radius: 10px; background: var(--surface-2, #f6f8f7);
+  padding: 12px 14px; border: 1px solid var(--line, #d9dee3); border-radius: 10px; background: var(--sunk);
 }
 .jsm-card-key { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; grid-row: span 2; }
 .jsm-card-key .ico { width: 18px; height: 18px; }
@@ -239,7 +240,7 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .channel { position: relative; cursor: pointer; }
 .channel input { position: absolute; opacity: 0; pointer-events: none; }
 .channel-body {
-  display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center;
+  display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center; align-content: center;
   height: 100%; padding: 15px 16px;
   border: 1.5px solid var(--line); border-radius: 12px; background: var(--panel);
   transition: border-color .15s, background-color .15s, box-shadow .15s;
@@ -578,7 +579,7 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 #mail-quoted-hint p { margin: 0; }
 #mail-quoted-hint ul { margin: 2px 0 0; padding-left: 18px; }  /* 체크박스 기본 여백(4+3)+너비 16+간격 8: 글자 시작에 맞춘다 */
 .mail-verdict { display: grid; gap: 10px; margin-top: 16px; }
-#jsm-verdict { margin-top: 0; }
+#jsm-verdict { margin-top: -12px; } /* 폼 간격 28px에서 빼서 메일처럼 상자와 16px */
 .mail-verdict[hidden] { display: none; }
 .mail-verdict .alert { white-space: normal; }
 .mail-check-text { margin: 0; white-space: pre-line; }
