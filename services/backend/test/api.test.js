@@ -1,7 +1,7 @@
-// 서버 통합 테스트. 실제 PostgreSQL에 새 DB를 만들어 마이그레이션 0001~0010을 적용하고,
+// 서버 통합 테스트. 실제 PostgreSQL에 새 DB를 만들어 모든 마이그레이션을 적용하고,
 // 가짜 Slack·Jira 서버를 띄운 뒤 서버를 실행해 HTTP로 부른다.
 // OPSFLOW_TEST_PG_SUPER(예: postgres://postgres@localhost:5432/postgres)가 없으면 건너뛴다.
-// 그 PostgreSQL에는 opsflow_n8n, opsflow_backend 역할이 있어야 한다(Phase 1C, 1C.6, Phase 5A).
+// 그 PostgreSQL에는 opsflow_n8n, opsflow_backend 역할과 pgvector 확장 패키지가 있어야 한다(Phase 1C, 1C.6, Phase 5A).
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -31,8 +31,11 @@ test("백엔드 통합", { skip: !SUPER && "OPSFLOW_TEST_PG_SUPER 없음" }, asy
   u.pathname = `/${DB}`;
   const db = new Client({ connectionString: u.toString() });
   await db.connect();
+  await db.query("CREATE EXTENSION IF NOT EXISTS vector");
   await db.query("SET ROLE opsflow_n8n");
   for (const f of fs.readdirSync(MIG).filter(f => f.endsWith(".sql")).sort()) await db.query(fs.readFileSync(path.join(MIG, f), "utf8"));
+  const guardSql = fs.readFileSync(path.join(MIG, "../../workflows/opsflow-intake-submit-api/jira-submission-guard.sql"), "utf8");
+  await db.query(/^CREATE TABLE IF NOT EXISTS jira_submission_guard [^]*?^\);/m.exec(guardSql)[0]);
   await db.query(`GRANT CONNECT ON DATABASE ${DB} TO opsflow_backend`);
   await db.query(`INSERT INTO opsflow_member (login, role, display_name) VALUES
     ('admin-sample', 'admin', '가상 관리자'), ('op-sample', 'operator', ''), ('viewer-sample', 'viewer', ''), ('off-sample', 'operator', '')`);
@@ -201,11 +204,17 @@ test("백엔드 통합", { skip: !SUPER && "OPSFLOW_TEST_PG_SUPER 없음" }, asy
     assert.equal((await call("GET", "/v1/jsm-request?key=HELP-404", "op-sample")).body.reason, "not_found");
     assert.equal((await call("GET", "/v1/jsm-request?key=HELP-7", "op-sample")).body.moved_to, "HELP-8");
     await db.query(`INSERT INTO jsm_request (jsm_key, intake_id, jira_key) VALUES ('HELP-30', 'opsflow-1', 'OPS-9')`);
-    const n = jiraIssueGets.length;
+    await db.query(`INSERT INTO jsm_request (jsm_key, seq, intake_id, jira_key, customer) VALUES ('HELP-30', 2, 'opsflow-2', 'OPS-10', 'A고객사')`);
     const d = await call("GET", "/v1/jsm-request?key=HELP-30", "op-sample");
-    assert.equal(d.status, 409);
-    assert.equal(d.body.jira_key, "OPS-9");
-    assert.equal(jiraIssueGets.length, n, "이미 등록한 요청은 Jira를 부르지 않는다");
+    assert.equal(d.status, 200, "등록한 요청도 나눠 등록할 수 있게 불러온다");
+    assert.deepEqual(d.body.issues, [{ jira_key: "OPS-9", customer: "" }, { jira_key: "OPS-10", customer: "A고객사" }]);
+    assert.deepEqual(r.body.issues, []);
+    await db.query(`INSERT INTO jsm_request (jsm_key, intake_id) VALUES ('HELP-32', 'opsflow-3')`);
+    const n = jiraIssueGets.length;
+    const p = await call("GET", "/v1/jsm-request?key=HELP-32", "op-sample");
+    assert.equal(p.status, 409);
+    assert.equal(p.body.status, "pending");
+    assert.equal(jiraIssueGets.length, n, "결과를 확인하지 못한 요청은 Jira를 부르지 않는다");
   });
 
   await t.test("JSM 첨부파일 내려받기", async () => {
@@ -235,14 +244,54 @@ test("백엔드 통합", { skip: !SUPER && "OPSFLOW_TEST_PG_SUPER 없음" }, asy
     assert.equal(jiraSearches.at(-1).maxResults, 50);
     assert.ok(jiraSearches.at(-1).fields.includes("customfield_20001"));
     assert.deepEqual(r.body.items, [
-      { key: "HELP-31", summary: "가상 새 요청", organization: "가상 B고객사, 가상 C고객사", reporter: "가상 고객 B", created: "2026-12-20 11:00", status: "대기 중", status_category: "new", registered: false, jira_key: null },
-      { key: "HELP-30", summary: "가상 등록한 요청", organization: "", reporter: "가상 고객", created: "2026-12-19 11:00", status: "진행 중", status_category: "indeterminate", registered: true, jira_key: "OPS-9" },
+      { key: "HELP-31", summary: "가상 새 요청", organization: "가상 B고객사, 가상 C고객사", reporter: "가상 고객 B", created: "2026-12-20 11:00", status: "대기 중", status_category: "new", issues: [] },
+      { key: "HELP-30", summary: "가상 등록한 요청", organization: "", reporter: "가상 고객", created: "2026-12-19 11:00", status: "진행 중", status_category: "indeterminate", issues: [{ jira_key: "OPS-9", customer: "" }, { jira_key: "OPS-10", customer: "A고객사" }] },
     ]);
     jiraFail = true;
     const f = await call("GET", "/v1/jsm-requests", "op-sample");
     jiraFail = false;
     assert.equal(f.status, 502);
     assert.equal(f.body.reason, "jira_denied");
+  });
+
+  await t.test("JSM 요청 나눠 등록(등록 API의 2J·3J)", async () => {
+    const W_DIR = path.join(__dirname, "../../../workflows");
+    const nodes = JSON.parse(fs.readFileSync(path.join(W_DIR, "opsflow-intake-submit-api/workflow.json"), "utf8")).nodes;
+    const query = name => nodes.find(x => x.name === name).parameters.query;
+    const claim = (id, customer, known = [], key = "HELP-40", on = db) =>
+      on.query(query("Postgres - 접수 ID 선점"), [id, "", "", "", "", customer, "[]", "[]", key, JSON.stringify(known)]).then(r => r.rows[0]);
+    const save = (id, key) => db.query(query("Postgres - Jira 키 저장"), [id, key]);
+
+    assert.equal((await claim("opsflow-401", "A고객사")).should_create, true);
+    let r = await claim("opsflow-402", "B고객사");
+    assert.deepEqual([r.should_create, r.jsm_duplicate, r.jsm_jira_key], [false, true, null], "결과를 확인하지 못한 기록은 막는다");
+    await save("opsflow-401", "OPS-41");
+    r = await claim("opsflow-402", "B고객사");
+    assert.deepEqual([r.should_create, r.jsm_duplicate, r.jsm_jira_key], [false, true, "OPS-41"], "확인 없이는 다른 고객사도 막는다");
+    assert.equal((await claim("opsflow-402", "B고객사", ["OPS-41"])).should_create, true, "확인하면 등록한다");
+    await save("opsflow-402", "OPS-42");
+    r = await claim("opsflow-402", "B고객사", ["OPS-41"]);
+    assert.deepEqual([r.should_create, r.jsm_jira_key], [false, "OPS-42"], "결과 다시 확인은 방금 만든 이슈를 알려 준다");
+    r = await claim("opsflow-403", "C고객사", ["OPS-41"]);
+    assert.deepEqual([r.should_create, r.jsm_jira_key], [false, "OPS-42"], "확인한 뒤 새로 생긴 이슈가 있으면 막는다");
+
+    const pool = new Pool({ connectionString: u.toString(), max: 5 });
+    const both = await Promise.all([1, 2, 3, 4, 5].map(i => claim("opsflow-41" + i, "C고객사", ["OPS-41", "OPS-42"], "HELP-40", pool)));
+    await pool.end();
+    assert.equal(both.filter(x => x.should_create).length, 1, "동시에 들어온 등록은 하나만 통과한다");
+    assert.equal((await db.query("SELECT count(*)::int AS n FROM jira_submission_guard WHERE submission_id LIKE 'opsflow-41_'")).rows[0].n, 1);
+    await db.query("UPDATE jsm_request SET jira_key = 'OPS-43' WHERE jsm_key = 'HELP-40' AND jira_key IS NULL");
+
+    // 이슈 삭제 기능의 정리 SQL은 그 이슈의 기록만 지운다.
+    const del = fs.readFileSync(path.join(W_DIR, "opsflow-intake-delete-api/delete-cleanup.sql"), "utf8");
+    await db.query(del, ["admin-sample", "OPS-42", JSON.stringify({ gone: false })]);
+    await db.query("DELETE FROM admin_audit WHERE action = 'issue.delete'");
+    assert.deepEqual((await db.query("SELECT jira_key FROM jsm_request WHERE jsm_key = 'HELP-40' ORDER BY seq")).rows.map(x => x.jira_key), ["OPS-41", "OPS-43"]);
+    assert.equal((await claim("opsflow-404", "B고객사", ["OPS-41", "OPS-43"])).should_create, true, "지운 고객사 건은 다시 등록할 수 있다");
+    await db.query("DELETE FROM jsm_request WHERE jsm_key = 'HELP-40'");
+
+    const m = await claim("opsflow-405", "A고객사", [], "");
+    assert.deepEqual([m.should_create, m.jsm_duplicate], [true, false], "JSM이 아닌 접수는 그대로다");
   });
 
   await t.test("고객사 연결", async () => {

@@ -111,6 +111,7 @@ if (body.mail != null) {
 }
 
 // JSM 요청 번호로 접수한 경우(Phase 4D)만 jsm이 온다. 접수 경로가 JSM이면 반드시 있어야 한다.
+// known은 같은 요청으로 이미 등록된 이슈 중 사람이 「별개의 건」이라고 확인한 이슈 키. 확인하지 않았으면 빈 배열이고, 등록된 요청이면 2J가 막는다.
 // key는 JSM 요청 번호(예: HELP-123), url은 그 요청의 Jira 주소(설정 화면의 Jira 주소가 없으면 빈 값).
 let jsm = null;
 const isJsm = str(body.source_channel) === "jsm";
@@ -129,7 +130,9 @@ if (body.jsm != null || isJsm) {
   } else if (mail) {
     errors.jsm = "메일 파일과 JSM 요청을 함께 등록할 수 없습니다.";
   } else {
-    jsm = { key, url };
+    const known = (Array.isArray(j.known) ? j.known : []).map(str)
+      .filter(v => /^[A-Z][A-Z0-9_]{0,19}-[1-9][0-9]{0,8}$/.test(v)).slice(0, 50);
+    jsm = { key, url, known };
   }
 }
 
@@ -172,6 +175,7 @@ return [{ json: {
   mail_subject_norm: guardMail?.subject_norm ?? "",
   mail_references_json: JSON.stringify(guardMail?.references ?? []),
   mail_quotes_json: JSON.stringify(guardMail?.quotes ?? []),
-  // Phase 4D 접수 ID 선점(2J)의 9번째 값. JSM이 아니면 빈 값.
-  jsm_key: jsm?.key ?? ""
+  // Phase 4D 접수 ID 선점(2J)의 9번째와 10번째 값. JSM이 아니면 빈 값과 빈 배열.
+  jsm_key: jsm?.key ?? "",
+  jsm_known_json: JSON.stringify(jsm?.known ?? [])
 } }];

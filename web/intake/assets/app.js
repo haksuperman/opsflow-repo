@@ -435,10 +435,9 @@
       row.classList.toggle("is-on", input.checked);
     });
   }
-  function markJsmDone(key, jiraKey) {
-    const it = jsmList.items.find(i => i.key === key);
-    if (it) { it.registered = true; it.jira_key = jiraKey || it.jira_key || null; renderJsmList(); }
-  }
+  // 같은 JSM 요청으로 등록된 이슈들 [{ jira_key, customer }]. 키가 없으면 등록 결과를 확인하지 못한 기록이다.
+  const issueRef = i => keyText(i.jira_key) + "(" + customerText([i.customer]) + ")";
+  const issueRefs = issues => issues.map(issueRef).join(", ");
   function renderJsmList() {
     const box = $("#jsm-list");
     box.textContent = "";
@@ -455,13 +454,12 @@
     }
     jsmList.items.forEach(it => {
       const row = document.createElement("label");
-      row.className = "jsm-item" + (it.registered ? " is-done" : "");
+      // 상태 열은 JSM 상태만 보여 준다. 이미 등록한 요청인지는 고른 뒤 안내(renderJsmCheck, loadJsm)로 알린다.
+      row.className = "jsm-item";
       const input = document.createElement("input");
       input.type = "radio";
       input.name = "jsm_pick";
       input.value = it.key;
-      input.disabled = !!it.registered;
-      const tone = it.registered ? "" : ({ new: " st-new", indeterminate: " st-doing", done: " st-done" }[it.status_category] || "");
       const key = document.createElement("span");
       key.className = "jsm-item-key";
       key.textContent = it.key;
@@ -480,8 +478,8 @@
       meta.textContent = [it.reporter, it.created].filter(Boolean).join(" · ");
       main.append(title, meta);
       const badge = document.createElement("span");
-      badge.className = "jsm-item-badge" + (it.registered ? " done" : tone);
-      badge.textContent = it.registered ? (it.jira_key ? "등록됨 " + it.jira_key : "등록 시도됨") : (it.status || "");
+      badge.className = "jsm-item-badge" + ({ new: " st-new", indeterminate: " st-doing", done: " st-done" }[it.status_category] || "");
+      badge.textContent = it.status || "";
       row.append(input, key, org, main, badge);
       input.addEventListener("change", () => { if (input.checked) pickJsm(it.key); });
       box.appendChild(row);
@@ -503,7 +501,7 @@
       jsmList.loaded = true;
       jsmList.items = d.items;
       renderJsmList();
-      const open = d.items.filter(i => !i.registered).length;
+      const open = d.items.filter(i => !(i.issues || []).length).length;
       listMsg(d.items.length
         ? (open ? "" : "최근 30일 요청은 모두 등록되어 있습니다.")
         : "최근 30일 동안 들어온 요청이 없습니다. 더 오래된 요청은 아래에서 번호로 불러오세요.");
@@ -523,9 +521,25 @@
     renderJsmFiles([]);
     if (!keepKey) jsmKeyInput.value = "";
     $("#jsm-card").hidden = true;
+    renderJsmCheck();
     setError(formInput, "jsm", "");
     syncJsmList();
   }
+  // 이미 등록한 요청이면 메일처럼 등록된 이슈를 보여 주고, 별개의 건이라고 확인란을 체크해야 진행한다.
+  function renderJsmCheck() {
+    const issues = state.jsm ? state.jsm.issues : [];
+    $("#jsm-override").checked = false;
+    $("#jsm-verdict").hidden = !issues.length;
+    if (!issues.length) return;
+    fillWithKeyLinks($("#jsm-check-text"), "이미 Jira에 등록된 요청입니다: " + issueRefs(issues) + "\n" +
+      "같은 건이면 이미 생성된 Jira 이슈에 이어서 기록하세요. 고객사별로 나눠 등록하는 것처럼 별개의 건이면 아래 확인란을 체크하세요.");
+    $("#jsm-override-text").textContent = OVERRIDE_TEXT.separate(issueRefs(issues));
+  }
+  function jsmBlockReason() {
+    if (!state.jsm || !state.jsm.issues.length || $("#jsm-override").checked) return "";
+    return "등록된 이슈 " + issueRefs(state.jsm.issues) + "와 별개의 건이면 위 확인란을 체크하고 진행하세요. 검토 화면에서 고객사를 꼭 확인하세요.";
+  }
+  $("#jsm-override").addEventListener("change", () => { setError(formInput, "jsm", ""); updateDraftGate(); });
   function renderJsmCard(j) {
     const link = $("#jsm-card-link");
     link.hidden = !j.url;
@@ -556,7 +570,7 @@
     jsmKeyInput.disabled = false;
     const d = res.data || {};
     if (res.http === 200 && d.status === "ok" && typeof d.text === "string") {
-      state.jsm = { key: d.key, url: d.url || "", summary: d.summary || "" };
+      state.jsm = { key: d.key, url: d.url || "", summary: d.summary || "", issues: Array.isArray(d.issues) ? d.issues : [] };
       renderJsmFiles((Array.isArray(d.attachments) ? d.attachments : []).map(a => ({
         name: String(a.name || "첨부"), size: Number(a.size) || 0, tag: "JSM 첨부", blob: null, jsmId: String(a.id), jsmKey: d.key,
         pick: (Number(a.size) || 0) <= ATTACH_MAX, note: (Number(a.size) || 0) > ATTACH_MAX ? "15MB 초과 · 직접 첨부" : ""
@@ -564,19 +578,18 @@
       sourceText.value = d.text.slice(0, LIMITS.source);
       sourceText.dispatchEvent(new Event("input"));
       renderJsmCard(d);
+      renderJsmCheck();
       applyChannel();
       return;
     }
     state.jsm = null;
     renderJsmFiles([]);
     $("#jsm-card").hidden = true;
+    renderJsmCheck();
     applyChannel();
     let msg;
-    if (res.http === 409 && d.status === "duplicate") {
-      markJsmDone(key, d.jira_key);
-      msg = d.jira_key
-        ? "이미 등록한 요청입니다. 내부 이슈 " + d.jira_key + "에 이어서 기록하세요."
-        : "이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다. Jira에서 요청 번호나 제목으로 먼저 찾아보세요.";
+    if (res.http === 409 && d.status === "pending") {
+      msg = "이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다. Jira에서 요청 번호나 제목으로 먼저 찾아보세요.";
     } else if (d.reason === "moved" && d.moved_to) {
       msg = JSM_ERRORS.moved + " 새 번호 " + d.moved_to + "로 다시 불러오세요.";
     } else {
@@ -642,6 +655,7 @@
       state.jsm = null;
       renderJsmFiles([]);
       $("#jsm-card").hidden = true;
+      renderJsmCheck();
       updateDraftGate();
     }
   });
@@ -779,12 +793,13 @@
       : usesMailFile() ? (state.mail ? "" : "메일 파일을 올리면 초안을 만들 수 있습니다.")
       : ch === "jsm" && !state.jsm ? "등록할 JSM 요청을 목록에서 고르면 초안을 만들 수 있습니다."
       : sourceText.value.trim() ? "" : "상세 내용을 입력하면 초안을 만들 수 있습니다. 비밀번호, 키, 개인정보는 지우고 적으세요.";
-    const reason = empty || (usesMailFile() && state.mail ? mailBlockReason() : "");
+    const reason = empty || (usesMailFile() && state.mail ? mailBlockReason() : ch === "jsm" ? jsmBlockReason() : "");
     btn.disabled = Boolean(reason);
     note.classList.toggle("blocked", Boolean(reason) && !empty);
     // 중복 확인란을 체크하고 넘어가면, 초안을 꼭 검토하라는 안내를 남긴다.
     const overridden = !reason && usesMailFile() && state.mail && judgeMail().block && $("#mail-override").checked;
-    note.textContent = reason || (overridden ? (judgeMail().overrideKind === "separate" ? "등록된 이슈와 별개의 요청으로 진행합니다. " : "새 요청으로 진행합니다. ") + "만들어진 초안은 반드시 검토한 뒤 등록하세요." : "") ||
+    const jsmSplit = !reason && ch === "jsm" && state.jsm.issues.length;
+    note.textContent = reason || (jsmSplit ? "등록된 이슈와 별개의 건으로 진행합니다. 검토 화면에서 고객사를 꼭 확인하세요." : "") || (overridden ? (judgeMail().overrideKind === "separate" ? "등록된 이슈와 별개의 요청으로 진행합니다. " : "새 요청으로 진행합니다. ") + "만들어진 초안은 반드시 검토한 뒤 등록하세요." : "") ||
       NOTES[currentChannel()] || "비밀번호, 키, 개인정보는 넣지 마세요.";
   }
 
@@ -902,6 +917,7 @@
       if (mailBlock) { setError(formInput, "mail_file", mailBlock); ok = false; }
       else if (!text.trim()) { setError(formInput, "mail_file", "메일 내용을 읽지 못했습니다. 메일 파일을 다시 저장해 올려 주세요."); ok = false; }
     } else if (channel.value === "jsm" && !state.jsm) { setError(formInput, "jsm", "등록할 JSM 요청을 목록에서 고르세요."); ok = false; }
+    else if (channel.value === "jsm" && jsmBlockReason()) { setError(formInput, "jsm", jsmBlockReason()); ok = false; }
     else if (!text.trim()) { setError(formInput, "source_text", "상세 내용을 입력하세요."); ok = false; }
     else if (text.length > LIMITS.source) {
       setError(formInput, "source_text", "상세 내용이 30,000자를 넘습니다. 나눠서 접수하세요."); ok = false;
@@ -1424,7 +1440,7 @@
       participant_name: $("#f-participant").value ? $("#f-participant").selectedOptions[0].textContent : "",
       start_date: $("#f-start-date").value,
       ...(state.mail && state.input.source_channel === "email" ? { mail: submitMailFor($("#f-customer").value) } : {}),
-      ...(state.jsm && state.input.source_channel === "jsm" ? { jsm: { key: state.jsm.key, url: state.jsm.url } } : {}),
+      ...(state.jsm && state.input.source_channel === "jsm" ? { jsm: { key: state.jsm.key, url: state.jsm.url, known: $("#jsm-override").checked ? state.jsm.issues.map(i => i.jira_key) : [] } } : {}),
       bullets: liveBullets().map(li => ({
         label: li.querySelector("input").value.trim(),
         text: li.querySelector("textarea").value.trim()
@@ -1551,6 +1567,10 @@
     state.lastPayload = payload;
     const errors = validateReview(payload);
     if (Object.keys(errors).length) { showErrors(errors); return; }
+    // 나눠 등록할 때 고객사를 바꾸지 않은 실수를 막는다. 같은 고객사의 다른 건이면 확인하고 등록할 수 있다.
+    const sameCustomer = payload.jsm ? state.jsm.issues.filter(i => i.customer === payload.customer) : [];
+    if (sameCustomer.length && !window.confirm("이 요청은 " + payload.customer + josa(payload.customer, "으로", "로") + " 이미 등록되어 있습니다: " +
+      sameCustomer.map(i => i.jira_key).join(", ") + "\n같은 고객사로 이슈를 하나 더 등록할까요? 고객사를 잘못 골랐으면 「취소」를 누르고 바꾸세요.")) { $("#f-customer").focus(); return; }
 
     state.submitting = true;
     setSubmitEnabled(false);
@@ -1579,6 +1599,7 @@
   // autoRetry: 결과가 불명확하면 사람이 누르기 전에 한 번 저절로 다시 확인한다.
   function showSubmitResult(res, payload, autoRetry) {
     const data = res.data || {};
+    if (payload.jsm) jsmList.loaded = false; // 다음 접수 때 목록을 다시 읽는다(등록 여부와 상태).
     if (res.http === 200 && data.status === "created") {
       renderResult("ok", "✓", "Jira에 등록했습니다", "이슈에서 담당자를 배정하고 다음 조치를 이어 가세요.", data);
       if (data.jira_key) uploadAttachments(payload.intake_id, data.jira_key, payload.source_channel);
@@ -1591,7 +1612,7 @@
     } else if (res.http === 409 && data.status === "duplicate" && data.jsm_duplicate) {
       renderResult("info", "i", "이미 등록된 OCI-HelpCenter (JSM) 요청입니다",
         data.jira_key
-          ? "같은 JSM 요청으로 만든 내부 이슈가 있어 새 이슈를 만들지 않았습니다. 기존 이슈에 이어서 기록하세요."
+          ? "같은 JSM 요청으로 만든 내부 이슈가 있어 새 이슈를 만들지 않았습니다. 기존 이슈에 이어서 기록하세요. 별개의 건이면 「새 요청 접수」에서 이 요청을 다시 고르고 확인란을 체크하세요."
           : "같은 JSM 요청으로 등록을 시도한 기록이 있어 새 이슈를 만들지 않았습니다. Jira에서 요청 번호로 기존 이슈를 먼저 찾아보세요.", data);
     } else if (res.http === 409 && data.status === "duplicate" && data.mail_duplicate) {
       renderResult("info", "i", "이미 등록된 메일입니다",
@@ -1807,9 +1828,9 @@
   // ---------- 미리보기 모드 (?mock=1, 가상 응답만 사용) ----------
   let mockCount = 0;
   const mockClaimed = new Set();
-  const mockJsm = new Set();
+  const mockJsm = new Map([["HELP-10", [{ jira_key: "MOCK-101", customer: "A고객사" }]], ["HELP-9", [{ jira_key: null, customer: "A고객사" }]]]);
 
-  // 미리보기의 가상 JSM 요청. HELP-404는 없는 요청, 한 번 등록한 번호는 중복으로 흉내 낸다.
+  // 미리보기의 가상 JSM 요청. HELP-404는 없는 요청, HELP-10은 등록된 요청, HELP-9는 결과를 확인하지 못한 요청으로 흉내 낸다.
   async function mockGet(url) {
     await new Promise(r => setTimeout(r, 500));
     if (new URL(url, location.href).pathname === API.jsmList) {
@@ -1817,16 +1838,18 @@
         ["HELP-13", "가상 신규 인스턴스 생성 요청", "가상 C고객사", "가상 고객 C", "2026-12-20 11:10", "요청 접수", "new"],
         ["HELP-12", "가상 VPN 접속이 자주 끊김", "가상 A고객사", "가상 고객 A", "2026-12-20 09:30", "진행 중", "indeterminate"],
         ["HELP-11", "가상 Object Storage 버킷 권한 문의", "", "가상 고객 B", "2026-12-19 16:05", "해결됨", "done"],
-        ["HELP-10", "가상 DB 백업 실패 알림", "가상 A고객사", "가상 고객 A", "2026-12-18 08:40", "대기 중", "new"]
+        ["HELP-10", "가상 DB 백업 실패 알림", "가상 A고객사", "가상 고객 A", "2026-12-18 08:40", "대기 중", "new"],
+        ["HELP-9", "가상 방화벽 규칙 추가 요청", "가상 A고객사", "가상 고객 A", "2026-12-17 14:20", "대기 중", "new"]
       ].map(([key, summary, organization, reporter, created, status, status_category]) => ({ key, summary, organization, reporter, created, status, status_category,
-        registered: mockJsm.has(key) || key === "HELP-10", jira_key: mockJsm.has(key) || key === "HELP-10" ? "MOCK-1" : null }));
+        issues: mockJsm.get(key) || [] }));
       return { http: 200, data: { status: "ok", projects: ["HELP"], items } };
     }
     const key = new URL(url, location.href).searchParams.get("key") || "";
     if (!/^HELP-/.test(key)) return { http: 400, data: { status: "invalid", reason: "not_allowed_project" } };
     if (key === "HELP-404") return { http: 404, data: { status: "jira_error", reason: "not_found" } };
-    if (mockJsm.has(key)) return { http: 409, data: { status: "duplicate", key, jira_key: "MOCK-1", intake_id: "opsflow-mock-1" } };
-    return { http: 200, data: { status: "ok", key, summary: "가상 VPN 접속이 자주 끊김", reporter: "가상 고객", jsm_status: "대기 중",
+    const issues = mockJsm.get(key) || [];
+    if (issues.some(i => !i.jira_key)) return { http: 409, data: { status: "pending", key, issues } };
+    return { http: 200, data: { status: "ok", key, issues, summary: "가상 VPN 접속이 자주 끊김", reporter: "가상 고객", jsm_status: "대기 중",
       url: "", truncated: false,
       attachments: [{ id: "501", name: "가상-VPN-오류로그.txt", size: 2048, mime: "text/plain" }, { id: "502", name: "가상-화면캡처.png", size: 184320, mime: "image/png" }],
       attachments_later: 1,
@@ -1915,8 +1938,10 @@
       }
     }
     if (body.jsm) {
-      if (mockJsm.has(body.jsm.key)) return { http: 409, data: { status: "duplicate", intake_id: body.intake_id, jsm_duplicate: true, jira_key: "MOCK-1" } };
-      mockJsm.add(body.jsm.key);
+      const seen = mockJsm.get(body.jsm.key) || [];
+      const hit = seen.find(i => !i.jira_key || !(body.jsm.known || []).includes(i.jira_key));
+      if (hit) return { http: 409, data: { status: "duplicate", intake_id: body.intake_id, jsm_duplicate: true, jira_key: hit.jira_key } };
+      mockJsm.set(body.jsm.key, [...seen, { jira_key: "MOCK-" + mockCount, customer: body.customer }]);
     }
     mockClaimed.add(body.intake_id);
     const jiraKey = "MOCK-" + mockCount;

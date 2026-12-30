@@ -22,6 +22,7 @@ To apply them all on a new setup, follow [Phase 1C, steps 1C.6 and 1C.7](../docs
 | [`0012_similar_issue.sql`](migrations/0012_similar_issue.sql) | Phase 7 similar issues: switches, `similar_issue_card` (one AI card and vector per issue), `similar_card_cursor`, `similar_issue_run`, `similar_issue_link`. Needs the `vector` extension, created once as `postgres` (step 1C.7) |
 | [`0013_similar_bot_account.sql`](migrations/0013_similar_bot_account.sql) | Phase 7: `alert_setting.jira_bot_account_id`, the Jira account ID of `opsflow-bot`, set by hand ([guide 7.3](../docs/phases/phase-7.md#73-set-the-bot-account-id)) |
 | [`0014_similar_flow_card.sql`](migrations/0014_similar_flow_card.sql) | Phase 7: `purpose` and `process` on `similar_issue_card`, so cards tell apart different work on the same target ([guide 7.10](../docs/phases/phase-7.md#710-switch-to-flow-cards)) |
+| [`0015_jsm_split.sql`](migrations/0015_jsm_split.sql) | Phase 4D: `seq` and `customer` on `jsm_request`, so one JSM request can become one issue per customer ([guide 4D.7](../docs/phases/phase-4d.md#4d7-register-one-request-for-several-customers)) |
 
 Migrations hold structure only, never channel IDs, site addresses or tokens. See the [Phase 1C restore drill](../docs/phase-2-restore-drill.md) for backup and restore. Never commit database dumps.
 
@@ -49,5 +50,6 @@ Migrations hold structure only, never channel IDs, site addresses or tokens. See
 | [`0012_similar_issue.sql`](migrations/0012_similar_issue.sql) | Phase 7 유사 이슈: 스위치, `similar_issue_card`(이슈마다 AI 카드와 벡터), `similar_card_cursor`, `similar_issue_run`, `similar_issue_link`. `vector` 확장이 필요하며 `postgres` 계정으로 한 번 만듦(1C.7) |
 | [`0013_similar_bot_account.sql`](migrations/0013_similar_bot_account.sql) | Phase 7: `opsflow-bot`의 Jira 계정 ID `alert_setting.jira_bot_account_id`. 직접 넣음([가이드 7.3](../docs/phases/phase-7.md#73-봇-계정-id-넣기)) |
 | [`0014_similar_flow_card.sql`](migrations/0014_similar_flow_card.sql) | Phase 7: `similar_issue_card`에 작업 목적(`purpose`)과 진행 흐름(`process`) 추가. 같은 대상의 다른 작업을 구분([가이드 7.10](../docs/phases/phase-7.md#710-흐름-카드로-바꾸기)) |
+| [`0015_jsm_split.sql`](migrations/0015_jsm_split.sql) | Phase 4D: `jsm_request`에 순번(`seq`)과 고객사(`customer`) 추가. JSM 요청 하나를 고객사별 이슈로 나눠 등록([가이드 4D.7](../docs/phases/phase-4d.md#4d7-요청-하나를-고객사별로-나눠-등록하기)) |
 
 마이그레이션에는 구조만 두고 채널 ID, 사이트 주소, 토큰은 넣지 않습니다. 백업과 복원은 [Phase 1C 복원 문서](../docs/phase-2-restore-drill.md#한국어)를 참고하세요. 데이터베이스 덤프는 커밋하지 않습니다.

@@ -88,11 +88,13 @@ WITH g AS (
 )
 SELECT status FROM g;
 
--- 2J) Postgres - 접수 ID 선점, Phase 4D 이후 (메일·붙여넣기·JSM 요청 모두). 2C)에 JSM 요청 번호($9)를 더했다.
---     JSM 기록 테이블은 db/migrations/0011_jsm_intake.sql.
---     Query Parameters (Expression): 2C)의 목록 끝에 $('Code - 등록 요청 검증').first().json.jsm_key 를 더한다.
---     JSM이 아니면($9 = '') 2C)와 같다. JSM이면 같은 요청 번호가 이미 있는지 보고, 없을 때만 JSM 행과 접수 ID를 함께 선점한다.
---       jsm_duplicate  같은 JSM 요청이 이미 기록됨(동시에 들어온 같은 요청 포함). jsm_jira_key는 없으면 null(결과 미확정).
+-- 2J) Postgres - 접수 ID 선점, Phase 4D 이후 (메일·붙여넣기·JSM 요청 모두). 2C)에 JSM 요청 번호($9)와 확인한 이슈 키($10)를 더했다.
+--     JSM 기록 테이블은 db/migrations/0011_jsm_intake.sql과 0015_jsm_split.sql.
+--     Query Parameters (Expression): 2C)의 목록 끝에 $('Code - 등록 요청 검증').first().json.jsm_key 와 $('Code - 등록 요청 검증').first().json.jsm_known_json 을 차례로 더한다.
+--     JSM이 아니면($9 = '') 2C)와 같다. JSM이면 같은 요청 번호의 기록을 보고, 막을 기록이 없을 때만 JSM 행과 접수 ID를 함께 선점한다.
+--     막지 않는 기록은 사람이 화면에서 「별개의 건」이라고 확인한 이슈($10)뿐이다. 확인하지 않은 이슈와 결과 미확정 기록은 막는다.
+--     새 행의 seq는 그 요청의 마지막 순번 + 1이라, 동시에 들어온 등록은 기본 키에 걸려 하나만 남는다.
+--       jsm_duplicate  막는 기록이 있거나 동시에 같은 요청이 들어옴. jsm_jira_key는 없으면 null(결과 미확정).
 --       guard_jira_key 같은 접수 ID(같은 화면의 「결과 다시 확인」)로 이미 만든 이슈의 키. 없으면 null(2026-12-20 추가).
 WITH refs AS (
   SELECT jsonb_array_elements_text($7::jsonb) AS k
@@ -111,7 +113,9 @@ WITH refs AS (
      AND (q.sender = '' OR m.sender = '' OR m.sender = q.sender)
    WHERE $2 <> '' AND m.customer IN ($6, '')
 ), jsm_hit AS (
-  SELECT j.jira_key FROM jsm_request j WHERE $9 <> '' AND j.jsm_key = $9
+  SELECT j.jira_key, j.intake_id, j.seq FROM jsm_request j
+   WHERE $9 <> '' AND j.jsm_key = $9
+     AND (j.jira_key IS NULL OR j.jira_key NOT IN (SELECT jsonb_array_elements_text($10::jsonb)))
 ), mail AS (
   INSERT INTO mail_message (message_key, intake_id, role, sender, sent_at, subject_norm, customer)
   SELECT $2, $1, 'first', $3, NULLIF($4, '')::timestamptz, $5, $6
@@ -119,9 +123,10 @@ WITH refs AS (
   ON CONFLICT (message_key, customer) DO NOTHING
   RETURNING 1
 ), jsm AS (
-  INSERT INTO jsm_request (jsm_key, intake_id)
-  SELECT $9, $1 WHERE $9 <> '' AND NOT EXISTS (SELECT 1 FROM jsm_hit)
-  ON CONFLICT (jsm_key) DO NOTHING
+  INSERT INTO jsm_request (jsm_key, seq, intake_id, customer)
+  SELECT $9, (SELECT COALESCE(max(p.seq), 0) + 1 FROM jsm_request p WHERE p.jsm_key = $9), $1, $6
+   WHERE $9 <> '' AND NOT EXISTS (SELECT 1 FROM jsm_hit)
+  ON CONFLICT (jsm_key, seq) DO NOTHING
   RETURNING 1
 ), claimed AS (
   INSERT INTO jira_submission_guard (submission_id)
@@ -137,7 +142,7 @@ SELECT EXISTS (SELECT 1 FROM claimed) AS should_create,
          AND NOT EXISTS (SELECT 1 FROM hits WHERE match = 'same_mail') AS mail_linked,
        (SELECT jira_key FROM hits ORDER BY (match = 'same_mail') DESC, (jira_key IS NULL) LIMIT 1) AS mail_jira_key,
        ($9 <> '' AND NOT EXISTS (SELECT 1 FROM jsm)) AS jsm_duplicate,
-       (SELECT jira_key FROM jsm_hit LIMIT 1) AS jsm_jira_key,
+       (SELECT jira_key FROM jsm_hit ORDER BY (intake_id = $1) DESC, (jira_key IS NULL), seq DESC LIMIT 1) AS jsm_jira_key,
        (SELECT g.jira_key FROM jira_submission_guard g WHERE g.submission_id = $1) AS guard_jira_key;
 
 -- 3J) Postgres - Jira 키 저장, Phase 4D 이후 (Query Parameters는 3)과 같다)

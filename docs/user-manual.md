@@ -65,7 +65,9 @@ Pick how the request came in, fill it in as below, then press **초안 만들기
 **OCI-HelpCenter (JSM)**
 
 - When you tick a request, the body the customer first wrote fills **상세 내용**. You can edit it. Comments and internal notes are left out.
-- A greyed-out request already has an internal issue. Its key is shown next to it.
+- The column on the right is the request's status in JSM. If the request already has an internal issue, a red note shows every issue with its customer when you tick it. You can still register it for another tenancy.
+- If the request covers several tenancies, register it once for each: see *Register once for each tenancy* below.
+- *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다* means **Jira에 등록** was pressed before but OpsFlow could not confirm that an issue was made. Search Jira first, then tell the OpsFlow owner.
 - For an older request, open **목록에 없으면 요청 번호로 불러오기**, type its number (for example `HELP-123`) and press **불러오기**.
 - Files the customer attached when creating the request go to the new Jira issue automatically. Attach files over 15MB in Jira yourself.
 - Files added later with comments are not copied. The card shows how many were left out.
@@ -108,9 +110,30 @@ The Jira field **소통 타이틀** is filled with what to search for in the ori
 
 For a JSM request, only the key goes in if you delete the first two lines of **상세 내용** (`[JSM 요청] …`, `제목: …`).
 
+### Register once for each tenancy
+
+If one mail or one JSM request covers several tenancies, **register it once for each tenancy**. In OpsFlow each tenancy is its own **고객사** value, and one issue holds only one.
+
+- **If you register it only once,** the issue looks as if it concerns that one tenancy. The others get no issue and no briefing, and nobody sees that their work is still open.
+- Each tenancy can finish at a different time, so each issue is completed on its own.
+
+For example, one request titled `[tenancy-a / tenancy-b / tenancy-c] DB 취약점 조치 문의` becomes three issues:
+
+| Time | Tenancy | **고객사** to choose |
+| --- | --- | --- |
+| 1st | `tenancy-a` | `A고객사_포털` |
+| 2nd | `tenancy-b` | `A고객사_결제` |
+| 3rd | `tenancy-c` | `A고객사_인사` |
+
+1. Register the request for the first tenancy as usual.
+2. Press **새 요청 접수** and put in the same mail file, or tick the same JSM request. A red note shows the issues already registered with their customers.
+3. Check there that this tenancy is not registered yet. Then tick *…와 별개의 이슈 등록 건임을 직접 확인했습니다* and press **초안 만들기**.
+4. On the review screen **change 고객사 to this tenancy**. The AI may suggest the same one again. Keep only this tenancy's work in the title and summary.
+5. Press **Jira에 등록**. Repeat steps 2 to 5 until every tenancy has its issue.
+
 ### When you registered an issue by mistake
 
-1. Click **설정에서 삭제하기** under the registration result, or under the notice *이미 Jira에 등록된 메일입니다*. The settings page opens.
+1. Click **설정에서 삭제하기** under the registration result, or under the notice *이미 Jira에 등록된 메일입니다* or *이미 Jira에 등록된 요청입니다*. The settings page opens.
 2. In **잘못 등록한 이슈 정리**, type the issue key and check the title that appears.
 3. Click the delete button below it, then **삭제** in the window. **A deleted issue cannot be restored.**
 
@@ -264,7 +287,9 @@ OpsFlow를 매일 쓰는 팀원을 위한 안내입니다. OpsFlow를 운영하�
 **OCI-HelpCenter (JSM)**
 
 - 요청을 체크하면 고객이 처음 쓴 본문이 **상세 내용**에 채워집니다. 고쳐도 됩니다. 댓글과 내부 메모는 들어가지 않습니다.
-- 흐리게 보이는 요청은 이미 내부 이슈가 있습니다. 옆에 이슈 키가 보입니다.
+- 오른쪽 **상태**는 JSM 요청의 상태입니다. 이미 내부 이슈가 있는 요청은 체크하면 빨간 안내에 등록된 이슈가 고객사와 함께 모두 나옵니다. 다른 테넌시로 더 등록할 수 있습니다.
+- 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다. 아래 「테넌시마다 한 번씩 등록」을 봅니다.
+- *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다*는 전에 **Jira에 등록**을 눌렀지만 이슈가 만들어졌는지 OpsFlow가 확인하지 못했다는 뜻입니다. Jira에서 먼저 찾아보고 OpsFlow 담당자에게 알립니다.
 - 더 오래된 요청은 **목록에 없으면 요청 번호로 불러오기**를 열어 번호(예: `HELP-123`)를 넣고 **불러오기**를 누릅니다.
 - 고객이 요청을 만들 때 올린 파일은 새 Jira 이슈에 자동으로 첨부됩니다. 15MB를 넘는 파일은 Jira에서 직접 첨부합니다.
 - 나중에 댓글로 올라온 파일은 옮기지 않습니다. 카드에 뺀 개수가 보입니다.
@@ -307,9 +332,30 @@ Jira 설명에는 요약이 먼저 나오고, 구분선 아래에 원문이 나�
 
 JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`)을 지우면 번호만 들어갑니다.
 
+#### 테넌시마다 한 번씩 등록
+
+메일 하나나 JSM 요청 하나가 여러 테넌시에 해당하면 **테넌시마다 한 번씩, 테넌시 수만큼 등록합니다.** OpsFlow에서는 테넌시마다 **고객사** 값이 따로 있고, 이슈 하나에는 고객사를 하나만 넣을 수 있습니다.
+
+- **한 번만 등록하면** 그 테넌시에만 해당하는 이슈로 보입니다. 나머지 테넌시는 이슈도 브리핑도 없어서, 할 일이 남아 있어도 아무도 알 수 없습니다.
+- 테넌시마다 끝나는 시점이 다를 수 있으므로 이슈도 각각 완료합니다.
+
+예를 들어 제목이 `[tenancy-a / tenancy-b / tenancy-c] DB 취약점 조치 문의`인 요청 하나는 이슈 세 건으로 등록합니다.
+
+| 순서 | 테넌시 | 고를 **고객사** |
+| --- | --- | --- |
+| 1번째 | `tenancy-a` | `A고객사_포털` |
+| 2번째 | `tenancy-b` | `A고객사_결제` |
+| 3번째 | `tenancy-c` | `A고객사_인사` |
+
+1. 첫 번째 테넌시로 평소처럼 등록합니다.
+2. **새 요청 접수**를 누르고 같은 메일 파일을 다시 올리거나 같은 JSM 요청을 다시 체크합니다. 빨간 안내에 이미 등록된 이슈와 고객사가 나옵니다.
+3. 이번 테넌시가 아직 등록되지 않았는지 안내에서 확인합니다. *…와 별개의 이슈 등록 건임을 직접 확인했습니다*를 체크하고 **초안 만들기**를 누릅니다.
+4. 검토 화면에서 **고객사를 이번 테넌시로 바꿉니다.** AI가 같은 고객사를 다시 제안할 수 있습니다. 제목과 요약에는 이번 테넌시의 일만 남깁니다.
+5. **Jira에 등록**을 누릅니다. 모든 테넌시에 이슈가 생길 때까지 2~5를 되풀이합니다.
+
 #### 잘못 등록했을 때
 
-1. 등록 결과 아래나 *이미 Jira에 등록된 메일입니다* 안내 아래의 **설정에서 삭제하기**를 누릅니다. 설정 화면이 열립니다.
+1. 등록 결과 아래나 *이미 Jira에 등록된 메일입니다*, *이미 Jira에 등록된 요청입니다* 안내 아래의 **설정에서 삭제하기**를 누릅니다. 설정 화면이 열립니다.
 2. **잘못 등록한 이슈 정리**에 이슈 키를 넣고, 아래에 나온 제목을 확인합니다.
 3. 그 아래 삭제 버튼을 누르고, 창에서 **삭제**를 누릅니다. **삭제한 이슈는 복구할 수 없습니다.**
 
