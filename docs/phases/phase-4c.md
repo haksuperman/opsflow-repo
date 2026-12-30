@@ -346,7 +346,6 @@
 - **Success:** the result screen says *본문 사진 2개는 이슈 설명의 원래 자리에도 넣었습니다*. In Jira the two small squares appear in the source text below *화면을 첨부합니다.*, and both files are in the attachments.
 - **If it fails:** the issue and its attachments are safe; the description keeps the `[사진 1: …]` lines. Open **Executions** and look at the last run.
   - **Publish** says *Credential not configured*: open the named node and pick the credential (`Webhook - 첨부 요청 수신`: `opsflow-frontendhook-key`; Jira nodes: `opsflow-jira-bot-work`; Postgres: `opsflow-postgres`). Do not create a new one.
-  - After the paste there are still 11 nodes: the clipboard had the old workflow. Delete the nodes first, then press **복사** on the page, then paste.
   - The result screen says pictures were not placed and the run stops at `Respond - 첨부 검증 실패`: n8n still has the old workflow. Repeat items 2 and 3.
   - `Jira - 설명 수정` returns `403`: `opsflow-bot` may not edit work items in this space (item 1). `400`: read the message; Jira refused the description.
   - `Code - 사진 넣은 설명 구성` says *사진의 미디어 ID를 찾지 못했습니다*: open `Jira - 사진 위치 조회`. The status must be `303` with a `location` header. If it is `200`, **Follow Redirects** is on.
@@ -715,7 +714,6 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 - **성공 시:** 결과 화면에 *본문 사진 2개는 이슈 설명의 원래 자리에도 넣었습니다*가 보입니다. Jira에서는 원문의 *화면을 첨부합니다.* 아래에 작은 네모 사진 두 개가 보이고, 첨부에도 두 파일이 있습니다.
 - **실패 시 확인:** 이슈와 첨부는 그대로이고, 설명에는 `[사진 1: …]` 줄이 남습니다. **Executions**에서 마지막 실행을 엽니다.
   - **Publish**에서 *Credential not configured*: 그 노드를 열어 자격 증명을 고릅니다(`Webhook - 첨부 요청 수신`은 `opsflow-frontendhook-key`, Jira 노드는 `opsflow-jira-bot-work`, Postgres는 `opsflow-postgres`). 새로 만들지 않습니다.
-  - 붙여 넣어도 노드가 11개: 클립보드에 예전 워크플로가 있었습니다. 노드를 먼저 지우고, 화면의 **복사**를 누른 뒤 붙여 넣습니다.
   - 결과 화면에 설명에 넣지 못했다고 나오고 실행이 `Respond - 첨부 검증 실패`에서 끝남: n8n이 예전 워크플로입니다. 2~3번을 다시 합니다.
   - `Jira - 설명 수정`이 `403`: `opsflow-bot`이 이 스페이스의 업무 항목을 편집할 수 없습니다(1번). `400`: Jira가 설명을 거절했으니 메시지를 읽습니다.
   - `Code - 사진 넣은 설명 구성`에 *사진의 미디어 ID를 찾지 못했습니다*: `Jira - 사진 위치 조회`를 엽니다. 상태가 `303`이고 `location` 헤더가 있어야 합니다. `200`이면 **Follow Redirects**가 켜져 있습니다.
