@@ -398,7 +398,6 @@
     $("#text-field").hidden = !ch || file || (ch === "jsm" && !state.jsm);
     const picked = ch === "jsm" && Boolean(state.jsm);
     $("#jsm-picked").classList.toggle("jsm-part", picked);
-    $("#jsm-picked-title").hidden = !picked;
     $("#source-origin").hidden = !picked;
     if (!file && state.mail) clearMail();
     if (ch !== "jsm" && state.jsm) clearJsm(true);
