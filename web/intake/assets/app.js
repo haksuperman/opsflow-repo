@@ -1048,7 +1048,9 @@
     }
 
     const options = d.options || {};
-    fillSelect($("#f-customer"), options.customers, draft.customer, "고객사 선택");
+    // Jira 선택지 순서와 관계없이 가나다순(한글 먼저, 영문은 뒤)으로 보여 준다.
+    const customers = [...(options.customers || [])].sort((a, b) => a.localeCompare(b, "ko"));
+    fillSelect($("#f-customer"), customers, draft.customer, "고객사 선택");
     updateTitlePreview();
     const hint = $("#customer-hint");
     if (!draft.customer && draft.customer_suggested) {
