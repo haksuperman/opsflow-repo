@@ -160,6 +160,7 @@ AD-03, AD-04 and AD-08 note what is still open.
 - **AD-08** IDs are typed or pasted. the bot also has `users:read`, `channels:read` and `groups:read`, and the settings page shows each channel and owner as `name(ID)`; without the scopes it shows only IDs and the test message (AD-06) checks names through the mention. Picking channels and people from Slack lists stays for step 6.5, when the team grows.
 - **AD-09** Bot and Jira tokens are never shown. Real channel IDs, member IDs and account names stay out of the repository. The backend uses its own database role that can write only the members, settings, holidays and audit tables and delete AI judgements; its Slack and Jira tokens are kept in the VM's `.env`, not in the repository.
 - **AD-10** *Quiet failures*: on a business day, if the 09:00 morning briefing has no run by 09:30 or its last run could not post to a customer, and likewise the 14:00 check by 14:30, an operations Slack channel is told once that day. Switches that are off and holidays are not alerted. It runs apart from n8n so that n8n being down is also noticed.
+- **AD-11** *Deleting an issue registered by mistake:* an admin or operator types an issue key, checks the title and deletes it. Only issues OpsFlow registered can be deleted. Once Jira confirms the deletion, the registration records, the similar-issue card with its vector and the AI judgement are removed in one step. For an issue already deleted in Jira, only what is left is removed. The change record keeps who deleted what.
 
 ### 6. Sign-in and members
 
@@ -348,6 +349,7 @@ OpsFlow as a whole, not only the admin page, has sign-in and member management.
 - **AD-08** ID는 입력하거나 붙여 넣습니다. 봇에 `users:read`, `channels:read`, `groups:read`가 있고, 설정 화면은 채널과 담당자를 `이름(ID)`로 보여 줍니다. 권한이 없으면 ID만 보이고, 테스트 메시지(AD-06)의 멘션으로 이름을 확인합니다. Slack 목록에서 채널과 사람을 고르는 기능은 팀이 커질 때 6.5 단계로 둡니다.
 - **AD-09** 봇·Jira 토큰은 화면에 보이지 않습니다. 실제 채널 ID, 멤버 ID, 계정 이름은 저장소에 넣지 않습니다. 백엔드는 회원·설정·휴무일·기록 테이블에만 쓰고 AI 판단은 지우기만 할 수 있는 별도 DB 계정을 씁니다. Slack·Jira 토큰은 저장소가 아니라 VM의 `.env`에 둡니다.
 - **AD-10** *조용한 실패*: 영업일에 09:00 아침 브리핑이 09:30까지 실행 기록이 없거나 마지막 실행이 고객사에 보내지 못했으면, 14:00 확인도 14:30까지 같으면, 운영 Slack 채널에 그날 한 번 알립니다. 꺼진 스위치와 휴무일은 알리지 않습니다. n8n과 따로 돌아 n8n이 멈춘 것도 알아챕니다.
+- **AD-11** *잘못 등록한 이슈 삭제:* 관리자와 운영자가 이슈 키를 넣어 제목을 확인한 뒤 삭제합니다. OpsFlow가 등록한 이슈만 지우고, Jira가 삭제를 확인한 뒤에 등록 기록, 유사 이슈 카드와 벡터, AI 판단을 한 번에 정리합니다. Jira에서 먼저 지운 이슈는 남은 기록만 정리합니다. 누가 무엇을 지웠는지는 변경 기록에 남깁니다.
 
 #### 6. 로그인과 회원
 

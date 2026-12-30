@@ -1,0 +1,829 @@
+{
+  "name": "opsflow-intake-delete-api",
+  "nodes": [
+    {
+      "id": "opsflow-intake-delete-api-1",
+      "name": "Webhook - 삭제 요청 수신",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "opsflow/intake/v1/delete",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "opsflow-intake-v1-delete",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "opsflow-frontendhook-key"
+        }
+      },
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-2",
+      "name": "Code - 삭제 요청 검증",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Code - 삭제 요청 검증 (opsflow-intake-delete-api)\n// Mode: Run Once for All Items, Language: JavaScript\n// 앞 노드: Webhook - 삭제 요청 수신 → (이 노드)\n// 설정 화면이 보내는 요청은 두 가지다.\n//   action: \"check\"   이슈 키가 어떤 이슈인지 보여 준다. 아무것도 바꾸지 않는다.\n//   action: \"delete\"  Jira 이슈를 삭제하고 OpsFlow 기록을 정리한다.\n// login은 nginx가 로그인 쿠키를 확인한 뒤 붙이는 X-OpsFlow-User 헤더다. 요청 본문의 값은 쓰지 않는다.\nconst { body = {}, headers = {} } = $(\"Webhook - 삭제 요청 수신\").first().json;\nconst str = v => typeof v === \"string\" ? v.trim() : \"\";\nconst errors = {};\n\nconst key = str(body.key).toUpperCase();\nif (!/^[A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,8}$/.test(key)) errors.key = \"Jira 이슈 키 형식이 올바르지 않습니다.\";\nconst action = str(body.action);\nif (action !== \"check\" && action !== \"delete\") errors.action = \"할 일이 올바르지 않습니다.\";\nconst login = str(headers[\"x-opsflow-user\"]);\nif (!/^[A-Za-z0-9._@-]{2,64}$/.test(login)) errors.login = \"로그인 정보가 없습니다.\";\n\nreturn [{ json: { ok: Object.keys(errors).length === 0, errors, key, action, login, project: key.replace(/-\\d+$/, \"\") } }];\n"
+      },
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-3",
+      "name": "If - 삭제 요청 통과",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-4",
+      "name": "Postgres - 삭제 권한과 대상 확인",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH reg AS (\n  SELECT EXISTS (SELECT 1 FROM jira_submission_guard WHERE jira_key = $2)\n      OR EXISTS (SELECT 1 FROM mail_message WHERE jira_key = $2)\n      OR EXISTS (SELECT 1 FROM jsm_request WHERE jira_key = $2) AS registered\n)\nSELECT EXISTS (SELECT 1 FROM opsflow_member WHERE login = $1 AND enabled AND role IN ('admin', 'operator')) AS allowed,\n       registered,\n       registered\n         OR EXISTS (SELECT 1 FROM similar_issue_card WHERE issue_key = $2)\n         OR EXISTS (SELECT 1 FROM similar_issue_run WHERE issue_key = $2)\n         OR EXISTS (SELECT 1 FROM similar_issue_link WHERE $2 IN (new_issue_key, open_issue_key))\n         OR EXISTS (SELECT 1 FROM ai_issue_insight WHERE issue_key = $2) AS known\n  FROM reg;",
+        "options": {
+          "queryReplacement": "={{ [ $json.login, $json.key ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": null,
+          "name": "opsflow-postgres"
+        }
+      },
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-5",
+      "name": "If - 삭제 권한 있음",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-6",
+      "name": "If - OpsFlow 기록 있음",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.known }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-7",
+      "name": "Jira - 봇 권한 조회",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=<JIRA_API_BASE>/rest/api/3/mypermissions?projectKey={{ $('Code - 삭제 요청 검증').first().json.project }}&permissions=BROWSE_PROJECTS,DELETE_ISSUES",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": null,
+          "name": "opsflow-jira-bot-work"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-8",
+      "name": "Jira - 이슈 조회",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=<JIRA_API_BASE>/rest/api/3/issue/{{ $('Code - 삭제 요청 검증').first().json.key }}?fields=*all&expand=names",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": null,
+          "name": "opsflow-jira-bot-work"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-9",
+      "name": "Code - 이슈 확인 결과",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Code - 이슈 확인 결과 (opsflow-intake-delete-api)\n// Mode: Run Once for All Items, Language: JavaScript\n// 앞 노드: Jira - 봇 권한 조회 → Jira - 이슈 조회 → (이 노드)\n// 출력: { ok, http, reason, run, in_jira, issue }\n//   ok = false면 다음 If가 http 코드와 reason으로 답한다. run = true면 삭제를 이어 간다.\n// Jira는 권한이 없을 때도 404를 준다. 그래서 봇이 스페이스를 볼 수 있을 때의 404만 「이미 삭제됨」으로 본다.\nconst req = $(\"Code - 삭제 요청 검증\").first().json;\nconst target = $(\"Postgres - 삭제 권한과 대상 확인\").first().json;\nconst perm = $(\"Jira - 봇 권한 조회\").first().json;\nconst res = $input.first().json;\nconst fail = (http, reason) => [{ json: { ok: false, http, reason, run: false } }];\nconst can = name => perm.body?.permissions?.[name]?.havePermission === true;\n\nif (perm.error || perm.statusCode !== 200 || !can(\"BROWSE_PROJECTS\")) return fail(502, \"jira_unavailable\");\n\nconst run = req.action === \"delete\";\nif (res.statusCode === 404) {\n  return [{ json: { ok: true, http: 200, reason: \"\", run, in_jira: false, issue: { key: req.key, gone: true } } }];\n}\nconst issue = res.body;\nif (res.error || res.statusCode !== 200 || !issue?.fields) return fail(502, \"jira_unavailable\");\n// 다른 스페이스로 옮긴 이슈는 옛 키로도 열린다. 화면에 적은 키와 다른 이슈를 지우지 않도록 막는다.\nif (issue.key !== req.key) return fail(409, \"moved\");\nif (!target.registered) return fail(404, \"not_opsflow\");\nif (!can(\"DELETE_ISSUES\")) return fail(502, \"no_delete_permission\");\n\nconst f = issue.fields;\nif (f.subtasks?.length) return fail(409, \"has_subtasks\");\nconst customerId = Object.entries(issue.names ?? {}).find(([, name]) => name === \"고객사\")?.[0];\nreturn [{ json: {\n  ok: true, http: 200, reason: \"\", run, in_jira: true,\n  issue: {\n    key: issue.key, gone: false,\n    title: f.summary ?? \"\",\n    customer: f[customerId]?.value ?? \"\",\n    state: f.status?.name ?? \"\",\n    assignee: f.assignee?.displayName ?? \"\",\n    created: f.created ?? \"\",\n    comments: f.comment?.total ?? 0,\n    attachments: f.attachment?.length ?? 0\n  }\n} }];\n"
+      },
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-10",
+      "name": "If - 이슈 확인됨",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1980,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-11",
+      "name": "If - 삭제 실행",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.run }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        2200,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-12",
+      "name": "If - Jira에 이슈 있음",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.in_jira }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        2420,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-13",
+      "name": "Jira - 이슈 삭제",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "DELETE",
+        "url": "=<JIRA_API_BASE>/rest/api/3/issue/{{ $('Code - 삭제 요청 검증').first().json.key }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": null,
+          "name": "opsflow-jira-bot-work"
+        }
+      },
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "position": [
+        2640,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-14",
+      "name": "Code - Jira 삭제 결과",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Code - Jira 삭제 결과 (opsflow-intake-delete-api)\n// Mode: Run Once for All Items, Language: JavaScript\n// 앞 노드: Jira - 이슈 삭제 → (이 노드)\n// Jira가 삭제를 확인해 준 때(204)와 그사이 이미 지워진 때(404)만 OpsFlow 기록을 정리한다.\n// 응답을 받지 못했으면 지워졌는지 알 수 없으므로 정리하지 않는다. 화면에서 키를 다시 넣으면 다시 확인한다.\nconst res = $input.first().json;\nconst code = Number(res.statusCode ?? 0);\nconst deleted = !res.error && (code === 204 || code === 404);\nconst reason = deleted ? \"\" : code === 401 || code === 403 ? \"no_delete_permission\" : \"delete_unconfirmed\";\nreturn [{ json: { deleted, reason } }];\n"
+      },
+      "position": [
+        2860,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-15",
+      "name": "If - Jira 삭제됨",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.deleted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        3080,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-16",
+      "name": "Postgres - 관련 기록 정리",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH guard AS (\n  DELETE FROM jira_submission_guard WHERE jira_key = $2 RETURNING 1\n), mail AS (\n  DELETE FROM mail_message WHERE jira_key = $2 RETURNING 1\n), jsm AS (\n  DELETE FROM jsm_request WHERE jira_key = $2 RETURNING 1\n), card AS (\n  DELETE FROM similar_issue_card WHERE issue_key = $2 RETURNING 1\n), run AS (\n  DELETE FROM similar_issue_run WHERE issue_key = $2 RETURNING 1\n), link AS (\n  DELETE FROM similar_issue_link WHERE new_issue_key = $2 OR open_issue_key = $2 RETURNING 1\n), insight AS (\n  DELETE FROM ai_issue_insight WHERE issue_key = $2 RETURNING 1\n)\nINSERT INTO admin_audit (actor, action, target, before, after)\nSELECT $1,\n       CASE WHEN ($3::jsonb->>'gone')::boolean THEN 'issue.cleanup' ELSE 'issue.delete' END,\n       $2,\n       $3::jsonb,\n       jsonb_build_object(\n         'submission', (SELECT count(*) FROM guard), 'mail', (SELECT count(*) FROM mail), 'jsm', (SELECT count(*) FROM jsm),\n         'similar_card', (SELECT count(*) FROM card), 'similar_run', (SELECT count(*) FROM run),\n         'similar_link', (SELECT count(*) FROM link), 'ai_insight', (SELECT count(*) FROM insight))\nRETURNING id AS audit_id, after AS removed;",
+        "options": {
+          "queryReplacement": "={{ [ $('Code - 삭제 요청 검증').first().json.login, $('Code - 삭제 요청 검증').first().json.key, JSON.stringify($('Code - 이슈 확인 결과').first().json.issue) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": null,
+          "name": "opsflow-postgres"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "position": [
+        3300,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-17",
+      "name": "Respond - 정리 완료",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"ok\", key: $('Code - 삭제 요청 검증').first().json.key }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        3520,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-18",
+      "name": "Respond - 삭제 검증 실패",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"invalid\", errors: $json.errors }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "position": [
+        660,
+        200
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-19",
+      "name": "Respond - 삭제 권한 없음",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"forbidden\", reason: \"read_only\" }) }}",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-20",
+      "name": "Respond - 대상 아님",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"failed\", reason: \"not_opsflow\" }) }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-21",
+      "name": "Respond - 이슈 확인 실패",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"failed\", reason: $json.reason }) }}",
+        "options": {
+          "responseCode": "={{ $json.http }}"
+        }
+      },
+      "position": [
+        2200,
+        200
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-22",
+      "name": "Respond - 이슈 확인",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"ok\", issue: $json.issue }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        2420,
+        200
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-23",
+      "name": "Respond - Jira 삭제 실패",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"failed\", reason: $json.reason }) }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "position": [
+        3300,
+        200
+      ]
+    },
+    {
+      "id": "opsflow-intake-delete-api-24",
+      "name": "Respond - 기록 정리 실패",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"failed\", reason: \"cleanup_failed\" }) }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "position": [
+        3520,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook - 삭제 요청 수신": {
+      "main": [
+        [
+          {
+            "node": "Code - 삭제 요청 검증",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - 삭제 요청 검증": {
+      "main": [
+        [
+          {
+            "node": "If - 삭제 요청 통과",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - 삭제 요청 통과": {
+      "main": [
+        [
+          {
+            "node": "Postgres - 삭제 권한과 대상 확인",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - 삭제 검증 실패",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres - 삭제 권한과 대상 확인": {
+      "main": [
+        [
+          {
+            "node": "If - 삭제 권한 있음",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - 삭제 권한 있음": {
+      "main": [
+        [
+          {
+            "node": "If - OpsFlow 기록 있음",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - 삭제 권한 없음",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - OpsFlow 기록 있음": {
+      "main": [
+        [
+          {
+            "node": "Jira - 봇 권한 조회",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - 대상 아님",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira - 봇 권한 조회": {
+      "main": [
+        [
+          {
+            "node": "Jira - 이슈 조회",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira - 이슈 조회": {
+      "main": [
+        [
+          {
+            "node": "Code - 이슈 확인 결과",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - 이슈 확인 결과": {
+      "main": [
+        [
+          {
+            "node": "If - 이슈 확인됨",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - 이슈 확인됨": {
+      "main": [
+        [
+          {
+            "node": "If - 삭제 실행",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - 이슈 확인 실패",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - 삭제 실행": {
+      "main": [
+        [
+          {
+            "node": "If - Jira에 이슈 있음",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - 이슈 확인",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - Jira에 이슈 있음": {
+      "main": [
+        [
+          {
+            "node": "Jira - 이슈 삭제",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Postgres - 관련 기록 정리",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira - 이슈 삭제": {
+      "main": [
+        [
+          {
+            "node": "Code - Jira 삭제 결과",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Jira 삭제 결과": {
+      "main": [
+        [
+          {
+            "node": "If - Jira 삭제됨",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - Jira 삭제됨": {
+      "main": [
+        [
+          {
+            "node": "Postgres - 관련 기록 정리",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - Jira 삭제 실패",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres - 관련 기록 정리": {
+      "main": [
+        [
+          {
+            "node": "Respond - 정리 완료",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - 기록 정리 실패",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Seoul"
+  },
+  "pinData": {},
+  "active": false
+}

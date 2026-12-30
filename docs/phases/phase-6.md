@@ -4,9 +4,9 @@
 
 ## Scope
 
-- **What you set up:** on the settings page built in [Phase 3](phase-3.md): customers and their Slack channels and owners (6.1), holidays, members and the Jira address (6.2), Slack names next to IDs (6.3), and the optional quiet-failure alert (6.4, off by default).
+- **What you set up:** on the settings page built in [Phase 3](phase-3.md): customers and their Slack channels and owners (6.1), holidays, members and the Jira address (6.2), Slack names next to IDs (6.3), the optional quiet-failure alert (6.4, off by default), and deleting an issue registered by mistake (6.6).
 - **Not built:** 6.5, picking owners from a Slack list.
-- Requirements: AD-01 to AD-10 in [5. Admin page](../requirements.md#5-admin-page) and MB-01 to MB-06 in [6. Sign-in and members](../requirements.md#6-sign-in-and-members).
+- Requirements: AD-01 to AD-11 in [5. Admin page](../requirements.md#5-admin-page) and MB-01 to MB-06 in [6. Sign-in and members](../requirements.md#6-sign-in-and-members).
 
 ## Before you start
 
@@ -105,6 +105,60 @@ Each kind is posted at most once a day. The watch does not cover `backend` itsel
 - **Success:** the log shows `watch on: briefing 09:30, check 14:30 KST`.
 - **If it fails:** `watch off: OPSFLOW_OPS_CHANNEL_ID not set`: the ID is missing or is a channel name; it starts with `C` or `G`. `slack not_in_channel`: run `/invite @OpsFlow` in the channel. `slack not_configured`: the Slack token is missing (6.1).
 
+### 6.6 Delete an issue registered by mistake
+
+An `admin` or `operator` types an issue key on the settings page, sees its title, and deletes it. The Jira issue goes first; then OpsFlow's own records go in one step, so the same mail or JSM request can be registered again.
+
+| Deleted | Kept |
+| --- | --- |
+| The Jira issue with its comments and attachments | Similar-issue comments already left on other issues |
+| Registration records: `jira_submission_guard`, `mail_message`, `jsm_request` | Slack messages and `alert_sent`, the record of alerts sent |
+| Similar-issue data: `similar_issue_card` (the vector is in this row), `similar_issue_run`, `similar_issue_link` | `admin_audit`, with who deleted which issue and its title |
+| The AI judgement: `ai_issue_insight` | |
+
+Workflow `opsflow-intake-delete-api`:
+
+| Node | What it does |
+| --- | --- |
+| `Webhook - 삭제 요청 수신` → `Code - 삭제 요청 검증` | Receives `action` (`check` or `delete`) and `key`. The signed-in ID comes from nginx, not from the page |
+| `Postgres - 삭제 권한과 대상 확인` | Checks the role in `opsflow_member` and that OpsFlow has records of the key ([`delete-target.sql`](../../workflows/opsflow-intake-delete-api/delete-target.sql)) |
+| `Jira - 봇 권한 조회`, `Jira - 이슈 조회` → `Code - 이슈 확인 결과` | Reads the issue. Stops when it was not registered by OpsFlow, has subtasks, moved to another space, or `opsflow-bot` may not delete it. Jira also answers 404 when it may not show an issue, so a 404 counts as *already deleted* only while the bot can see the space |
+| `If - 삭제 실행` | For `check`, answers with the title and changes nothing |
+| `Jira - 이슈 삭제` → `Code - Jira 삭제 결과` | Deletes the issue. Goes on only when Jira confirms it |
+| `Postgres - 관련 기록 정리` | Deletes the records and writes one `admin_audit` row in one statement ([`delete-cleanup.sql`](../../workflows/opsflow-intake-delete-api/delete-cleanup.sql)) |
+
+**A deleted Jira issue cannot be restored.** Check with a synthetic issue first.
+
+- **Where:** Jira, then n8n, then the VM shell, then the browser.
+- **Do:**
+  1. Jira → the request space → **Space settings** → **Permissions**: give *Delete issues* to the role of `opsflow-bot`. If people share that role, they can then delete issues in Jira too; to avoid that, make a separate role for `opsflow-bot` with its present permissions plus *Delete issues*. The token needs no change: `write:jira-work` includes deleting issues.
+  2. Open the current [`setup.html`](../../workflows/setup.html) as in [Phase 2B, step 2B.8b](phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows), enter your values, and paste `opsflow-intake-delete-api` as a new workflow with the tags `opsflow`, `intake`, `api`.
+  3. **Publish** it. **Version name** `v1.0.0 - 최초 배포`, **Describe changes** `잘못 등록한 이슈 확인과 삭제, 관련 기록 정리`.
+  4. Put the nginx template and the page on the VM with the block of [admin manual, *Apply a change from GitHub*](../operations-runbook.md#apply-a-change-from-github). There is no migration and no new `.env` value.
+  5. Paste the block below in the VM shell. It checks that the path is closed without sign-in.
+  6. In the intake web, register one synthetic request and note its key.
+  7. Open `/admin/` → **잘못 등록한 이슈 정리** and type the key. Check the title, click **`<ISSUE_KEY>` 삭제**, then **삭제**.
+- **Paste:**
+
+  ```bash
+  cd <OPS_DIR>
+  curl -s -o /dev/null -w 'delete without sign-in %{http_code}\n' -X POST \
+    -H 'Content-Type: application/json' -H 'X-OpsFlow-Request: 1' -d '{"action":"check","key":"ABC-1"}' \
+    "http://$(sudo grep -oP '^OPSFLOW_WEB_BIND=\K.*' .env || echo 127.0.0.1):8080/api/intake/v1/delete"
+  ```
+
+- **Success:** the workflow has 24 nodes and no red warning. The block prints `delete without sign-in 401`. After sub-step 7 a note says *… 이슈를 삭제하고 관련 기록을 정리했습니다*, the key no longer opens in Jira, and **변경 기록** shows `issue.delete`. Typing the key again says *OpsFlow로 등록한 이슈가 아니거나 없는 키입니다*.
+- **If it fails:**
+  - The block prints `404`: nginx still has the old template; do sub-step 4 again.
+  - *이슈 삭제 기능이 응답하지 않습니다(HTTP 404)*: the workflow is not published.
+  - *OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다*: do sub-step 1. Also check that the changed role is the one `opsflow-bot` has.
+  - *Jira에서 이슈를 확인하지 못했습니다*: n8n → **Executions** → `opsflow-intake-delete-api`, and look at the output of `Jira - 봇 권한 조회` and `Jira - 이슈 조회`. `401`: the token expired.
+  - *Jira 이슈는 삭제됐지만 OpsFlow 기록을 정리하지 못했습니다*: type the same key again. The page says it is already deleted in Jira, and **남은 기록 정리** removes the rest.
+
+> **Placeholder** `<ISSUE_KEY>`: the key of the synthetic issue you registered in sub-step 6, on the intake web's result screen.
+>
+> **Note:** if `opsflow-similar-card` or `opsflow-similar-suggest` is running at the moment of deletion, it can write its card once more. Type the key again a few minutes later: if anything is left, **남은 기록 정리** appears.
+
 ### Update later
 
 To bring in a new version, follow [admin manual, *Apply GitHub changes*](../operations-runbook.md): pull, apply new migrations, then run the blocks of 3.5 and 3.6 again. Then reload the browser with Ctrl+Shift+R.
@@ -113,14 +167,15 @@ To bring in a new version, follow [admin manual, *Apply GitHub changes*](../oper
 
 - An `operator` connects a customer, the test message mentions the right owner, and the change is in `admin_audit`.
 - An `operator` can change holidays but not the switches; the last admin cannot be demoted.
+- An `operator` deletes a synthetic issue by its key, and the same mail can be registered again. An `engineer` does not see the panel.
 
 ## 한국어
 
 ### 범위
 
-- **설정하는 것:** [Phase 3](phase-3.md#한국어)에서 만든 설정 화면에서 고객사와 Slack 채널·담당자(6.1), 휴무일·회원·Jira 주소(6.2), ID 옆 Slack 이름(6.3), 선택 기능인 조용한 실패 알림(6.4, 기본으로 꺼 둠).
+- **설정하는 것:** [Phase 3](phase-3.md#한국어)에서 만든 설정 화면에서 고객사와 Slack 채널·담당자(6.1), 휴무일·회원·Jira 주소(6.2), ID 옆 Slack 이름(6.3), 선택 기능인 조용한 실패 알림(6.4, 기본으로 꺼 둠), 잘못 등록한 이슈 삭제(6.6).
 - **만들지 않은 것:** 6.5, Slack 목록에서 담당자 고르기.
-- 요구사항: [5. 관리자 페이지](../requirements.md#5-관리자-페이지)의 AD-01~10과 [6. 로그인과 회원](../requirements.md#6-로그인과-회원)의 MB-01~06.
+- 요구사항: [5. 관리자 페이지](../requirements.md#5-관리자-페이지)의 AD-01~11과 [6. 로그인과 회원](../requirements.md#6-로그인과-회원)의 MB-01~06.
 
 ### 시작 전에
 
@@ -219,6 +274,60 @@ To bring in a new version, follow [admin manual, *Apply GitHub changes*](../oper
 - **성공 시:** 로그에 `watch on: briefing 09:30, check 14:30 KST`가 보입니다.
 - **실패 시 확인:** `watch off: OPSFLOW_OPS_CHANNEL_ID not set`: ID가 없거나 채널 이름을 넣었습니다. ID는 `C`나 `G`로 시작합니다. `slack not_in_channel`: 채널에서 `/invite @OpsFlow`. `slack not_configured`: Slack 토큰이 없습니다(6.1).
 
+#### 6.6 잘못 등록한 이슈 삭제하기
+
+`admin`이나 `operator`가 설정 화면에 이슈 키를 넣어 제목을 확인하고 삭제합니다. Jira 이슈를 먼저 지우고, 이어서 OpsFlow 기록을 한 번에 지웁니다. 그래서 같은 메일이나 JSM 요청을 다시 등록할 수 있습니다.
+
+| 지우는 것 | 남는 것 |
+| --- | --- |
+| Jira 이슈와 그 댓글·첨부 | 다른 이슈에 이미 달린 유사 이슈 댓글 |
+| 등록 기록: `jira_submission_guard`, `mail_message`, `jsm_request` | Slack 메시지와 발송 이력 `alert_sent` |
+| 유사 이슈 데이터: `similar_issue_card`(벡터가 이 행에 있음), `similar_issue_run`, `similar_issue_link` | `admin_audit`. 누가 어떤 제목의 이슈를 지웠는지 남음 |
+| AI 판단: `ai_issue_insight` | |
+
+워크플로 `opsflow-intake-delete-api`:
+
+| 노드 | 하는 일 |
+| --- | --- |
+| `Webhook - 삭제 요청 수신` → `Code - 삭제 요청 검증` | `action`(`check` 또는 `delete`)과 `key`를 받음. 로그인 ID는 화면이 아니라 nginx가 넘긴 값을 씀 |
+| `Postgres - 삭제 권한과 대상 확인` | `opsflow_member`의 역할과, 그 키의 OpsFlow 기록이 있는지 확인([`delete-target.sql`](../../workflows/opsflow-intake-delete-api/delete-target.sql)) |
+| `Jira - 봇 권한 조회`, `Jira - 이슈 조회` → `Code - 이슈 확인 결과` | 이슈를 읽음. OpsFlow로 등록하지 않았거나, 하위 작업이 있거나, 다른 스페이스로 옮겼거나, `opsflow-bot`에 삭제 권한이 없으면 멈춤. Jira는 볼 권한이 없을 때도 404를 주므로, 봇이 스페이스를 볼 수 있을 때의 404만 *이미 삭제됨*으로 봄 |
+| `If - 삭제 실행` | `check`면 제목을 돌려주고 아무것도 바꾸지 않음 |
+| `Jira - 이슈 삭제` → `Code - Jira 삭제 결과` | 이슈를 삭제. Jira가 확인해 준 때만 이어 감 |
+| `Postgres - 관련 기록 정리` | 문장 하나로 기록을 지우고 `admin_audit`에 한 줄을 남김([`delete-cleanup.sql`](../../workflows/opsflow-intake-delete-api/delete-cleanup.sql)) |
+
+**삭제한 Jira 이슈는 복구할 수 없습니다.** 가상 이슈로 먼저 확인합니다.
+
+- **화면:** Jira, 이어서 n8n, VM 셸, 브라우저.
+- **할 일:**
+  1. Jira → 요청 스페이스 → **Space settings** → **Permissions**: `opsflow-bot`의 역할에 *이슈 삭제*(Delete issues)를 줍니다. 사람도 같은 역할을 쓰면 그 사람들도 Jira에서 이슈를 지울 수 있게 됩니다. 이를 피하려면 지금 권한에 *이슈 삭제*를 더한 `opsflow-bot` 전용 역할을 따로 만듭니다. 토큰은 바꾸지 않습니다. `write:jira-work`에 이슈 삭제가 들어 있습니다.
+  2. [Phase 2B의 2B.8b](phase-2b.md#2b8b-값을-넣고-워크플로-복사하기)처럼 최신 [`setup.html`](../../workflows/setup.html)을 열어 값을 넣고, `opsflow-intake-delete-api`를 새 워크플로로 붙여 넣습니다. 태그는 `opsflow`, `intake`, `api`입니다.
+  3. **Publish**합니다. **Version name** `v1.0.0 - 최초 배포`, **Describe changes** `잘못 등록한 이슈 확인과 삭제, 관련 기록 정리`.
+  4. [관리자 매뉴얼 「GitHub 변경 반영」](../operations-runbook.md#github-변경-반영)의 블록으로 nginx 템플릿과 화면을 VM에 넣습니다. 마이그레이션과 새 `.env` 값은 없습니다.
+  5. 아래 블록을 VM 셸에 붙여 넣어, 로그인하지 않으면 경로가 막히는지 확인합니다.
+  6. 접수 웹에서 가상 요청 하나를 등록하고 키를 적어 둡니다.
+  7. `/admin/` → **잘못 등록한 이슈 정리**에 그 키를 넣습니다. 제목을 확인하고 **`<ISSUE_KEY>` 삭제**, 이어서 **삭제**를 누릅니다.
+- **붙여 넣을 내용:**
+
+  ```bash
+  cd <OPS_DIR>
+  curl -s -o /dev/null -w 'delete without sign-in %{http_code}\n' -X POST \
+    -H 'Content-Type: application/json' -H 'X-OpsFlow-Request: 1' -d '{"action":"check","key":"ABC-1"}' \
+    "http://$(sudo grep -oP '^OPSFLOW_WEB_BIND=\K.*' .env || echo 127.0.0.1):8080/api/intake/v1/delete"
+  ```
+
+- **성공 시:** 워크플로는 노드 24개이고 빨간 경고가 없습니다. 블록은 `delete without sign-in 401`을 보여 줍니다. 7번 뒤에는 *… 이슈를 삭제하고 관련 기록을 정리했습니다*가 뜨고, Jira에서 그 키가 열리지 않으며, **변경 기록**에 `issue.delete`가 있습니다. 같은 키를 다시 넣으면 *OpsFlow로 등록한 이슈가 아니거나 없는 키입니다*가 나옵니다.
+- **실패 시 확인:**
+  - 블록이 `404`: nginx가 예전 템플릿입니다. 4번을 다시 합니다.
+  - *이슈 삭제 기능이 응답하지 않습니다(HTTP 404)*: 워크플로를 Publish하지 않았습니다.
+  - *OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다*: 1번을 합니다. 권한을 준 역할이 `opsflow-bot`의 역할인지도 봅니다.
+  - *Jira에서 이슈를 확인하지 못했습니다*: n8n → **Executions** → `opsflow-intake-delete-api`에서 `Jira - 봇 권한 조회`와 `Jira - 이슈 조회`의 출력을 봅니다. `401`이면 토큰이 만료됐습니다.
+  - *Jira 이슈는 삭제됐지만 OpsFlow 기록을 정리하지 못했습니다*: 같은 키를 다시 넣습니다. Jira에서 이미 삭제됐다고 나오고, **남은 기록 정리**가 나머지를 지웁니다.
+
+> **참고** `<ISSUE_KEY>`: 6번에서 등록한 가상 이슈의 키. 접수 웹의 등록 결과 화면에 있습니다.
+>
+> 삭제하는 순간 `opsflow-similar-card`나 `opsflow-similar-suggest`가 돌고 있으면 그 이슈의 카드를 한 번 더 쓸 수 있습니다. 몇 분 뒤 키를 다시 넣어 봅니다. 남은 것이 있으면 **남은 기록 정리**가 나옵니다.
+
 #### 나중에 갱신하기
 
 새 버전은 [관리자 매뉴얼 「GitHub 변경 반영」](../operations-runbook.md#한국어)대로 넣습니다. 저장소를 받고, 새 마이그레이션을 적용하고, 3.5와 3.6의 블록을 다시 실행한 뒤 브라우저에서 Ctrl+Shift+R을 누릅니다.
@@ -227,6 +336,7 @@ To bring in a new version, follow [admin manual, *Apply GitHub changes*](../oper
 
 - `operator`가 고객사를 연결하면 테스트 메시지에 맞는 담당자가 멘션되고, 변경이 `admin_audit`에 남습니다.
 - `operator`는 휴무일은 바꿀 수 있지만 스위치는 못 바꾸고, 마지막 관리자는 역할을 내릴 수 없습니다.
+- `operator`가 키로 가상 이슈를 삭제하면 같은 메일을 다시 등록할 수 있습니다. `engineer`에게는 이 칸이 보이지 않습니다.
 
 ---
 
@@ -247,3 +357,6 @@ To bring in a new version, follow [admin manual, *Apply GitHub changes*](../oper
 - [Jira Cloud REST: get create field metadata for a project and issue type](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-createmeta-projectidorkey-issuetypes-issuetypeid-get)
 - [nginx: `resolver` and variables in `proxy_pass`](https://nginx.org/en/docs/http/ngx_http_core_module.html#resolver)
 - [PostgreSQL: data-modifying statements in WITH](https://www.postgresql.org/docs/current/queries-with.html#QUERIES-WITH-MODIFYING), [INSERT … ON CONFLICT](https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT)
+- [Jira Cloud REST API: Issues (delete issue)](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/)
+- [Jira Cloud REST API: Permissions (get my permissions)](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-permissions/)
+- [Jira scopes: `write:jira-work`](https://developer.atlassian.com/cloud/jira/platform/scopes-for-oauth-2-3LO-and-forge-apps/)

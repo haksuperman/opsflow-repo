@@ -16,6 +16,7 @@ For whoever runs OpsFlow. Team members who only use OpsFlow read the [user manua
 | Connect a new customer | *Add a new customer* |
 | Change the owners | *Set or change the main and backup owner* |
 | Register a public holiday | *Add a holiday* |
+| Delete an issue registered by mistake | *Delete an issue registered by mistake* |
 | Add a team member or reset a password | *Add a person*, *Remove a person or reset a password* |
 | Bring a merged change to the server | *Apply a change from GitHub* |
 
@@ -30,7 +31,7 @@ For whoever runs OpsFlow. Team members who only use OpsFlow read the [user manua
 | Role | Intake web | Settings page |
 | --- | --- | --- |
 | 관리자 `admin` | Yes | Read and change everything, members included |
-| 운영자 `operator` | Yes | Read; connect customers, owners, holidays, per-customer switch, test message |
+| 운영자 `operator` | Yes | Read; connect customers, owners, holidays, per-customer switch, test message, delete a wrongly registered issue |
 | 엔지니어 `engineer` | Yes | Read only |
 | 조회 `viewer` | No | Read only |
 
@@ -310,6 +311,20 @@ Weekends are skipped automatically. Public holidays are skipped only when they a
 > **Placeholders** `<YYYY-MM-DD>`: the date, for example `2027-02-17`. `<HOLIDAY_NAME>`: a label such as `설날`.
 
 </details>
+
+### Delete an issue registered by mistake
+
+Use this for an issue that OpsFlow registered twice or by mistake. **A deleted Jira issue cannot be restored.** Move any comment or attachment you need to another issue first.
+
+- **Where:** settings page (`/admin/`) → **잘못 등록한 이슈 정리**, as `admin` or `operator`.
+- **Do:**
+  1. Type the issue key. Its title, customer, status and assignee appear below.
+  2. Check the title and click **`<ISSUE_KEY>` 삭제**, then **삭제** in the window.
+- **Success:** *… 이슈를 삭제하고 관련 기록을 정리했습니다*. **변경 기록** shows `issue.delete`. The same mail or JSM request can be registered again, and the issue no longer appears as a similar case.
+- **If the issue was already deleted in Jira:** type its key all the same. The page says so, and **남은 기록 정리** removes what OpsFlow still keeps.
+- **If it fails:** the page says why. An issue made directly in Jira, or one with subtasks, is deleted in Jira. For the rest see [Phase 6, step 6.6](phases/phase-6.md#66-delete-an-issue-registered-by-mistake).
+
+> **Placeholder** `<ISSUE_KEY>`: at the top of the Jira issue or the end of its address, for example `ABC-123`.
 
 ### Allow another JSM project on the intake page
 
@@ -606,7 +621,7 @@ Every merged change reaches the VM the same way. The block is safe to run even w
 
 ### Workflows (n8n)
 
-Keep all eight n8n workflows published.
+Keep all nine n8n workflows published.
 
 | Workflow | What it does | Runs when |
 | --- | --- | --- |
@@ -614,12 +629,13 @@ Keep all eight n8n workflows published.
 | `opsflow-intake-submit-api` | Creates the Jira issue and stops duplicates | **Jira에 등록** on the intake web |
 | `opsflow-intake-attach-api` | Attaches files to the new issue | After registration, when there are files |
 | `opsflow-intake-mail-check-api` | Checks whether a mail is already registered | When a mail file is added |
+| `opsflow-intake-delete-api` | Shows and deletes an issue registered by mistake, and removes its records | **잘못 등록한 이슈 정리** on the settings page |
 | `opsflow-followup-alert` | Morning briefing | 09:00 on business days |
 | `opsflow-followup-checkpoint` | Daytime check, mentions the main and backup owner | 14:00 on business days |
 | `opsflow-similar-card` | AI cards used to find similar issues; replaces the provisional cards of new issues; writes nothing to Jira | Every 30 minutes |
 | `opsflow-similar-suggest` | Finds similar issues and past fixes for new issues and leaves one Jira comment by `opsflow-bot`, plus one follow-up when a listed open issue is resolved | Every 5 minutes |
 
-- **If one stops:** the intake web shows an error for the four `intake` workflows. For the two `followup` workflows, see *No morning briefing*.
+- **If one stops:** the intake web shows an error for the first four `intake` workflows, and the settings page for `opsflow-intake-delete-api`. For the two `followup` workflows, see *No morning briefing*.
 - **Publish version name:** `vX.Y.Z - <change summary>`. Raise Y for a feature and Z for a fix.
 - **Archived workflows** never run. Find one in **Overview** with **filter → Show archived workflows** and click **Unarchive**.
 
@@ -700,6 +716,7 @@ OpsFlow를 운영하는 사람을 위한 안내입니다. OpsFlow를 쓰기만 �
 | 새 고객사 연결 | 「신규 고객사 등록」 |
 | 담당자 변경 | 「정·부 담당 지정과 변경」 |
 | 공휴일 등록 | 「휴무일 추가」 |
+| 잘못 등록한 이슈 삭제 | 「잘못 등록한 이슈 삭제」 |
 | 새 팀원, 비밀번호 | 「사람 추가」, 「사람 제거, 비밀번호 재설정」 |
 | 머지한 변경을 서버에 반영 | 「GitHub 변경 반영」 |
 
@@ -714,7 +731,7 @@ OpsFlow를 운영하는 사람을 위한 안내입니다. OpsFlow를 쓰기만 �
 | 역할 | 접수 웹 | 설정 화면 |
 | --- | --- | --- |
 | 관리자 `admin` | 사용 | 모두 보고 바꿈(회원 포함) |
-| 운영자 `operator` | 사용 | 보기, 고객사 연결·담당자·휴무일, 고객사별 켜기와 끄기, 테스트 메시지 |
+| 운영자 `operator` | 사용 | 보기, 고객사 연결·담당자·휴무일, 고객사별 켜기와 끄기, 테스트 메시지, 잘못 등록한 이슈 삭제 |
 | 엔지니어 `engineer` | 사용 | 보기만 |
 | 조회 `viewer` | 사용 안 함 | 보기만 |
 
@@ -994,6 +1011,20 @@ UPDATE alert_route SET enabled = false, updated_at = now() WHERE customer_option
 > **참고** `<YYYY-MM-DD>`: 날짜(예: `2027-02-17`). `<HOLIDAY_NAME>`: `설날` 같은 이름.
 
 </details>
+
+#### 잘못 등록한 이슈 삭제
+
+OpsFlow로 두 번 등록했거나 잘못 등록한 이슈에 씁니다. **삭제한 Jira 이슈는 복구할 수 없습니다.** 필요한 댓글과 첨부는 먼저 다른 이슈로 옮깁니다.
+
+- **화면:** `admin`이나 `operator`로 로그인한 설정 화면(`/admin/`) → **잘못 등록한 이슈 정리**.
+- **할 일:**
+  1. 이슈 키를 넣습니다. 아래에 제목, 고객사, 상태, 담당자가 나옵니다.
+  2. 제목을 확인하고 **`<ISSUE_KEY>` 삭제**를 누른 뒤, 창에서 **삭제**를 누릅니다.
+- **성공 시:** *… 이슈를 삭제하고 관련 기록을 정리했습니다*. **변경 기록**에 `issue.delete`가 남습니다. 같은 메일이나 JSM 요청을 다시 등록할 수 있고, 그 이슈는 유사 사례로 나오지 않습니다.
+- **Jira에서 이미 지운 이슈:** 그래도 키를 넣습니다. 이미 삭제됐다고 나오고, **남은 기록 정리**가 OpsFlow에 남은 것을 지웁니다.
+- **실패 시 확인:** 화면에 이유가 나옵니다. Jira에서 직접 만든 이슈와 하위 작업이 있는 이슈는 Jira에서 지웁니다. 나머지는 [Phase 6의 6.6](phases/phase-6.md#66-잘못-등록한-이슈-삭제하기)을 봅니다.
+
+> **참고** `<ISSUE_KEY>`: Jira 이슈 맨 위나 주소 끝에 있는 키. 예: `ABC-123`.
 
 #### 접수 웹에서 JSM 프로젝트 하나 더 허용
 
@@ -1290,7 +1321,7 @@ UPDATE opsflow_member SET enabled = false, updated_at = now() WHERE login = '<LO
 
 #### 워크플로(n8n)
 
-n8n 워크플로 8개를 모두 Publish해 둡니다.
+n8n 워크플로 9개를 모두 Publish해 둡니다.
 
 | 워크플로 | 하는 일 | 언제 돎 |
 | --- | --- | --- |
@@ -1298,12 +1329,13 @@ n8n 워크플로 8개를 모두 Publish해 둡니다.
 | `opsflow-intake-submit-api` | Jira 이슈 생성, 중복 등록 막기 | 접수 웹의 **Jira에 등록** |
 | `opsflow-intake-attach-api` | 만든 이슈에 파일 첨부 | 등록 뒤 첨부가 있을 때 |
 | `opsflow-intake-mail-check-api` | 이미 등록된 메일인지 확인 | 메일 파일을 올릴 때 |
+| `opsflow-intake-delete-api` | 잘못 등록한 이슈를 보여 주고 삭제, 관련 기록 정리 | 설정 화면의 **잘못 등록한 이슈 정리** |
 | `opsflow-followup-alert` | 아침 브리핑 | 영업일 09:00 |
 | `opsflow-followup-checkpoint` | 업무 중 확인(정·부 담당 멘션) | 영업일 14:00 |
 | `opsflow-similar-card` | 유사 이슈를 찾기 위한 AI 카드. 신규 이슈의 임시 카드를 정식 카드로 바꿈. Jira에는 쓰지 않음 | 30분마다 |
 | `opsflow-similar-suggest` | 신규 이슈의 유사 이슈와 지난 조치를 찾아 `opsflow-bot` 댓글 하나, 댓글에 나온 진행 중 이슈가 해결되면 후속 댓글 하나 | 5분마다 |
 
-- **멈췄을 때:** `intake` 4개가 멈추면 접수 웹에 오류가 보입니다. `followup` 2개는 「아침 브리핑이 오지 않음」을 봅니다.
+- **멈췄을 때:** `intake`는 앞의 4개가 멈추면 접수 웹에, `opsflow-intake-delete-api`가 멈추면 설정 화면에 오류가 보입니다. `followup` 2개는 「아침 브리핑이 오지 않음」을 봅니다.
 - **Publish 버전 이름:** `vX.Y.Z - 변경 요약`. 기능 추가는 Y, 수정은 Z를 올립니다.
 - **아카이브된 워크플로:** 돌지 않습니다. **Overview**의 **필터 → Show archived workflows**에서 찾아 **Unarchive**합니다.
 

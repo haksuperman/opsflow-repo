@@ -436,27 +436,29 @@ function failText(r) {
 
 $id("modal-form").addEventListener("submit", async e => {
   e.preventDefault();
-  if (!modalSpec) return;
+  const spec = modalSpec;       // 기다리는 동안 창을 닫아도 결과를 알려 주려고 잡아 둔다
+  if (!spec) return;
   unmark($id("modal-fields"));
   modalAlert("");
   const values = modalValues();
-  const local = modalSpec.check ? modalSpec.check(values) : {};
+  const local = spec.check ? spec.check(values) : {};
   if (markErrors(local, "m_")) return;
   const ok = $id("modal-ok");
   ok.classList.add("is-busy");
   ok.disabled = true;
-  const r = await (modalSpec.send || callSettings)(modalSpec.payload(values));
+  const r = await (spec.send || callSettings)(spec.payload(values));
   ok.classList.remove("is-busy");
   ok.disabled = false;
   if (r.status === 200 && r.body && r.body.status === "ok") {
-    const msg = typeof modalSpec.done === "function" ? modalSpec.done(r.body) : modalSpec.done;
-    closeModal();
+    const msg = typeof spec.done === "function" ? spec.done(r.body) : spec.done;
+    if (modalSpec === spec) closeModal();
     toast(msg);
     await loadOverview(USE_MOCK);
     return;
   }
+  if (modalSpec !== spec) return toast((spec.failText || failText)(r));
   if (r.status === 400 && r.body && markErrors(r.body.errors, "m_")) return;
-  modalAlert(failText(r));
+  modalAlert((spec.failText || failText)(r));
 });
 $id("modal-cancel").addEventListener("click", closeModal);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$id("modal").hidden) closeModal(); });
@@ -602,11 +604,17 @@ function mockSettings(p) {
 const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,8}$/;
 let cleanupIssue = null;   // 확인을 마친 이슈(없으면 null)
 const lookup = { seq: 0, timer: 0 };
-const LOOKUP_FAIL = {
-  not_found: "이 키의 이슈를 찾지 못했습니다. 키를 다시 확인하세요.",
-  not_opsflow: "OpsFlow로 등록한 이슈가 아니라 여기서 삭제할 수 없습니다. Jira에서 직접 처리하세요.",
+const ISSUE_FAIL = {
+  not_opsflow: "OpsFlow로 등록한 이슈가 아니거나 없는 키입니다. 키를 다시 확인하세요.",
+  moved: "다른 스페이스로 옮긴 이슈입니다. Jira에서 지금 키를 확인하세요.",
   has_subtasks: "하위 작업이 있는 이슈라 여기서 삭제할 수 없습니다. Jira에서 하위 작업을 먼저 정리하세요.",
+  no_delete_permission: "OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다. Jira 관리자에게 권한 추가를 요청하세요.",
+  jira_unavailable: "Jira에서 이슈를 확인하지 못했습니다. 잠시 뒤 키를 다시 넣어 보세요.",
+  delete_unconfirmed: "Jira가 삭제를 확인해 주지 않았습니다. 창을 닫고 키를 다시 넣어 지금 상태를 확인하세요.",
+  cleanup_failed: "Jira 이슈는 삭제됐지만 OpsFlow 기록을 정리하지 못했습니다. 창을 닫고 같은 키를 다시 넣어 남은 기록을 정리하세요.",
 };
+const issueFail = r => ISSUE_FAIL[r.body && r.body.reason] || DENY[r.body && r.body.reason]
+  || (r.status ? `이슈 삭제 기능이 응답하지 않습니다(HTTP ${r.status}). n8n의 opsflow-intake-delete-api가 Publish돼 있는지 확인하세요.` : "연결하지 못했습니다. 잠시 뒤 다시 시도하세요.");
 
 function showCleanup(canWrite) {
   const box = $id("cleanup");
@@ -631,13 +639,13 @@ function showCleanup(canWrite) {
   }
 }
 
-async function callIssue(method, path, body) {
-  if (USE_MOCK) return mockIssue(method, path, body);
+async function callIssue(action, key) {
+  if (USE_MOCK) return mockIssue(action, key);
   try {
-    const res = await fetch(`/api/backend/v1/${path}`, {
-      method,
-      headers: { Accept: "application/json", ...(body ? { "Content-Type": "application/json", "X-OpsFlow-Request": "1" } : {}) },
-      ...(body ? { body: JSON.stringify(body) } : {}),
+    const res = await fetch("/api/intake/v1/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", "X-OpsFlow-Request": "1" },
+      body: JSON.stringify({ action, key }),
       cache: "no-store",
     });
     return { status: res.status, body: await res.json().catch(() => null) };
@@ -684,13 +692,10 @@ function lookupIssue() {
     info.className = "issue-info is-loading";
     info.innerHTML = '<p class="note">Jira에서 이슈를 확인하고 있습니다…</p>';
     info.hidden = false;
-    const r = await callIssue("GET", `intake-issue?key=${encodeURIComponent(key)}`);
+    const r = await callIssue("check", key);
     if (seq !== lookup.seq) return;
     const i = r.body && r.body.status === "ok" ? r.body.issue : null;
-    if (r.status !== 200 || !i || i.key !== key) {
-      const b = r.body || {};
-      return fail(LOOKUP_FAIL[b.reason] || DENY[b.reason] || "이슈를 확인하지 못했습니다. 잠시 뒤 키를 다시 넣어 보세요.");
-    }
+    if (r.status !== 200 || !i || i.key !== key) return fail(issueFail(r));
     cleanupIssue = i;
     info.className = `issue-info${i.gone ? " gone" : ""}`;
     info.innerHTML = issueHtml(i);
@@ -712,7 +717,8 @@ $id("cleanup-body").addEventListener("submit", e => {
     fields: [],
     ok: t.gone ? "정리" : "삭제",
     danger: true,
-    send: body => callIssue("POST", "intake-issue/delete", body),
+    send: body => callIssue("delete", body.key),
+    failText: issueFail,
     payload: () => ({ key: t.key }),
     done: () => {
       $id("cleanup-form").reset();
@@ -727,16 +733,14 @@ const MOCK_ISSUES = {
   "MOCK-12": { title: "[A고객사] 백업 정책 변경 요청", customer: "A고객사", state: "진행 전", assignee: "가상 엔지니어 1", created: "2026-12-30T01:20:00Z", comments: 0, attachments: 2 },
   "MOCK-9": { gone: true },
 };
-async function mockIssue(method, path, body) {
+async function mockIssue(action, key) {
   await new Promise(done => setTimeout(done, 250));
-  if (method === "GET") {
-    const key = new URLSearchParams(path.split("?")[1]).get("key");
-    return MOCK_ISSUES[key] ? { status: 200, body: { status: "ok", issue: { key, ...MOCK_ISSUES[key] } } }
-      : { status: 404, body: { status: "invalid", reason: key === "MOCK-3" ? "not_opsflow" : "not_found" } };
-  }
-  delete MOCK_ISSUES[body.key];
-  MOCK_OVERVIEW.audit.unshift({ at: new Date().toISOString(), actor: ME.login, action: "issue.delete", target: body.key, reason: "" });
-  return { status: 200, body: { status: "ok" } };
+  if (!MOCK_ISSUES[key]) return { status: 404, body: { status: "failed", reason: "not_opsflow" } };
+  if (action === "check") return { status: 200, body: { status: "ok", issue: { key, ...MOCK_ISSUES[key] } } };
+  const gone = MOCK_ISSUES[key].gone;
+  delete MOCK_ISSUES[key];
+  MOCK_OVERVIEW.audit.unshift({ at: new Date().toISOString(), actor: ME.login, action: gone ? "issue.cleanup" : "issue.delete", target: key, reason: "" });
+  return { status: 200, body: { status: "ok", key } };
 }
 
 // ---------- 고객사 연결 수정(6.1): 관리자·운영자만 ----------

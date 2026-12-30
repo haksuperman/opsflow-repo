@@ -114,6 +114,7 @@ For a JSM request, only the key goes in if you delete the first two lines of **�
 | --- | --- |
 | Red text under a field | Fix that field and press again |
 | *이미 등록된 접수입니다* | The request is already registered. Use the key shown |
+| The issue was registered by mistake, or its key no longer opens in Jira | Click **설정에서 삭제하기** under the result or the notice. If you see a request note instead of the link, ask an admin or operator |
 | The draft takes long or fails | Try once more. If it still fails, register in Jira by hand and tell the person who runs OpsFlow |
 
 ## Read the morning briefing (09:00)
@@ -304,6 +305,7 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 | --- | --- |
 | 칸 아래 빨간 글씨 | 그 칸을 고치고 다시 누릅니다 |
 | *이미 등록된 접수입니다* | 이미 등록된 요청입니다. 보이는 키를 씁니다 |
+| 이슈를 잘못 등록했거나, 안내된 키가 Jira에서 열리지 않음 | 등록 결과나 안내 아래의 **설정에서 삭제하기**를 누릅니다. 링크 대신 요청 안내가 보이면 관리자나 운영자에게 요청합니다 |
 | 초안이 오래 걸리거나 실패 | 한 번 더 해 봅니다. 그래도 안 되면 Jira에 직접 등록하고 OpsFlow 운영 담당에게 알립니다 |
 
 ### 아침 브리핑 읽기(09:00)

@@ -173,6 +173,25 @@ server {
         proxy_send_timeout 30s;
     }
 
+    # 잘못 등록한 이슈 확인·삭제(Phase 6). 설정 화면에서 부른다. 관리자·운영자인지는 n8n이 DB에서 확인한다.
+    # 다른 사이트가 보내는 요청을 막으려고 JSON과 X-OpsFlow-Request: 1 헤더를 요구한다.
+    location = /api/intake/v1/delete {
+        limit_except POST { deny all; }
+        if ($http_x_opsflow_request != "1") { return 403; }
+        if ($content_type !~* "^application/json") { return 415; }
+        client_max_body_size 8k;
+        if ($opsflow_user = "") { return 401 '{"status":"unauthenticated"}'; }
+        proxy_pass http://n8n:5678/webhook/opsflow/intake/v1/delete;
+        proxy_set_header X-OpsFlow-Intake-Key "${OPSFLOW_INTAKE_WEBHOOK_KEY}";
+        proxy_set_header X-OpsFlow-User $opsflow_user;
+        proxy_set_header X-OpsFlow-Request "";
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 90s;
+        proxy_send_timeout 10s;
+    }
+
     # 가이드(사용자·관리자 매뉴얼, Phase 3). 화면과 매뉴얼 파일은 접수 웹 폴더의 help/에 둔다.
     location = /help {
         return 301 /help/;
