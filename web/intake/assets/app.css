@@ -631,3 +631,12 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
   .mailcard-meta { grid-template-columns: 1fr; gap: 0; }
   .mailcard-meta dd { margin-bottom: 6px; }
 }
+
+/* 등록된 이슈 삭제 안내(작은 회색 글씨). 삭제 권한이 없으면 링크 대신 요청 안내를 보인다. */
+.delete-help { margin: 14px 0 0; font-size: 13px; color: var(--text-3); }
+.delete-help a { color: var(--text-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.delete-help a:hover { color: var(--accent); }
+.delete-help .cannot { display: none; }
+:root:not([data-can-write="1"]) .delete-help .can { display: none; }
+:root:not([data-can-write="1"]) .delete-help .cannot { display: inline; }
+.mail-verdict .delete-help { margin: 0; }
