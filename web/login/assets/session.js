@@ -59,13 +59,13 @@
   }
 
   async function whoAmI() {
-    if (mock) return { name: "미리보기", login: "가상 응답", role: "" };
+    if (mock) return { name: "미리보기", login: "가상 응답", role: "", can_write: new URLSearchParams(location.search).get("role") !== "engineer" };
     try {
       const res = await original("/api/backend/v1/me", { headers: { Accept: "application/json" }, cache: "no-store" });
       if (res.status === 401) { toLogin("expired"); return null; }
       const body = await res.json().catch(() => null);
       if (!body || !body.login) return { name: "로그인됨", login: "", role: "" };
-      if (body.status === "ok") return { name: body.display_name || body.login, login: body.login, role: body.role_label || "" };
+      if (body.status === "ok") return { name: body.display_name || body.login, login: body.login, role: body.role_label || "", can_write: body.can_write === true };
       return { name: body.login, login: body.login, role: "회원 등록 안 됨" };
     } catch {
       return { name: "로그인됨", login: "", role: "" };
@@ -129,6 +129,8 @@
     });
 
     const show = (me) => {
+      // 접수 웹이 이슈 삭제 안내를 역할에 맞게 고를 때 읽는다(실제 권한은 서버가 확인).
+      document.documentElement.dataset.canWrite = me.can_write === true ? "1" : "0";
       name.textContent = me.name;
       btn.setAttribute("title", me.login ? `${me.name} (${me.login})` : me.name);
       headName.textContent = me.name;

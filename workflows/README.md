@@ -2,7 +2,7 @@
 
 [English](#workflows) · [한국어](#한국어)
 
-Everything needed to build the 8 n8n workflows. No real values, keys or tokens belong here.
+Everything needed to build the 9 n8n workflows. No real values, keys or tokens belong here.
 
 - **To build:** open [`setup.html`](setup.html) in a browser, enter your values and paste each workflow into n8n ([Phase 2B, step 2B.8b](../docs/phases/phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows)).
 - **`<workflow>/workflow.json`:** the same workflow with `<...>` placeholders. Do not paste it directly; `setup.html` fills the values in.
@@ -19,6 +19,7 @@ The node-by-node explanation is in the [phase guides](../docs/phases/README.md).
 | `opsflow-intake-submit-api` | Creates the Jira issue in the operations space; blocks a duplicate for the same mail or JSM request | Webhook `opsflow/intake/v1/submit` |
 | `opsflow-intake-attach-api` | Uploads attachments to issues OpsFlow created and shows mail pictures at their place in the description | Webhook `opsflow/intake/v1/attach` |
 | `opsflow-intake-mail-check-api` | Tells whether an uploaded mail is already registered (read-only) | Webhook `opsflow/intake/v1/mail-check` |
+| `opsflow-intake-delete-api` | Shows which issue a key is, deletes an issue OpsFlow registered, and removes its records and vector | Webhook `opsflow/intake/v1/delete` |
 | `opsflow-followup-alert` | Morning briefing with a fresh AI judgement each day, posted to each customer's Slack channel | Schedule, 09:00 KST business days |
 | `opsflow-followup-checkpoint` | Daytime check, replying under the morning briefing for issues that have not moved | Schedule, 14:00 KST business days |
 | `opsflow-similar-card` | Keeps a short AI card and vector for every issue, open or resolved; only changed issues are redone | Schedule, every 30 minutes |
@@ -34,7 +35,7 @@ How the admin uses each one is in the [admin guide](../docs/operations-runbook.m
 | Node | `<System> - <action>` | `Webhook - 초안 요청 수신`, `Jira - 담당자 그룹 조회`, `Code - 초안 응답 구성` |
 | Webhook path | `opsflow/<area>/v<major>/<action>` | `opsflow/intake/v1/draft` |
 | Web API path (nginx) | `/api/<area>/v<major>/<action>` | `/api/intake/v1/submit` |
-| Credential | `opsflow-<area>-<purpose>` | `opsflow-frontendhook-key` |
+| Credential | `opsflow-<area>-<purpose>` | `opsflow-intake-webhook-key` |
 | Environment variable | `OPSFLOW_<AREA>_<PURPOSE>` | `OPSFLOW_INTAKE_WEBHOOK_KEY` |
 | Jira group | Free; must match the n8n group lookup URL | `<JIRA_TEAM_GROUP>` (assignee dropdown members) |
 | New database objects | snake_case | `jira_submission_guard` |
@@ -64,7 +65,7 @@ Every n8n **Publish** gets a version name and a change description.
 
 ## 한국어
 
-n8n 워크플로 8개를 만드는 데 필요한 파일입니다. 실제 값, 키, 토큰은 넣지 않습니다.
+n8n 워크플로 9개를 만드는 데 필요한 파일입니다. 실제 값, 키, 토큰은 넣지 않습니다.
 
 - **만들 때:** 브라우저로 [`setup.html`](setup.html)을 열어 우리 회사 값을 넣고, 워크플로를 하나씩 n8n에 붙여 넣습니다([Phase 2B의 2B.8b](../docs/phases/phase-2b.md#2b8b-값을-넣고-워크플로-복사하기)).
 - **`<워크플로>/workflow.json`:** 값 자리가 `<...>`인 같은 워크플로입니다. 바로 붙여 넣지 않습니다. `setup.html`이 값을 채웁니다.
@@ -81,6 +82,7 @@ n8n 워크플로 8개를 만드는 데 필요한 파일입니다. 실제 값, �
 | `opsflow-intake-submit-api` | 운영 Jira 스페이스에 이슈 생성. 같은 메일·JSM 요청의 중복 등록 차단 | Webhook `opsflow/intake/v1/submit` |
 | `opsflow-intake-attach-api` | OpsFlow가 만든 이슈에 첨부 파일 업로드, 메일 사진을 설명의 제자리에 표시 | Webhook `opsflow/intake/v1/attach` |
 | `opsflow-intake-mail-check-api` | 올린 메일이 이미 등록됐는지 확인(읽기만) | Webhook `opsflow/intake/v1/mail-check` |
+| `opsflow-intake-delete-api` | 키가 어떤 이슈인지 보여 주고, OpsFlow가 등록한 이슈를 삭제한 뒤 관련 기록과 벡터를 정리 | Webhook `opsflow/intake/v1/delete` |
 | `opsflow-followup-alert` | 아침 브리핑. 매일 AI가 새로 판단해 고객사별 Slack 채널에 게시 | 스케줄, 영업일 09:00(KST) |
 | `opsflow-followup-checkpoint` | 업무 중 확인. 움직임 없는 이슈를 아침 브리핑 아래 답글로 알림 | 스케줄, 영업일 14:00(KST) |
 | `opsflow-similar-card` | 열린 이슈와 해결된 이슈 모두에 짧은 AI 카드와 벡터를 둠. 바뀐 이슈만 다시 만듦 | 스케줄, 30분마다 |
@@ -96,7 +98,7 @@ n8n 워크플로 8개를 만드는 데 필요한 파일입니다. 실제 값, �
 | 노드 | `<시스템> - <동작>` | `Webhook - 초안 요청 수신`, `Jira - 담당자 그룹 조회`, `Code - 초안 응답 구성` |
 | Webhook 경로 | `opsflow/<영역>/v<주 버전>/<동작>` | `opsflow/intake/v1/draft` |
 | 웹 API 경로(nginx) | `/api/<영역>/v<주 버전>/<동작>` | `/api/intake/v1/submit` |
-| 자격 증명 | `opsflow-<영역>-<용도>` | `opsflow-frontendhook-key` |
+| 자격 증명 | `opsflow-<영역>-<용도>` | `opsflow-intake-webhook-key` |
 | 환경 변수 | `OPSFLOW_<영역>_<용도>` | `OPSFLOW_INTAKE_WEBHOOK_KEY` |
 | Jira 그룹 | 자유. n8n 그룹 조회 URL과 같아야 함 | `<JIRA_TEAM_GROUP>` (담당자 드롭다운 멤버) |
 | 새 DB 객체 | snake_case | `jira_submission_guard` |

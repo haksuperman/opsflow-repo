@@ -223,7 +223,7 @@ async function loadOverview(useMock) {
     }
   }
   if (status !== 200 || !o || o.status !== "ok") {
-    for (const id of ["customers", "settings", "holidays", "members", "audit"]) {
+    for (const id of ["customers", "settings", "holidays", "members", "cleanup", "audit"]) {
       const el = document.getElementById(id);
       if (el) el.hidden = true;
     }
@@ -316,6 +316,8 @@ async function loadOverview(useMock) {
     ? table(`<th>고객사</th><th>상태</th><th>Slack 채널</th><th>정 담당 / 부 담당</th><th>오늘 브리핑</th>${canWrite ? '<th><span class="sr">작업</span></th>' : ""}`, rows)
     : '<p class="empty">고객사가 없습니다.</p>'}`);
   fillSlackNames();
+
+  showCleanup(canWrite);
 
   const audit = Array.isArray(o.audit) ? o.audit : [];
   const auditRows = audit.map(a => `<tr>
@@ -434,27 +436,29 @@ function failText(r) {
 
 $id("modal-form").addEventListener("submit", async e => {
   e.preventDefault();
-  if (!modalSpec) return;
+  const spec = modalSpec;       // 기다리는 동안 창을 닫아도 결과를 알려 주려고 잡아 둔다
+  if (!spec) return;
   unmark($id("modal-fields"));
   modalAlert("");
   const values = modalValues();
-  const local = modalSpec.check ? modalSpec.check(values) : {};
+  const local = spec.check ? spec.check(values) : {};
   if (markErrors(local, "m_")) return;
   const ok = $id("modal-ok");
   ok.classList.add("is-busy");
   ok.disabled = true;
-  const r = await callSettings(modalSpec.payload(values));
+  const r = await (spec.send || callSettings)(spec.payload(values));
   ok.classList.remove("is-busy");
   ok.disabled = false;
   if (r.status === 200 && r.body && r.body.status === "ok") {
-    const msg = typeof modalSpec.done === "function" ? modalSpec.done(r.body) : modalSpec.done;
-    closeModal();
+    const msg = typeof spec.done === "function" ? spec.done(r.body) : spec.done;
+    if (modalSpec === spec) closeModal();
     toast(msg);
     await loadOverview(USE_MOCK);
     return;
   }
+  if (modalSpec !== spec) return toast((spec.failText || failText)(r));
   if (r.status === 400 && r.body && markErrors(r.body.errors, "m_")) return;
-  modalAlert(failText(r));
+  modalAlert((spec.failText || failText)(r));
 });
 $id("modal-cancel").addEventListener("click", closeModal);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$id("modal").hidden) closeModal(); });
@@ -593,6 +597,150 @@ function mockSettings(p) {
     audit(t ? "member.update" : "member.create", p.login);
   }
   return { status: 200, body: { status: "ok", action: p.action, result: "saved", data } };
+}
+
+// ---------- 잘못 등록한 이슈 정리: 관리자·운영자만 ----------
+// 키를 넣으면 Jira 제목을 자동으로 보여 주고, 확인한 이슈만 삭제할 수 있다. 키를 고치면 확인 결과를 바로 지운다.
+const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,8}$/;
+let cleanupIssue = null;   // 확인을 마친 이슈(없으면 null)
+const lookup = { seq: 0, timer: 0 };
+const ISSUE_FAIL = {
+  not_opsflow: "OpsFlow로 등록한 이슈가 아니거나 없는 키입니다. 키를 다시 확인하세요.",
+  moved: "다른 스페이스로 옮긴 이슈입니다. Jira에서 지금 키를 확인하세요.",
+  has_subtasks: "하위 작업이 있는 이슈라 여기서 삭제할 수 없습니다. Jira에서 하위 작업을 먼저 정리하세요.",
+  no_delete_permission: "OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다. Jira 관리자에게 권한 추가를 요청하세요.",
+  jira_unavailable: "Jira에서 이슈를 확인하지 못했습니다. 잠시 뒤 키를 다시 넣어 보세요.",
+  delete_unconfirmed: "Jira가 삭제를 확인해 주지 않았습니다. 창을 닫고 키를 다시 넣어 지금 상태를 확인하세요.",
+  cleanup_failed: "Jira 이슈는 삭제됐지만 OpsFlow 기록을 정리하지 못했습니다. 창을 닫고 같은 키를 다시 넣어 남은 기록을 정리하세요.",
+};
+const issueFail = r => ISSUE_FAIL[r.body && r.body.reason] || DENY[r.body && r.body.reason]
+  || (r.status ? `이슈 삭제 기능이 응답하지 않습니다(HTTP ${r.status}). n8n의 opsflow-intake-delete-api가 Publish돼 있는지 확인하세요.` : "연결하지 못했습니다. 잠시 뒤 다시 시도하세요.");
+
+function showCleanup(canWrite) {
+  const box = $id("cleanup");
+  if (!canWrite) { box.hidden = true; return; }
+  if (!$id("cleanup-form")) {
+    section("cleanup", `<form id="cleanup-form" class="cleanup" novalidate>
+      <div class="field" id="f-c_key"><label class="label" for="c_key">삭제할 이슈 키</label>
+        <input type="text" id="c_key" class="key-input" maxlength="20" autocomplete="off" spellcheck="false" placeholder="예: ABC-123">
+        <p class="hint">Jira 이슈 화면의 맨 위나 주소창 끝에서 볼 수 있습니다. 넣으면 어떤 이슈인지 아래에 보입니다.</p>
+        <p class="error" data-for="c_key"></p>
+      </div>
+      <div id="c_key_info" class="issue-info" aria-live="polite" hidden></div>
+      <div id="c_rest" class="cleanup-rest" hidden>
+        <div class="cleanup-foot"><p class="note" id="c_gate"></p><button type="submit" class="btn danger" id="c_delete"><span id="c_delete_text">삭제</span></button></div>
+      </div>
+    </form>`);
+  }
+  box.hidden = false;
+  if (location.hash === "#cleanup" && !showCleanup.jumped) {
+    showCleanup.jumped = true;
+    requestAnimationFrame(() => { box.scrollIntoView({ block: "center" }); $id("c_key").focus({ preventScroll: true }); });
+  }
+}
+
+async function callIssue(action, key) {
+  if (USE_MOCK) return mockIssue(action, key);
+  try {
+    const res = await fetch("/api/intake/v1/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", "X-OpsFlow-Request": "1" },
+      body: JSON.stringify({ action, key }),
+      cache: "no-store",
+    });
+    return { status: res.status, body: await res.json().catch(() => null) };
+  } catch {
+    return { status: 0, body: null };
+  }
+}
+
+function issueHtml(i) {
+  if (i.gone) {
+    return `<p class="issue-title">Jira에서 이미 삭제된 이슈입니다</p>
+      <p class="note">OpsFlow에 등록 기록과 유사 이슈 데이터가 남아 있습니다. 아래에서 남은 기록만 정리합니다.</p>`;
+  }
+  const site = /^https:\/\//.test(SETTINGS.jira_site_url || "") ? SETTINGS.jira_site_url.replace(/\/+$/, "") : "";
+  const facts = [["고객사", i.customer], ["상태", i.state], ["담당자", i.assignee || "없음"], ["등록", kst(i.created)],
+    ["댓글·첨부", `댓글 ${Number(i.comments) || 0}개, 첨부 ${Number(i.attachments) || 0}개`]];
+  return `<p class="issue-title">${text(i.title)}</p>
+    <dl class="issue-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${text(v || "-")}</dd></div>`).join("")}</dl>
+    ${site ? `<a class="issue-link" href="${text(site)}/browse/${encodeURIComponent(i.key)}" target="_blank" rel="noopener noreferrer">Jira에서 열어 확인</a>` : ""}`;
+}
+
+function updateCleanup() {
+  const t = cleanupIssue;
+  $id("c_rest").hidden = !t;
+  $id("c_delete_text").textContent = t ? (t.gone ? "남은 기록 정리" : `${t.key} 삭제`) : "삭제";
+  $id("c_gate").textContent = t && !t.gone ? "제목을 확인한 뒤 삭제하세요. 삭제한 Jira 이슈는 복구할 수 없습니다." : "";
+}
+
+function lookupIssue() {
+  const info = $id("c_key_info");
+  const fail = msg => {
+    info.hidden = true;
+    document.querySelector('.error[data-for="c_key"]').textContent = msg;
+    $id("f-c_key").classList.toggle("is-invalid", Boolean(msg));
+  };
+  const seq = ++lookup.seq;          // 늦게 온 이전 응답은 버린다
+  clearTimeout(lookup.timer);
+  cleanupIssue = null;
+  fail("");
+  updateCleanup();
+  const key = $id("c_key").value.trim().toUpperCase();
+  if (!ISSUE_KEY_RE.test(key)) return;
+  lookup.timer = setTimeout(async () => {
+    info.className = "issue-info is-loading";
+    info.innerHTML = '<p class="note">Jira에서 이슈를 확인하고 있습니다…</p>';
+    info.hidden = false;
+    const r = await callIssue("check", key);
+    if (seq !== lookup.seq) return;
+    const i = r.body && r.body.status === "ok" ? r.body.issue : null;
+    if (r.status !== 200 || !i || i.key !== key) return fail(issueFail(r));
+    cleanupIssue = i;
+    info.className = `issue-info${i.gone ? " gone" : ""}`;
+    info.innerHTML = issueHtml(i);
+    updateCleanup();
+  }, 400);
+}
+
+$id("cleanup-body").addEventListener("input", e => {
+  if (e.target.id === "c_key") lookupIssue();
+});
+$id("cleanup-body").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = cleanupIssue;
+  if (!t) return;
+  openModal({
+    title: t.gone ? `${t.key}의 남은 기록을 정리할까요?` : `${t.key} 이슈를 삭제할까요?`,
+    lead: t.gone ? "이 이슈의 등록 기록과 유사 이슈 데이터를 지웁니다."
+      : `「${t.title}」 이슈와 댓글·첨부가 Jira에서 삭제되고, 복구할 수 없습니다. OpsFlow의 등록 기록과 유사 이슈 데이터도 함께 지웁니다.`,
+    fields: [],
+    ok: t.gone ? "정리" : "삭제",
+    danger: true,
+    send: body => callIssue("delete", body.key),
+    failText: issueFail,
+    payload: () => ({ key: t.key }),
+    done: () => {
+      $id("cleanup-form").reset();
+      lookupIssue();
+      return t.gone ? `${t.key}의 남은 기록을 정리했습니다.` : `${t.key} 이슈를 삭제하고 관련 기록을 정리했습니다.`;
+    },
+  });
+});
+
+// 미리보기용 가상 이슈.
+const MOCK_ISSUES = {
+  "MOCK-12": { title: "[A고객사] 백업 정책 변경 요청", customer: "A고객사", state: "진행 전", assignee: "가상 엔지니어 1", created: "2026-12-30T01:20:00Z", comments: 0, attachments: 2 },
+  "MOCK-9": { gone: true },
+};
+async function mockIssue(action, key) {
+  await new Promise(done => setTimeout(done, 250));
+  if (!MOCK_ISSUES[key]) return { status: 404, body: { status: "failed", reason: "not_opsflow" } };
+  if (action === "check") return { status: 200, body: { status: "ok", issue: { key, ...MOCK_ISSUES[key] } } };
+  const gone = MOCK_ISSUES[key].gone;
+  delete MOCK_ISSUES[key];
+  MOCK_OVERVIEW.audit.unshift({ at: new Date().toISOString(), actor: ME.login, action: gone ? "issue.cleanup" : "issue.delete", target: key, reason: "" });
+  return { status: 200, body: { status: "ok", key } };
 }
 
 // ---------- 고객사 연결 수정(6.1): 관리자·운영자만 ----------

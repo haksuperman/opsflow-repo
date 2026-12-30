@@ -57,18 +57,23 @@ Pick how the request came in, fill it in as below, then press **초안 만들기
 **메일**
 
 - `.eml` comes from 「원문 받기」 in the groupware; `.msg` is a file dragged out of Outlook.
+- **상세 내용** on the card shows the mail text that goes into the draft, read-only. Check it before you make the draft.
 - Pictures that are only in an earlier mail below the new text are not uploaded; the card shows how many were left out. To upload them too, tick **이전 메일 인용도 AI 초안 분석에 넣기**. The earlier mails then also go into the AI draft and the Jira description.
 - Files such as Excel or PDF are all uploaded, whichever mail they came from.
 - If the mail, or the mail it replies to, is already registered, a red note shows the issue. Continue in that issue.
 - If the same mail holds a different request, tick *…와 별개의 이슈 등록 건임을 직접 확인했습니다* and go on.
+- If the mail covers several tenancies, register it once for each: see *Register once for each tenancy* below.
 
 **OCI-HelpCenter (JSM)**
 
-- When you tick a request, the body the customer first wrote fills **상세 내용**. You can edit it. Comments and internal notes are left out.
-- A greyed-out request already has an internal issue. Its key is shown next to it.
-- For an older request, open **목록에 없으면 요청 번호로 불러오기**, type its number (for example `HELP-123`) and press **불러오기**.
+- When you tick a request, a box opens below with its key and title, requester, JSM status, the body the customer first wrote in **상세 내용**, and the files to attach. **상세 내용** is read-only. Comments and internal notes are left out.
+- If you see a password, a key or personal data in **상세 내용**, delete it in JSM first, then load the request again: type its key and press **불러오기**.
+- The column on the right is the request's status in JSM. If the request already has an internal issue, a red note above **초안 만들기** shows every issue with its customer when you tick it. You can still register it for another tenancy.
+- If the request covers several tenancies, register it once for each: see *Register once for each tenancy* below.
+- *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다* means **Jira에 등록** was pressed before but OpsFlow could not confirm that an issue was made. Search Jira first, then tell the OpsFlow owner.
+- For an older request, use **목록에 없으면 JSM 이슈 번호로 불러오기** below the list: type its JSM issue key (for example `HELP-123`) and press **불러오기**.
 - Files the customer attached when creating the request go to the new Jira issue automatically. Attach files over 15MB in Jira yourself.
-- Files added later with comments are not copied. The card shows how many were left out.
+- Files added later with comments are not copied. The line below the file list shows how many were left out.
 
 **메신저 and 유선**
 
@@ -88,7 +93,9 @@ AI fills in the title, customer, customer contact, origin, start date, assignee 
 
 1. Press **Jira에 등록**. The new issue key appears.
 2. Copy the key with **키 복사**, or open the issue with **Jira에서 열기**.
-3. Start the next request with **새 요청 접수**.
+3. Start the next request with the green **새 요청 접수** button, which stays at the bottom of the screen.
+
+If the screen says *등록 결과를 확인하지 못했습니다*, press **결과 다시 확인** first. It never creates the same request twice.
 
 In the Jira description the summary comes first, then a divider, then the source text.
 
@@ -103,10 +110,37 @@ The Jira field **소통 타이틀** is filled with what to search for in the ori
 | Channel | 소통 타이틀 |
 | --- | --- |
 | Mail file | The mail's subject |
-| OCI-HelpCenter (JSM) | Request key and title, for example `HELP-123 VPN 접속이 자주 끊김` |
+| OCI-HelpCenter (JSM) | JSM issue key and title, for example `HELP-123 VPN 접속이 자주 끊김` |
 | 메신저, 유선, mail pasted as text | Empty. Type it in Jira if you need it |
 
-For a JSM request, only the key goes in if you delete the first two lines of **상세 내용** (`[JSM 요청] …`, `제목: …`).
+### Register once for each tenancy
+
+If one mail or one JSM request covers several tenancies, **register it once for each tenancy**. In OpsFlow each tenancy is its own **고객사** value, and one issue holds only one.
+
+- **If you register it only once,** the issue looks as if it concerns that one tenancy. The others get no issue and no briefing, and nobody sees that their work is still open.
+- Each tenancy can finish at a different time, so each issue is completed on its own.
+
+For example, one request titled `[tenancy-a / tenancy-b / tenancy-c] DB 취약점 조치 문의` becomes three issues:
+
+| Time | Tenancy | **고객사** to choose |
+| --- | --- | --- |
+| 1st | `tenancy-a` | `A고객사_포털` |
+| 2nd | `tenancy-b` | `A고객사_결제` |
+| 3rd | `tenancy-c` | `A고객사_인사` |
+
+1. Register the request for the first tenancy as usual.
+2. Press **새 요청 접수** and put in the same mail file, or tick the same JSM request. A red note shows the issues already registered with their customers.
+3. Check there that this tenancy is not registered yet. Then tick *…와 별개의 이슈 등록 건임을 직접 확인했습니다* and press **초안 만들기**.
+4. On the review screen **change 고객사 to this tenancy**. The AI may suggest the same one again. Keep only this tenancy's work in the title and summary.
+5. Press **Jira에 등록**. Repeat steps 2 to 5 until every tenancy has its issue.
+
+### When you registered an issue by mistake
+
+1. Click **설정에서 삭제하기** under the registration result, or under the notice *이미 Jira에 등록된 메일입니다* or *이미 Jira에 등록된 요청입니다*. The settings page opens.
+2. In **잘못 등록한 이슈 정리**, type the issue key and check the title that appears.
+3. Click the delete button below it, then **삭제** in the window. **A deleted issue cannot be restored.**
+
+OpsFlow's records of the issue go with it, so the same mail or JSM request can be registered again. Only an admin or operator can delete. Others see a request note instead of the link: send the issue key to an admin or operator.
 
 ### When it does not register
 
@@ -114,11 +148,12 @@ For a JSM request, only the key goes in if you delete the first two lines of **�
 | --- | --- |
 | Red text under a field | Fix that field and press again |
 | *이미 등록된 접수입니다* | The request is already registered. Use the key shown |
+| The key in the notice no longer opens in Jira | The issue was deleted in Jira only. Clear what is left as in *When you registered an issue by mistake* |
 | The draft takes long or fails | Try once more. If it still fails, register in Jira by hand and tell the person who runs OpsFlow |
 
 ## Read the morning briefing (09:00)
 
-On business days at 09:00, each connected customer channel gets one message with that customer's open issues, grouped by whose turn it is. Nothing comes on weekends or team holidays.
+On business days at 09:00, each connected customer channel gets one message with that customer's open issues, grouped by whose turn it is. Nothing comes on weekends or team holidays, or for a customer with no open issue at 09:00.
 
 | Group | Meaning | What you do |
 | --- | --- | --- |
@@ -135,7 +170,7 @@ On business days at 09:00, each connected customer channel gets one message with
 
 ## Act on the 14:00 check
 
-If issues are still left behind at 14:00 on a business day, OpsFlow replies **in the thread of the morning briefing** and mentions the customer's main and backup owner.
+If issues are still left behind at 14:00 on a business day, OpsFlow replies **in the thread of the morning briefing** and mentions the customer's main and backup owner. If the customer had no briefing that day, for example because its first open issue was registered after 09:00, the check comes as a new message in the channel.
 
 > **Act in Jira.** OpsFlow reads only Jira, so a Slack reply does not clear anything. Leave a comment, set the assignee or change the status.
 
@@ -147,7 +182,7 @@ If issues are still left behind at 14:00 on a business day, OpsFlow replies **in
 | … 차례인데 … 기록이 없어요 | Comment with the current state |
 | 예정일 대기 중이에요 … | Check the date. If it moved, comment with the new one |
 | … 예정이 다가왔어요 | Check that the work is ready. If the date moved, comment with the new one |
-| 조치가 끝난 것으로 보여 … | Close the issue if it is done |
+| 조치가 끝난 것으로 보여 … | Close the issue if it is done. Sent when the issue is still open one business day after the last comment |
 
 Each reason is sent once. After a new comment or assignment, the issue is checked again from that point.
 
@@ -184,7 +219,7 @@ Within 5 minutes after a new issue is registered, `opsflow-bot` may leave one co
 | --- | --- |
 | An issue is in another customer's channel | Fix **고객사** on the Jira issue |
 | The AI summary is wrong | Leave a clear comment in Jira. The next morning's briefing reads it |
-| No briefing on a business day | Tell the person who runs OpsFlow (admin manual, *No morning briefing*) |
+| No briefing on a business day, though the customer had an open issue at 09:00 | Tell the person who runs OpsFlow (admin manual, *No morning briefing*) |
 | The wrong person is mentioned | Tell the person who runs OpsFlow (admin manual, *Set or change the main and backup owner*) |
 | `유사 이슈 확인 실패` on an issue in the briefing | Finding similar issues failed for that new issue. Look for past cases yourself; tell the admin if it repeats |
 
@@ -247,18 +282,23 @@ OpsFlow를 매일 쓰는 팀원을 위한 안내입니다. OpsFlow를 운영하�
 **메일**
 
 - `.eml`은 그룹웨어의 「원문 받기」로 받고, `.msg`는 Outlook에서 끌어낸 파일입니다.
+- 카드의 **상세 내용**에 초안에 쓰일 메일 원문이 그대로 보입니다. 읽기 전용이니 초안을 만들기 전에 확인만 하세요.
 - 아래에 붙은 이전 메일에만 있는 사진은 올리지 않고, 카드에 뺀 개수가 보입니다. 함께 올리려면 **이전 메일 인용도 AI 초안 분석에 넣기**를 체크합니다. 그러면 이전 메일의 글도 AI 초안과 Jira 설명에 들어갑니다.
 - 엑셀, PDF 같은 파일은 어느 메일에서 왔든 모두 올립니다.
 - 이미 등록된 메일이나 그 회신이면 빨간 안내에 이슈가 보입니다. 그 이슈에 이어서 기록합니다.
 - 같은 메일에 다른 요청이 담겨 있으면 *…와 별개의 이슈 등록 건임을 직접 확인했습니다*를 체크하고 진행합니다.
+- 메일 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다. 아래 「테넌시마다 한 번씩 등록」을 봅니다.
 
 **OCI-HelpCenter (JSM)**
 
-- 요청을 체크하면 고객이 처음 쓴 본문이 **상세 내용**에 채워집니다. 고쳐도 됩니다. 댓글과 내부 메모는 들어가지 않습니다.
-- 흐리게 보이는 요청은 이미 내부 이슈가 있습니다. 옆에 이슈 키가 보입니다.
-- 더 오래된 요청은 **목록에 없으면 요청 번호로 불러오기**를 열어 번호(예: `HELP-123`)를 넣고 **불러오기**를 누릅니다.
+- 요청을 체크하면 아래 상자에 번호와 제목, 요청자, JSM 상태, 고객이 처음 쓴 본문(**상세 내용**), 올릴 첨부가 나옵니다. 상세 내용은 읽기 전용입니다. 댓글과 내부 메모는 들어가지 않습니다.
+- **상세 내용**에 비밀번호, 키, 개인정보가 보이면 JSM에서 먼저 지운 뒤, 번호를 넣고 **불러오기**를 눌러 다시 불러옵니다.
+- 오른쪽 **상태**는 JSM 요청의 상태입니다. 이미 내부 이슈가 있는 요청은 체크하면 **초안 만들기** 버튼 위 빨간 안내에 등록된 이슈가 고객사와 함께 모두 나옵니다. 다른 테넌시로 더 등록할 수 있습니다.
+- 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다. 아래 「테넌시마다 한 번씩 등록」을 봅니다.
+- *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다*는 전에 **Jira에 등록**을 눌렀지만 이슈가 만들어졌는지 OpsFlow가 확인하지 못했다는 뜻입니다. Jira에서 먼저 찾아보고 OpsFlow 담당자에게 알립니다.
+- 더 오래된 요청은 목록 아래 **목록에 없으면 JSM 이슈 번호로 불러오기**에 번호(예: `HELP-123`)를 넣고 **불러오기**를 누릅니다.
 - 고객이 요청을 만들 때 올린 파일은 새 Jira 이슈에 자동으로 첨부됩니다. 15MB를 넘는 파일은 Jira에서 직접 첨부합니다.
-- 나중에 댓글로 올라온 파일은 옮기지 않습니다. 카드에 뺀 개수가 보입니다.
+- 나중에 댓글로 올라온 파일은 옮기지 않습니다. 첨부 목록 아래에 뺀 개수가 보입니다.
 
 **메신저와 유선**
 
@@ -278,7 +318,9 @@ AI가 제목, 고객사, 고객담당자, 발생 경로, 시작일, 담당자, �
 
 1. **Jira에 등록**을 누릅니다. 새 이슈 키가 보입니다.
 2. **키 복사**로 키를 복사하거나 **Jira에서 열기**로 이슈를 엽니다.
-3. 다음 요청은 **새 요청 접수**로 시작합니다.
+3. 다음 요청은 화면 아래에 늘 보이는 초록색 **새 요청 접수** 버튼으로 시작합니다.
+
+*등록 결과를 확인하지 못했습니다*가 나오면 **결과 다시 확인**을 먼저 누릅니다. 같은 요청이 두 번 등록되지는 않습니다.
 
 Jira 설명에는 요약이 먼저 나오고, 구분선 아래에 원문이 나옵니다.
 
@@ -293,10 +335,37 @@ Jira 설명에는 요약이 먼저 나오고, 구분선 아래에 원문이 나�
 | 소통 채널 | 소통 타이틀 |
 | --- | --- |
 | 메일 파일 | 메일 제목 |
-| OCI-HelpCenter (JSM) | 요청 번호와 제목. 예: `HELP-123 VPN 접속이 자주 끊김` |
+| OCI-HelpCenter (JSM) | JSM 이슈 번호와 제목. 예: `HELP-123 VPN 접속이 자주 끊김` |
 | 메신저, 유선, 글로 붙여 넣은 메일 | 비어 있음. 필요하면 Jira에서 직접 적습니다 |
 
-JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`)을 지우면 번호만 들어갑니다.
+#### 테넌시마다 한 번씩 등록
+
+메일 하나나 JSM 요청 하나가 여러 테넌시에 해당하면 **테넌시마다 한 번씩, 테넌시 수만큼 등록합니다.** OpsFlow에서는 테넌시마다 **고객사** 값이 따로 있고, 이슈 하나에는 고객사를 하나만 넣을 수 있습니다.
+
+- **한 번만 등록하면** 그 테넌시에만 해당하는 이슈로 보입니다. 나머지 테넌시는 이슈도 브리핑도 없어서, 할 일이 남아 있어도 아무도 알 수 없습니다.
+- 테넌시마다 끝나는 시점이 다를 수 있으므로 이슈도 각각 완료합니다.
+
+예를 들어 제목이 `[tenancy-a / tenancy-b / tenancy-c] DB 취약점 조치 문의`인 요청 하나는 이슈 세 건으로 등록합니다.
+
+| 순서 | 테넌시 | 고를 **고객사** |
+| --- | --- | --- |
+| 1번째 | `tenancy-a` | `A고객사_포털` |
+| 2번째 | `tenancy-b` | `A고객사_결제` |
+| 3번째 | `tenancy-c` | `A고객사_인사` |
+
+1. 첫 번째 테넌시로 평소처럼 등록합니다.
+2. **새 요청 접수**를 누르고 같은 메일 파일을 다시 올리거나 같은 JSM 요청을 다시 체크합니다. 빨간 안내에 이미 등록된 이슈와 고객사가 나옵니다.
+3. 이번 테넌시가 아직 등록되지 않았는지 안내에서 확인합니다. *…와 별개의 이슈 등록 건임을 직접 확인했습니다*를 체크하고 **초안 만들기**를 누릅니다.
+4. 검토 화면에서 **고객사를 이번 테넌시로 바꿉니다.** AI가 같은 고객사를 다시 제안할 수 있습니다. 제목과 요약에는 이번 테넌시의 일만 남깁니다.
+5. **Jira에 등록**을 누릅니다. 모든 테넌시에 이슈가 생길 때까지 2~5를 되풀이합니다.
+
+#### 잘못 등록했을 때
+
+1. 등록 결과 아래나 *이미 Jira에 등록된 메일입니다*, *이미 Jira에 등록된 요청입니다* 안내 아래의 **설정에서 삭제하기**를 누릅니다. 설정 화면이 열립니다.
+2. **잘못 등록한 이슈 정리**에 이슈 키를 넣고, 아래에 나온 제목을 확인합니다.
+3. 그 아래 삭제 버튼을 누르고, 창에서 **삭제**를 누릅니다. **삭제한 이슈는 복구할 수 없습니다.**
+
+OpsFlow에 남은 그 이슈의 기록도 함께 지워져서 같은 메일이나 JSM 요청을 다시 등록할 수 있습니다. 삭제는 관리자와 운영자만 할 수 있습니다. 다른 사람에게는 링크 대신 요청 안내가 보이니, 이슈 키를 관리자나 운영자에게 알립니다.
 
 #### 등록이 안 될 때
 
@@ -304,11 +373,12 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 | --- | --- |
 | 칸 아래 빨간 글씨 | 그 칸을 고치고 다시 누릅니다 |
 | *이미 등록된 접수입니다* | 이미 등록된 요청입니다. 보이는 키를 씁니다 |
+| 안내된 키가 Jira에서 열리지 않음 | Jira에서만 지운 이슈입니다. 「잘못 등록했을 때」처럼 남은 기록을 정리합니다 |
 | 초안이 오래 걸리거나 실패 | 한 번 더 해 봅니다. 그래도 안 되면 Jira에 직접 등록하고 OpsFlow 운영 담당에게 알립니다 |
 
 ### 아침 브리핑 읽기(09:00)
 
-영업일 09:00에 연결된 고객사 채널마다 메시지가 하나 옵니다. 그 고객사의 열린 이슈를 누구 차례인지로 묶어 보여 줍니다. 주말과 팀 휴무일에는 오지 않습니다.
+영업일 09:00에 연결된 고객사 채널마다 메시지가 하나 옵니다. 그 고객사의 열린 이슈를 누구 차례인지로 묶어 보여 줍니다. 주말과 팀 휴무일, 09:00에 열린 이슈가 없는 고객사에는 오지 않습니다.
 
 | 묶음 | 뜻 | 할 일 |
 | --- | --- | --- |
@@ -325,7 +395,7 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 
 ### 14:00 업무 중 확인에 대응
 
-영업일 14:00에 아직 남은 이슈가 있으면 OpsFlow가 **아침 브리핑의 스레드에** 답글을 달고, 그 고객사의 정·부 담당을 멘션합니다.
+영업일 14:00에 아직 남은 이슈가 있으면 OpsFlow가 **아침 브리핑의 스레드에** 답글을 달고, 그 고객사의 정·부 담당을 멘션합니다. 그날 아침 브리핑이 없던 고객사(예: 09:00 이후에 첫 이슈를 등록한 경우)에는 채널에 새 메시지로 보냅니다.
 
 > **대응은 Jira에서 합니다.** OpsFlow는 Jira만 읽으므로 Slack에 답글을 달아도 풀리지 않습니다. 댓글을 남기거나, 담당자를 지정하거나, 상태를 바꿉니다.
 
@@ -337,7 +407,7 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 | … 차례인데 … 기록이 없어요 | 지금 상태를 댓글로 남깁니다 |
 | 예정일 대기 중이에요 … | 날짜가 맞는지 봅니다. 바뀌었으면 새 날짜를 댓글로 남깁니다 |
 | … 예정이 다가왔어요 | 준비 상황을 확인합니다. 바뀌었으면 새 날짜를 댓글로 남깁니다 |
-| 조치가 끝난 것으로 보여 … | 끝났으면 완료 처리합니다 |
+| 조치가 끝난 것으로 보여 … | 끝났으면 완료 처리합니다. 마지막 댓글 후 1영업일이 지나도 열려 있으면 옵니다 |
 
 같은 이유는 한 번만 옵니다. 새 댓글이나 담당자 지정이 있으면 그 시점부터 다시 봅니다.
 
@@ -374,7 +444,7 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 | --- | --- |
 | 이슈가 다른 고객사 채널에 나옴 | Jira 이슈의 **고객사**를 고칩니다 |
 | AI 요약이 틀림 | Jira에 분명한 댓글을 남깁니다. 다음 날 아침 브리핑이 그 댓글을 읽습니다 |
-| 영업일인데 브리핑이 없음 | OpsFlow 운영 담당에게 알립니다(관리자 매뉴얼 「아침 브리핑이 오지 않음」) |
+| 영업일 09:00에 열린 이슈가 있었는데 브리핑이 없음 | OpsFlow 운영 담당에게 알립니다(관리자 매뉴얼 「아침 브리핑이 오지 않음」) |
 | 엉뚱한 사람이 멘션됨 | OpsFlow 운영 담당에게 알립니다(관리자 매뉴얼 「정·부 담당 지정과 변경」) |
 | 브리핑의 이슈에 `유사 이슈 확인 실패` 표시 | 그 신규 이슈의 유사 이슈 찾기가 실패했습니다. 지난 사례는 직접 찾고, 반복되면 관리자에게 알립니다 |
 

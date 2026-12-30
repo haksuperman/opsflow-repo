@@ -42,15 +42,16 @@ const SETTINGS_REQUEST = `SELECT
   (SELECT count(*) FROM opsflow_member WHERE role = 'admin' AND enabled) AS admin_count,
   (SELECT json_build_object('date', holiday::text, 'name', name) FROM alert_holiday WHERE holiday::text = $3) AS holiday`;
 
-// $1 로그인 ID, $2 JSM 요청 번호. 회원, Jira 사이트 주소, 이미 등록한 JSM 요청인지.
+// $1 로그인 ID, $2 JSM 요청 번호. 회원, Jira 사이트 주소, 이 JSM 요청으로 이미 등록한 이슈들.
 const JSM_REQUEST = `SELECT
   (SELECT json_build_object('login', login, 'role', role, 'display_name', display_name, 'enabled', enabled)
      FROM opsflow_member WHERE login = $1) AS member,
   (SELECT jira_site_url FROM alert_setting WHERE id = 1) AS site,
-  (SELECT json_build_object('jira_key', jira_key, 'intake_id', intake_id) FROM jsm_request WHERE jsm_key = $2) AS seen`;
+  COALESCE((SELECT json_agg(json_build_object('jira_key', jira_key, 'customer', customer) ORDER BY seq)
+     FROM jsm_request WHERE jsm_key = $2), '[]'::json) AS seen`;
 
-// 목록에 나온 JSM 요청 중 이미 등록한 것
-const JSM_SEEN = `SELECT COALESCE(json_agg(json_build_object('jsm_key', jsm_key, 'jira_key', jira_key)), '[]'::json) AS seen
+// 목록에 나온 JSM 요청 중 이미 등록한 것(요청 하나에 여러 줄일 수 있음)
+const JSM_SEEN = `SELECT COALESCE(json_agg(json_build_object('jsm_key', jsm_key, 'jira_key', jira_key, 'customer', customer) ORDER BY jsm_key, seq), '[]'::json) AS seen
   FROM jsm_request WHERE jsm_key = ANY($1::text[])`;
 
 module.exports = { MEMBER, OVERVIEW, ROUTE_REQUEST, SETTINGS_REQUEST, JSM_REQUEST, JSM_SEEN };

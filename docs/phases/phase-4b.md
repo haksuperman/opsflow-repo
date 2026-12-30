@@ -47,7 +47,7 @@
 ### 4B.2 Create the workflow and webhook
 
 - **Where:** n8n → **Overview** → **Create workflow**.
-- **Do:** name `opsflow-intake-submit-api`, tags `opsflow`, `intake`, `api`. Add **Webhook**, named `Webhook - 등록 요청 수신`: **HTTP Method** `POST`; **Path** `opsflow/intake/v1/submit`; **Authentication** *Header Auth*, credential `opsflow-frontendhook-key`; **Respond** *Using 'Respond to Webhook' Node*.
+- **Do:** name `opsflow-intake-submit-api`, tags `opsflow`, `intake`, `api`. Add **Webhook**, named `Webhook - 등록 요청 수신`: **HTTP Method** `POST`; **Path** `opsflow/intake/v1/submit`; **Authentication** *Header Auth*, credential `opsflow-intake-webhook-key`; **Respond** *Using 'Respond to Webhook' Node*.
 - **Success:** the production URL ends with `/webhook/opsflow/intake/v1/submit`.
 
 ### 4B.3 Read the team group again
@@ -196,7 +196,7 @@ A Jira text field that tells people what to search for in the original channel.
 | Channel | Value |
 | --- | --- |
 | Mail file | The mail's subject |
-| JSM | Request key and title, for example `HELP-123 VPN 접속이 자주 끊김` |
+| JSM | JSM issue key and title, for example `HELP-123 VPN 접속이 자주 끊김` |
 | 메신저, 유선, pasted mail | Empty; there is no title to search for |
 
 - **Where:** Jira → **⚙ Settings** → **Work items** → **Fields**, then n8n → `opsflow-intake-submit-api` → `Code - Jira 등록 데이터 구성` → **JavaScript** (not Expression).
@@ -204,7 +204,7 @@ A Jira text field that tells people what to search for in the original channel.
   1. In Jira, **Create new field** `소통 타이틀`, type *Short text*, and add it to the `작업` create screen (as in [Phase 2B, step 2B.3](phase-2b.md#2b3-create-the-intake-fields)). If you have the older field `메일 제목`, rename it instead: the ID and the values stay. If that one was deleted, restore it first from the **Trashed** tab (`⋯` → **Restore field**); Jira keeps a deleted field for 60 days.
   2. Note its `fieldId` as in [2B.4](phase-2b.md#2b4-read-create-metadata-and-note-the-ids).
   3. In the Code node replace `<CF_SOURCE_TITLE>`. If the node has no `sourceTitle` yet, add the three parts below.
-  4. **Publish**, for example **Version name** `vX.Y.Z - 소통 타이틀 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 번호와 제목을 소통 타이틀 필드에 입력`.
+  4. **Publish**, for example **Version name** `vX.Y.Z - 소통 타이틀 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 이슈 번호와 제목을 소통 타이틀 필드에 입력`.
 - **Paste (JavaScript in the Code node):**
 
   In `FIELD`, right above the `mailMessageId:` line:
@@ -341,7 +341,7 @@ A Jira text field that tells people what to search for in the original channel.
 
 - **Where:** Tabby *Private VM* profile, then the Windows browser.
 - **Do:** add a *Local* forward `<LOCAL_PORT>` → `127.0.0.1:8080` (see [Phase 1B, step 1B.8](phase-1b.md#1b8-save-the-connection-in-tabby)) and reconnect. Open `http://localhost:<LOCAL_PORT>/?mock=1` to check the screens with synthetic responses and no API call. Then open it without `?mock=1`, paste a synthetic request, review the draft, choose an assignee (or 「미배정」), and register.
-- **Success:** the result screen shows the new Jira key and a link to it; the issue has the reviewed title, bullets, the source text below a divider and the assignee, and the reporter is the service account `opsflow-bot` (verified 2026-12-19).
+- **Success:** on the review screen, the **고객사** (customer) list under **고객사 선택** is in Korean alphabetical order, Hangul names first and Latin names after. The page sorts it, so the order of the Jira options does not matter. Then the result screen shows the new Jira key and a link to it; the issue has the reviewed title, bullets, the source text below a divider and the assignee, and the reporter is the service account `opsflow-bot`. The green **새 요청 접수** button stays at the bottom of the result screen without scrolling and starts the next request.
 - **If it fails:** an *unknown result* message means the API returned something other than 200, 400 or 409. Do not resend; check n8n **Executions** and Jira for the intake ID first.
 
 > **Placeholder** `<LOCAL_PORT>`: any free port on your PC, for example `8080` if nothing else uses it. Check in PowerShell with `netstat -ano | findstr :<LOCAL_PORT>` (no output means free).
@@ -403,7 +403,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
 #### 4B.2 워크플로와 Webhook 만들기
 
 - **화면:** n8n → **Overview** → **Create workflow**.
-- **할 일:** 이름 `opsflow-intake-submit-api`, 태그 `opsflow`, `intake`, `api`. **Webhook**을 추가하고 이름을 `Webhook - 등록 요청 수신`으로 합니다. **HTTP Method** `POST`, **Path** `opsflow/intake/v1/submit`, **Authentication** *Header Auth*(자격 증명 `opsflow-frontendhook-key`), **Respond** *Using 'Respond to Webhook' Node*.
+- **할 일:** 이름 `opsflow-intake-submit-api`, 태그 `opsflow`, `intake`, `api`. **Webhook**을 추가하고 이름을 `Webhook - 등록 요청 수신`으로 합니다. **HTTP Method** `POST`, **Path** `opsflow/intake/v1/submit`, **Authentication** *Header Auth*(자격 증명 `opsflow-intake-webhook-key`), **Respond** *Using 'Respond to Webhook' Node*.
 - **성공 시:** Production URL이 `/webhook/opsflow/intake/v1/submit`으로 끝납니다.
 
 #### 4B.3 팀 그룹 다시 읽기
@@ -552,7 +552,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
 | 소통 채널 | 들어가는 값 |
 | --- | --- |
 | 메일 파일 | 메일 제목 |
-| JSM | 요청 번호와 제목. 예: `HELP-123 VPN 접속이 자주 끊김` |
+| JSM | JSM 이슈 번호와 제목. 예: `HELP-123 VPN 접속이 자주 끊김` |
 | 메신저, 유선, 붙여 넣은 메일 | 비움. 검색할 제목이 없음 |
 
 - **화면:** Jira → **⚙ Settings** → **Work items** → **Fields**, 이어서 n8n → `opsflow-intake-submit-api` → `Code - Jira 등록 데이터 구성` → **JavaScript**(Expression 아님).
@@ -560,7 +560,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
   1. Jira에서 **Create new field**로 `소통 타이틀`(유형 *짧은 텍스트*)을 만들고 `작업`의 생성 화면에 추가합니다([Phase 2B의 2B.3](phase-2b.md#2b3-접수-필드-만들기)과 같은 방법). 예전 `메일 제목` 필드가 있으면 새로 만들지 않고 이름만 바꿉니다. ID와 값은 그대로입니다. 그 필드를 지웠다면 먼저 **Trashed**(휴지통) 탭에서 `⋯` → **Restore field**로 복원합니다. Jira는 지운 필드를 60일 동안 보관합니다.
   2. [2B.4](phase-2b.md#2b4-생성-메타데이터-읽고-id-적기)와 같은 방법으로 `fieldId`를 적습니다.
   3. Code 노드에서 `<CF_SOURCE_TITLE>`을 바꿉니다. 노드에 `sourceTitle`이 아직 없으면 아래 세 부분을 넣습니다.
-  4. **Publish**합니다. 예: **Version name** `vX.Y.Z - 소통 타이틀 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 번호와 제목을 소통 타이틀 필드에 입력`.
+  4. **Publish**합니다. 예: **Version name** `vX.Y.Z - 소통 타이틀 필드 자동 입력`, **Describe changes** `Code - Jira 등록 데이터 구성: 메일 제목, JSM 이슈 번호와 제목을 소통 타이틀 필드에 입력`.
 - **붙여 넣을 내용(Code 노드의 JavaScript):**
 
   `FIELD`의 `mailMessageId:` 줄 바로 위:
@@ -697,7 +697,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
 
 - **화면:** Tabby *Private VM* 프로필, 이어서 Windows 브라우저.
 - **할 일:** *Local* 포워딩 `<LOCAL_PORT>` → `127.0.0.1:8080`을 추가하고([Phase 1B의 1B.8](phase-1b.md#1b8-tabby에-접속-저장하기)) 다시 연결합니다. `http://localhost:<LOCAL_PORT>/?mock=1`을 열어 API 호출 없이 가상 응답으로 화면을 확인합니다. 그다음 `?mock=1` 없이 열어 가상 요청을 붙여 넣고, 초안을 검토하고, 담당자(또는 「미배정」)를 고른 뒤 등록합니다.
-- **성공 시:** 결과 화면에 새 Jira 키와 링크가 보이고, 이슈에 검토한 제목, 불릿, 구분선 아래 원문, 담당자가 들어 있으며, 보고자는 서비스 계정 `opsflow-bot`입니다(2026-12-19 검증).
+- **성공 시:** 검토 화면의 **고객사** 목록은 **고객사 선택** 아래로 가나다순(한글 먼저, 영문은 뒤)입니다. 접수 웹이 정렬하므로 Jira 선택지 순서는 맞추지 않아도 됩니다. 결과 화면에 새 Jira 키와 링크가 보이고, 이슈에 검토한 제목, 불릿, 구분선 아래 원문, 담당자가 들어 있으며, 보고자는 서비스 계정 `opsflow-bot`입니다. 결과 화면 아래에는 스크롤하지 않아도 초록색 **새 요청 접수** 버튼이 늘 보이고, 누르면 다음 요청을 시작합니다.
 - **실패 시 확인:** *결과 확인 필요* 메시지는 API가 200·400·409 외의 결과를 돌려준 것입니다. 다시 보내지 말고 n8n **Executions**와 Jira에서 그 접수 ID부터 확인합니다.
 
 > **자리표시자** `<LOCAL_PORT>`: PC에서 비어 있는 포트. 다른 프로그램이 쓰지 않으면 `8080`도 됩니다. PowerShell에서 `netstat -ano | findstr :<LOCAL_PORT>`로 확인합니다(출력이 없으면 비어 있음).

@@ -205,41 +205,40 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .jsm-item:hover { background: var(--sunk); }
 .jsm-item input { margin: 0; accent-color: var(--accent); }
 .jsm-item.is-on { background: var(--accent-soft); }
-.jsm-item.is-done { cursor: default; color: var(--text-3); }
-.jsm-item.is-done:hover { background: none; }
 .jsm-item-key { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .jsm-item-org { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text); }
 .jsm-item-org.is-none { color: var(--text-3); }
-.jsm-item.is-done .jsm-item-org { color: var(--text-3); }
 .jsm-item-main { min-width: 0; }
 .jsm-item-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jsm-item-meta { display: block; font-size: 12px; line-height: 1.35; color: var(--text-2); }
-.jsm-item.is-done .jsm-item-meta { color: var(--text-3); }
 .jsm-item-badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--sunk); color: var(--text-2); white-space: nowrap; }
-.jsm-item-badge.done { background: var(--accent-soft); color: var(--accent); }
 .jsm-item-badge.st-new { background: var(--sunk); color: var(--text-2); border: 1px solid var(--line); }
 .jsm-item-badge.st-doing { background: var(--info-soft); color: var(--info); }
 .jsm-item-badge.st-done { background: var(--ok-soft); color: var(--ok); }
 .jsm-list-msg { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
 .jsm-list-msg.is-error { color: var(--danger); }
-.jsm-manual { margin-top: 10px; }
-.jsm-manual summary { cursor: pointer; font-size: 13px; color: var(--text-2); }
-.jsm-limit { color: var(--text-3); font-size: 12px; margin-left: 4px; }
-.jsm-manual[open] summary { margin-bottom: 8px; }
+/* JSM 화면의 두 부분: 요청 고르기, 선택한 요청 */
+.jsm-part { padding: 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.jsm-picked { display: grid; gap: 20px; }
+.jsm-or { display: flex; align-items: center; gap: 12px; margin: 18px 0; font-size: 13px; color: var(--text-3); }
+.jsm-or::before, .jsm-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.jsm-manual .label { margin: 0 0 8px; }
+.jsm-manual .hint { margin: 8px 0 0; }
 .jsm-row { display: flex; gap: 8px; align-items: stretch; }
+.jsm-row .btn { height: auto; }
 .jsm-row input { flex: 1; min-width: 0; text-transform: uppercase; font-variant-numeric: tabular-nums; }
-.jsm-card {
-  display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center;
-  margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line, #d9dee3); border-radius: 10px; background: var(--surface-2, #f6f8f7);
-}
-.jsm-card-key { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; grid-row: span 2; }
-.jsm-card-key .ico { width: 18px; height: 18px; }
-.jsm-card-title { font-weight: 600; overflow-wrap: anywhere; }
-.jsm-card-note { color: var(--muted, #5b6670); font-size: .9em; }
+/* 접수한 원문의 머리글(메일, JSM 공용): 제목과 그 아래 한 줄에 한 항목 */
+.origin { display: grid; gap: 14px; min-width: 0; }
+.origin-head { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 17px; font-weight: 700; line-height: 1.45; }
+.origin-head .ico { flex: none; width: 19px; height: 19px; color: var(--accent); align-self: flex-start; margin-top: 3px; }
+.origin-head a, .jsm-card-key { flex: none; color: var(--accent); }
+.origin-head a { text-underline-offset: 3px; }
+.origin-title { min-width: 0; overflow-wrap: anywhere; }
+.jsm-card { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .channel { position: relative; cursor: pointer; }
 .channel input { position: absolute; opacity: 0; pointer-events: none; }
 .channel-body {
-  display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center;
+  display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center; align-content: center;
   height: 100%; padding: 15px 16px;
   border: 1.5px solid var(--line); border-radius: 12px; background: var(--panel);
   transition: border-color .15s, background-color .15s, box-shadow .15s;
@@ -352,7 +351,7 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .status-chip.info { background: rgba(130, 160, 255, .16); color: #a9bdff; }
 .status-chip.warn, .status-chip.danger { background: rgba(255, 196, 87, .16); color: #ffd17a; }
 
-.result { max-width: 880px; overflow: hidden; }
+.result { max-width: 880px; }
 .result-key { display: flex; align-items: center; gap: 16px; padding: 26px 32px; border-bottom: 1px solid var(--line); }
 .result-key-text { display: grid; gap: 2px; min-width: 0; }
 .result-key-text span { font-size: 13px; color: var(--text-3); }
@@ -399,6 +398,8 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
   .steps li.is-current .step-text { display: inline; }
   .headline h1 { font-size: 24px; }
   .compose { padding: 22px 18px; }
+  .jsm-part { padding: 18px 16px; }
+  .compose .mailcard-head { flex-direction: column; }
   .channels { grid-template-columns: 1fr; }
   .editor { padding: 0 18px; }
   .submit-bar { margin: 0 -18px; padding: 14px 18px; }
@@ -518,11 +519,18 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .source-toggle:hover { text-decoration: underline; }
 .source-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
-/* 결과: 카드 밖 다음 행동 */
+/* 결과: 다음 행동. 검토 화면의 등록 줄처럼 카드 아래에 고정해 스크롤하지 않아도 보입니다. */
 .result .result-summary { padding-bottom: 28px; }
-.result-after { display: flex; justify-content: flex-start; margin-top: 20px; }
-#btn-new .ico { fill: none; stroke: currentColor; }
-@media (max-width: 560px) { .result-after .btn { width: 100%; justify-content: center; } }
+.result-bar {
+  position: sticky; bottom: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  padding: 16px 32px;
+  background: rgba(255, 255, 255, .94); backdrop-filter: blur(8px);
+  border-top: 1px solid var(--line); border-radius: 0 0 16px 16px;
+}
+#btn-new .ico, #btn-recheck .ico { fill: none; stroke: currentColor; }
+@media (max-width: 680px) { .result-bar { padding: 14px 18px; } }
+@media (max-width: 560px) { .result-bar .btn { flex: 1; justify-content: center; padding: 0 12px; } }
 #btn-restart .ico { fill: none; stroke: currentColor; }
 
 /* ---------- 메일 파일 (Phase 4C) ---------- */
@@ -552,18 +560,14 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .dropzone.compact > .ico { width: 32px; height: 32px; padding: 6px; }
 .dropzone.compact .dropzone-text { justify-items: start; text-align: left; }
 .label-optional { font-weight: 400; color: var(--text-3); }
-.jsm-files { margin-top: 14px; }
 #extra-files { margin-top: 10px; }
 .mailfiles .file-remove { flex: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text-2); font: inherit; font-size: 12.5px; cursor: pointer; }
 .mailfiles .file-remove:hover { border-color: var(--danger, #c0392b); color: var(--danger, #c0392b); }
 .mail-reading { display: flex; align-items: center; gap: 12px; padding: 14px 4px; font-size: 14px; color: var(--text-2); }
 
 .mailcard { display: grid; gap: 22px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.mailcard-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.mailcard-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 #btn-mail-clear { flex: none; }
-.mailcard-file { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; font-size: 14px; }
-.mailcard-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mailcard-file .ico { color: var(--accent); }
 .btn.small { height: 32px; padding: 0 10px; font-size: 13px; }
 .mailcard-meta { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; font-size: 14px; }
 .mailcard-meta dt { color: var(--text-3); }
@@ -572,19 +576,25 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .mailcard-meta.compact { padding: 12px 14px; border-radius: 10px; background: var(--sunk); font-size: 13px; gap: 4px 12px; }
 .alert.info { background: var(--info-soft); color: var(--info); }
 .alert.warn { background: var(--warn-soft); color: var(--warn); }
-#mail-quoted-wrap { padding-top: 16px; border-top: 1px solid var(--line); }
+.mail-source {
+  max-height: 360px; min-height: 120px; overflow: auto; padding: 16px 18px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--sunk);
+  font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.mail-source:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 #mail-quoted-wrap[hidden] { display: none; }
 #mail-quoted-hint { margin: 6px 0 0 31px; }
 #mail-quoted-hint p { margin: 0; }
 #mail-quoted-hint ul { margin: 2px 0 0; padding-left: 18px; }  /* 체크박스 기본 여백(4+3)+너비 16+간격 8: 글자 시작에 맞춘다 */
 .mail-verdict { display: grid; gap: 10px; margin-top: 16px; }
+#jsm-verdict { margin-top: -12px; } /* 폼 간격 28px에서 빼서 메일처럼 상자와 16px */
 .mail-verdict[hidden] { display: none; }
-#mail-check { white-space: normal; }
+.mail-verdict .alert { white-space: normal; }
 .mail-check-text { margin: 0; white-space: pre-line; }
 .alert a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-#mail-check .check { margin-top: 10px; padding-top: 10px; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 25%, transparent);
+.mail-verdict .check { margin-top: 10px; padding-top: 10px; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 25%, transparent);
   display: flex; align-items: flex-start; color: var(--text); font-weight: 500; }
-#mail-check .check input { margin-top: 3px; flex: none; }
+.mail-verdict .check input { margin-top: 3px; flex: none; }
 .note.blocked { color: var(--danger); font-weight: 500; }
 .mailcard-files { display: grid; gap: 10px; }
 .mailcard-files-title { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 14px; font-weight: 600; }
@@ -631,3 +641,12 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
   .mailcard-meta { grid-template-columns: 1fr; gap: 0; }
   .mailcard-meta dd { margin-bottom: 6px; }
 }
+
+/* 등록된 이슈 삭제 안내(작은 회색 글씨). 삭제 권한이 없으면 링크 대신 요청 안내를 보인다. */
+.delete-help { margin: 14px 0 0; font-size: 13px; color: var(--text-3); }
+.delete-help a { color: var(--text-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.delete-help a:hover { color: var(--accent); }
+.delete-help .cannot { display: none; }
+:root:not([data-can-write="1"]) .delete-help .can { display: none; }
+:root:not([data-can-write="1"]) .delete-help .cannot { display: inline; }
+.mail-verdict .delete-help { margin: 0; }

@@ -215,7 +215,7 @@ The morning briefing and the daytime checks read Jira comments. The queries of [
 - **Where:** n8n, Jira, then VM shell in `<OPS_DIR>`.
 - **Do:**
   1. In `opsflow-followup-alert` and `opsflow-followup-checkpoint` open `Postgres - 알림 설정 읽기` and click **Execute step**.
-  2. Jira → the request space → **스페이스 설정** (Space settings) → **액세스** (Access): `opsflow-bot` is in the list with the role **구성원** (Member).
+  2. Jira → the request space → **Space settings** → **Access**: `opsflow-bot` has the member role (구성원), which can add comments.
   3. Paste the block.
 - **Paste:**
 
@@ -499,7 +499,7 @@ The card table covers the issues of the space; a new synthetic issue gets a dry-
 - **화면:** n8n, Jira, 이어서 `<OPS_DIR>`의 VM 셸.
 - **할 일:**
   1. `opsflow-followup-alert`와 `opsflow-followup-checkpoint`에서 `Postgres - 알림 설정 읽기`를 열고 **Execute step**을 누릅니다.
-  2. Jira → 요청 스페이스 → **스페이스 설정** → **액세스**: `opsflow-bot`이 목록에 **구성원** 역할로 있는지 봅니다.
+  2. Jira → 요청 스페이스 → **Space settings** → **Access**(액세스): `opsflow-bot`이 댓글을 달 수 있는 구성원 역할인지 봅니다.
   3. 아래 블록을 붙여 넣습니다.
 - **붙여 넣을 내용:**
 

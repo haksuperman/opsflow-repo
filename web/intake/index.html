@@ -131,15 +131,15 @@
           </div>
           <div id="mail-card" class="mailcard" hidden>
             <div class="mailcard-head">
-              <span class="mailcard-file"><svg class="ico"><use href="#i-file"/></svg><span id="mail-file-name"></span></span>
+              <div class="origin">
+                <p class="origin-head"><svg class="ico"><use href="#i-mail"/></svg><span class="origin-title" id="mail-title"></span></p>
+                <dl class="mailcard-meta" id="mail-meta"></dl>
+              </div>
               <button type="button" class="btn ghost small-btn" id="btn-mail-clear"><svg class="ico"><use href="#i-x"/></svg><span>파일 빼기 (이전으로)</span></button>
             </div>
-            <dl class="mailcard-meta" id="mail-meta"></dl>
-            <div class="mailcard-files">
-              <p class="mailcard-files-title"><svg class="ico"><use href="#i-clip"/></svg><span id="mail-files-title"></span></p>
-              <ul id="mail-files" class="mailfiles"></ul>
-              <p class="hint" id="mail-files-left" role="status" hidden></p>
-              <p class="hint" id="mail-files-note">위 파일은 Jira 이슈를 만든 뒤 그 이슈에 첨부로 모두 올립니다. 본문 이미지는 이슈 설명의 원래 자리에도 보여 줍니다. 원본 메일 파일은 올리지 않습니다. 파일 하나에 15MB까지 올릴 수 있고, 넘는 파일은 Jira에서 직접 첨부하세요.</p>
+            <div class="mail-source-wrap">
+              <p class="label" id="mail-source-label">상세 내용<span class="label-optional" id="mail-source-origin"></span></p>
+              <div class="mail-source" id="mail-source" role="region" aria-labelledby="mail-source-label" tabindex="0"></div>
             </div>
             <div class="mail-quoted" id="mail-quoted-wrap" hidden>
               <label class="check">
@@ -154,6 +154,12 @@
                 </ul>
               </div>
             </div>
+            <div class="mailcard-files">
+              <p class="mailcard-files-title"><svg class="ico"><use href="#i-clip"/></svg><span id="mail-files-title"></span></p>
+              <ul id="mail-files" class="mailfiles"></ul>
+              <p class="hint" id="mail-files-left" role="status" hidden></p>
+              <p class="hint" id="mail-files-note">위 파일은 Jira 이슈를 만든 뒤 그 이슈에 첨부로 모두 올립니다. 본문 이미지는 이슈 설명의 원래 자리에도 보여 줍니다. 원본 메일 파일은 올리지 않습니다. 파일 하나에 15MB까지 올릴 수 있고, 넘는 파일은 Jira에서 직접 첨부하세요.</p>
+            </div>
           </div>
           <!-- 판정 안내는 메일 카드 밖, 바로 아래에 둔다(메일 내용과 등록 판단을 나눠 보이게). 카드와 함께 보이고 숨는다. -->
           <div id="mail-verdict" class="mail-verdict" hidden>
@@ -164,37 +170,47 @@
                 <span id="mail-override-text"></span>
               </label>
             </div>
+            <p class="delete-help" id="mail-delete-help" hidden><span class="can">등록된 이슈를 삭제해야 하면 <a href="/admin/#cleanup">설정에서 삭제하기</a></span><span class="cannot">등록된 이슈를 삭제해야 하면 관리자나 운영자에게 요청하세요.</span></p>
           </div>
           <p class="error" data-error-for="mail_file"></p>
         </div>
 
-        <div class="field" id="jsm-field" hidden>
+        <div class="field jsm-part" id="jsm-field" hidden>
           <div class="jsm-list-head">
             <span class="label" id="jsm-list-label">OCI-HelpCenter (JSM) 최근 요청</span>
             <button type="button" class="btn ghost sm" id="btn-jsm-refresh"><span>목록 새로 고침</span></button>
           </div>
-          <p class="hint" id="jsm-list-hint">등록할 요청을 하나 고르면 고객이 처음 요청한 본문을 아래 상세 내용에 채우고, 처음 요청할 때 올린 첨부만 함께 올립니다. 댓글과 내부 메모, 댓글로 올린 첨부는 넣지 않습니다.</p>
+          <p class="hint" id="jsm-list-hint">등록할 요청을 하나 고르면 고객이 처음 요청한 본문을 아래 상세 내용에 채우고, 처음 요청할 때 올린 첨부만 함께 올립니다. 댓글과 내부 메모, 댓글로 올린 첨부는 넣지 않습니다. 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록하세요.</p>
           <div class="jsm-list" id="jsm-list" role="radiogroup" aria-labelledby="jsm-list-label" aria-busy="false"></div>
           <p class="jsm-list-msg" id="jsm-list-msg" hidden></p>
-          <details class="jsm-manual" id="jsm-manual">
-            <summary>목록에 없으면 요청 번호로 불러오기 <span class="jsm-limit">(목록은 최근 30일 이내 요청을 최신순으로 최대 50건까지 보여 줍니다)</span></summary>
-          <div class="jsm-row">
-            <input id="jsm-key" type="text" maxlength="25" autocomplete="off" spellcheck="false" placeholder="예: HELP-123" aria-label="JSM 요청 번호" aria-describedby="jsm-hint">
-            <button type="button" class="btn" id="btn-jsm-load"><span>불러오기</span></button>
+          <p class="jsm-or" aria-hidden="true"><span>또는</span></p>
+          <div class="jsm-manual">
+            <label class="label" for="jsm-key">목록에 없으면 JSM 이슈 번호로 불러오기</label>
+            <div class="jsm-row">
+              <input id="jsm-key" type="text" maxlength="25" autocomplete="off" spellcheck="false" placeholder="예: HELP-123" aria-describedby="jsm-hint">
+              <button type="button" class="btn ghost" id="btn-jsm-load"><span>불러오기</span></button>
+            </div>
+            <p class="hint" id="jsm-hint">목록에는 최근 30일 요청이 최신순으로 최대 50건까지 나옵니다. 더 오래된 요청은 JSM 이슈 번호를 넣고 「불러오기」를 누르세요.</p>
           </div>
-          <p class="hint" id="jsm-hint">30일보다 오래된 요청은 번호(예: HELP-123)를 넣고 「불러오기」를 누르세요.</p>
-          </details>
-          <div id="jsm-card" class="jsm-card" hidden role="status">
-            <span class="jsm-card-key"><svg class="ico"><use href="#i-ticket"/></svg><a id="jsm-card-link" target="_blank" rel="noopener noreferrer"></a><span id="jsm-card-plain"></span></span>
-            <span class="jsm-card-title" id="jsm-card-title"></span>
-            <span class="jsm-card-note" id="jsm-card-note"></span>
+          <p class="error" data-error-for="jsm"></p>
+        </div>
+
+        <!-- 선택한 JSM 요청. 요청을 고른 뒤에만 보인다. -->
+        <div class="jsm-part jsm-picked" id="jsm-picked" hidden>
+          <div id="jsm-card" class="origin jsm-card" role="status">
+            <p class="origin-head"><svg class="ico"><use href="#i-ticket"/></svg><a id="jsm-card-link" target="_blank" rel="noopener noreferrer" title="JSM에서 열기"></a><span class="jsm-card-key" id="jsm-card-plain"></span><span class="origin-title" id="jsm-card-title"></span></p>
+            <dl class="mailcard-meta" id="jsm-card-meta"></dl>
+          </div>
+          <div class="mail-source-wrap">
+            <p class="label" id="jsm-source-label">상세 내용<span class="label-optional"> (고객이 처음 요청한 원문)</span></p>
+            <div class="mail-source" id="jsm-source" role="region" aria-labelledby="jsm-source-label" tabindex="0"></div>
           </div>
           <div class="mailcard-files jsm-files" id="jsm-files-wrap" hidden>
             <p class="mailcard-files-title"><svg class="ico"><use href="#i-clip"/></svg><span id="jsm-files-title"></span></p>
             <ul id="jsm-files" class="mailfiles"></ul>
-            <p class="hint">위 파일은 Jira 이슈를 만든 뒤 그 이슈에 첨부로 모두 올립니다. 댓글로 나중에 올라온 첨부는 진행 상황이라 옮기지 않습니다. 파일 하나에 15MB까지 올릴 수 있고, 넘는 파일은 Jira에서 직접 첨부하세요.</p>
+            <p class="hint" id="jsm-files-later" hidden></p>
+            <p class="hint" id="jsm-files-note">위 파일은 Jira 이슈를 만든 뒤 그 이슈에 첨부로 모두 올립니다. 파일 하나에 15MB까지 올릴 수 있고, 넘는 파일은 Jira에서 직접 첨부하세요.</p>
           </div>
-          <p class="error" data-error-for="jsm"></p>
         </div>
 
         <div class="field" id="text-field" hidden>
@@ -220,6 +236,18 @@
           <ul id="extra-files" class="mailfiles" hidden></ul>
           <p class="hint">고른 파일은 Jira 이슈를 만든 뒤 그 이슈에 첨부로 올립니다. AI 초안 분석에는 넣지 않습니다.</p>
           <p class="error" data-error-for="extra_file"></p>
+        </div>
+
+        <!-- 등록된 JSM 요청 안내. 메일처럼 초안 버튼 바로 위에 둔다. -->
+        <div id="jsm-verdict" class="mail-verdict" hidden>
+          <div class="alert danger" role="status">
+            <p class="mail-check-text" id="jsm-check-text"></p>
+            <label class="check">
+              <input type="checkbox" id="jsm-override">
+              <span id="jsm-override-text"></span>
+            </label>
+          </div>
+          <p class="delete-help" id="jsm-delete-help"><span class="can">등록된 이슈를 삭제해야 하면 <a href="/admin/#cleanup">설정에서 삭제하기</a></span><span class="cannot">등록된 이슈를 삭제해야 하면 관리자나 운영자에게 요청하세요.</span></p>
         </div>
 
         <div class="compose-foot">
@@ -374,7 +402,7 @@
           </div>
           <div class="result-key-actions">
             <button type="button" class="btn ghost small-btn" id="btn-copy-key"><svg class="ico"><use href="#i-copy"/></svg><span id="btn-copy-text">키 복사</span></button>
-            <a class="btn primary small-btn" id="btn-open-jira" target="_blank" rel="noopener noreferrer" hidden><svg class="ico"><use href="#i-open"/></svg><span>Jira에서 열기</span></a>
+            <a class="btn ghost small-btn" id="btn-open-jira" target="_blank" rel="noopener noreferrer" hidden><svg class="ico"><use href="#i-open"/></svg><span>Jira에서 열기</span></a>
           </div>
         </div>
         <dl class="result-summary" id="result-summary"></dl>
@@ -386,11 +414,12 @@
           <div class="attach-bar" id="result-attach-bar" hidden><span></span></div>
           <ul class="mailfiles" id="result-attach-list"></ul>
         </div>
+        <div class="result-bar">
+          <button type="button" class="btn primary" id="btn-recheck" hidden><svg class="ico"><use href="#i-question"/></svg><span>결과 다시 확인</span></button>
+          <button type="button" class="btn primary" id="btn-new"><svg class="ico"><use href="#i-plus"/></svg><span>새 요청 접수</span></button>
+        </div>
       </div>
-      <div class="result-after">
-        <button type="button" class="btn ghost" id="btn-recheck" hidden><svg class="ico"><use href="#i-question"/></svg><span>결과 다시 확인</span></button>
-        <button type="button" class="btn primary" id="btn-new"><svg class="ico"><use href="#i-plus"/></svg><span>새 요청 접수</span></button>
-      </div>
+      <p class="delete-help" id="result-delete-help" hidden><span class="can">등록된 이슈를 삭제해야 하면 <a href="/admin/#cleanup">설정에서 삭제하기</a></span><span class="cannot">등록된 이슈를 삭제해야 하면 관리자나 운영자에게 요청하세요.</span></p>
     </section>
   </main>
 

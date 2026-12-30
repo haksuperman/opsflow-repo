@@ -79,9 +79,9 @@
 
 ### 4C.6 Check the attachment settings
 
-- **Where:** Jira → **⚙ Settings** → **System** → **Attachments**; then the request space → **스페이스 설정** (Space settings) → **액세스** (Access).
-- **Do:** check that attachments are enabled and note the maximum size. On the access page, check that the service account `opsflow-bot` is listed with the role **구성원** (Member).
-- **Success:** attachments are on, the size limit is noted, and `opsflow-bot` is a **구성원**.
+- **Where:** Jira → **⚙ Settings** → **System** → **Attachments**; then the request space → **Space settings** → **Access**.
+- **Do:** check that attachments are enabled and note the maximum size. In the space's access list, check that the service account `opsflow-bot` has the member role (구성원), which can add attachments.
+- **Success:** attachments are on, the size limit is noted, and `opsflow-bot` is listed with the member role.
 - **If it fails:** without Jira admin rights the System menu is missing; ask an admin for the two values.
 
 ### 4C.7 Upload one synthetic file to a test issue
@@ -124,7 +124,7 @@
   3. Click **파일 빼기 (이전으로)**, then drop [`fixtures/mail/reply-groupware.synthetic.eml`](../../fixtures/mail/reply-groupware.synthetic.eml). Do the same with [`fixtures/mail/reply-gmail.synthetic.eml`](../../fixtures/mail/reply-gmail.synthetic.eml), a reply whose quote starts with the one-line header *…님이 작성:*: the yellow note shows *근거: 제목의 Re·Fw · 본문의 이전 메일 인용 1개*, and after the tick the draft source holds only *추가로 확인 부탁드립니다. 감사합니다.*
   4. Drop one of your own synthetic test mails from 4C.2, including the Outlook `.msg`.
   5. With the first synthetic mail, click **초안 만들기**.
-- **Success:** both files are listed. For the first mail the card shows the subject, sender, recipient and `2026-12-15 10:05 (KST)`, one blue note below the card *첫 메일로 보이고, 등록된 메일과 겹치지 않습니다*, and two files to upload (`image_1` as 본문 이미지, `가상-오류로그.txt` as 첨부; the `.eml` itself is not uploaded); **메일** is selected and there is no **상세 내용** box: the draft is made from the mail's header lines and newly written body. The reply shows one yellow note that the registered original was not found, with *근거: 본문의 이전 메일 인용 1개* and the tick box *Jira에서 찾아보고 원래 메일의 이슈가 없음을 직접 확인했습니다* (in the mock nothing is registered yet), and the quote is left out of the draft until **이전 메일 인용도 AI 초안 분석에 넣기** is ticked. Under that box a grey hint reads *체크하지 않으면 받은 메일의 본문만 분석하고, 그 아래에 붙은 이전·전달 메일은 뺍니다. 요청 내용이 붙은 메일에 있으면 체크하세요. 예:* followed by two examples, *OCI 공지를 전달한 신규 메일* and *고객이 포워딩 메일을 포함해 요청한 신규 메일* (tick it when the request itself lives in the forwarded part). Choosing **메신저** or **유선** removes the mail card and shows only **상세 내용** (its border turns green on hover like the drop area, which fills only while a file is dragged over it, and **초안 만들기** stays disabled with *상세 내용을 입력하면 초안을 만들 수 있습니다* until text is entered; **메일** is selected when the page opens and after *새 접수*); a mail file is accepted only in the **메일 파일** area after **메일** is chosen; dropped elsewhere it is ignored. **메일** has no text box: mail is taken only as a file, and **초안 만들기** stays disabled with *메일 파일을 올리면 초안을 만들 수 있습니다* until a file is dropped. On the review screen the left panel shows the mail subject, file and attachments, and **시작일** is `2026-12-15` with the hint *메일을 보낸 날짜입니다*.
+- **Success:** both files are listed. For the first mail the card shows the subject, sender, recipient, `2026-12-15 10:05 (KST)` and the mail text in **상세 내용** (read-only), one blue note below the card *첫 메일로 보이고, 등록된 메일과 겹치지 않습니다*, and two files to upload (`image_1` as 본문 이미지, `가상-오류로그.txt` as 첨부; the `.eml` itself is not uploaded); **메일** is selected. The draft is made from the mail's header lines and newly written body. The reply shows one yellow note that the registered original was not found, with *근거: 본문의 이전 메일 인용 1개* and the tick box *Jira에서 찾아보고 원래 메일의 이슈가 없음을 직접 확인했습니다* (in the mock nothing is registered yet), and the quote is left out of the draft until **이전 메일 인용도 AI 초안 분석에 넣기** is ticked. Under that box a grey hint reads *체크하지 않으면 받은 메일의 본문만 분석하고, 그 아래에 붙은 이전·전달 메일은 뺍니다. 요청 내용이 붙은 메일에 있으면 체크하세요. 예:* followed by two examples, *OCI 공지를 전달한 신규 메일* and *고객이 포워딩 메일을 포함해 요청한 신규 메일* (tick it when the request itself lives in the forwarded part). Choosing **메신저** or **유선** removes the mail card and shows only **상세 내용** (its border turns green on hover like the drop area, which fills only while a file is dragged over it, and **초안 만들기** stays disabled with *상세 내용을 입력하면 초안을 만들 수 있습니다* until text is entered; **메일** is selected when the page opens and after *새 접수*); a mail file is accepted only in the **메일 파일** area after **메일** is chosen; dropped elsewhere it is ignored. **메일** has no text box: mail is taken only as a file, and **초안 만들기** stays disabled with *메일 파일을 올리면 초안을 만들 수 있습니다* until a file is dropped. On the review screen the left panel shows the mail subject, file and attachments, and **시작일** is `2026-12-15` with the hint *메일을 보낸 날짜입니다*.
 - **If it fails:**
   - `No such file` for `mail-parsers.js`: the `vendor` folder was not copied; run the block of 3.6 again.
   - *메일 분석 기능을 불러오지 못했습니다*: the browser could not load that file; check the browser console (F12) for a Content-Security-Policy message.
@@ -161,7 +161,7 @@
 
 - **Where:** n8n → **Overview** → **Create workflow**.
 - **Do:** name `opsflow-intake-mail-check-api`, tags `opsflow`, `intake`, `api`. The page calls it right after reading a mail file. It only reads `mail_message`; it never writes or calls Jira. It receives no body text or attachments (ML-10), only the mail key, the Message-IDs in the reply headers and the quoted blocks (sender, sent minute, normalised subject).
-  1. **Webhook**, named `Webhook - 메일 확인 요청 수신`: **HTTP Method** `POST`; **Path** `opsflow/intake/v1/mail-check`; **Authentication** *Header Auth*, credential `opsflow-frontendhook-key`; **Respond** *Using 'Respond to Webhook' Node*.
+  1. **Webhook**, named `Webhook - 메일 확인 요청 수신`: **HTTP Method** `POST`; **Path** `opsflow/intake/v1/mail-check`; **Authentication** *Header Auth*, credential `opsflow-intake-webhook-key`; **Respond** *Using 'Respond to Webhook' Node*.
   2. **Code**, named `Code - 메일 확인 요청 검증`, *Run Once for All Items*, JavaScript: paste [`code-mail-check-validate.js`](../../workflows/opsflow-intake-mail-check-api/code-mail-check-validate.js).
   3. **If**, named `If - 메일 확인 요청 통과`: **Boolean** → `{{ $json.ok }}` → *is true*. On **false** add **Respond to Webhook**, named `Respond - 메일 확인 검증 실패`: *JSON*, **Response Code** `400`, **Response Body** (Expression):
 
@@ -281,7 +281,7 @@
 - **Where:** n8n → **Overview** → **Create workflow**, then the VM shell in `<OPS_DIR>`, then the browser.
 - **Do:** after the issue is created, the page sends every listed file (attachments and inline images; there is no per-file choice, pictures found only in an earlier mail are left out as in 4C.14b, and the original mail file itself is not uploaded) one by one to a new API, which checks that the intake ID created that very issue and hands the file to Jira as an attachment. Files are not stored on the server (ML-10). A file over 15 MB, or one the browser cannot extract (for example a mail embedded in a `.msg`), is shown with a yellow *직접 첨부 필요* label and the reason next to its size (for example *15MB 초과*): attach it in Jira by hand.
   1. Create workflow `opsflow-intake-attach-api`, tags `opsflow`, `intake`, `api`, with these nodes:
-     - **Webhook** `Webhook - 첨부 요청 수신`: `POST`, **Path** `opsflow/intake/v1/attach`, *Header Auth* `opsflow-frontendhook-key`, **Respond** *Using 'Respond to Webhook' Node*.
+     - **Webhook** `Webhook - 첨부 요청 수신`: `POST`, **Path** `opsflow/intake/v1/attach`, *Header Auth* `opsflow-intake-webhook-key`, **Respond** *Using 'Respond to Webhook' Node*.
      - **Code** `Code - 첨부 요청 검증`: [`code-attach-validate.js`](../../workflows/opsflow-intake-attach-api/code-attach-validate.js).
      - **If** `If - 첨부 요청 통과`: `{{ $json.ok }}` *is true*; **false** → **Respond to Webhook** `Respond - 첨부 검증 실패`, `400`, body `{{ JSON.stringify({ status: "invalid", errors: $json.errors }) }}`.
      - **Postgres** `Postgres - 첨부 대상 확인` (same credential as `Postgres - 접수 ID 선점`): **Query** from `SELECT EXISTS` in [`attach-target.sql`](../../workflows/opsflow-intake-attach-api/attach-target.sql), **Query Parameters** `{{ [ $json.intake_id, $json.jira_key ] }}`.
@@ -326,7 +326,7 @@
 
 - **Where:** Jira, then n8n → `opsflow-intake-attach-api`, then the VM shell and the browser.
 - **Do:** pictures of the mail body and signature appear in the Jira description, below the divider, at the place they had in the mail. Files such as Excel, PPT or logs stay attachments only. The page puts a line such as `[사진 1: image001.png]` at each place; Jira can show a picture only after it is uploaded, so when all files are up the page calls the attach API once more and the workflow swaps those lines for the pictures.
-  1. Jira → the request space → **스페이스 설정** (Space settings) → **액세스** (Access): `opsflow-bot` is listed with the role **구성원** (Member), which may edit work items.
+  1. Jira → the request space → **Space settings** → **Access**: `opsflow-bot` has the member role (구성원), which can edit issues.
   2. If you pasted the current 19-node workflow in 4C.9b, go to item 4. Otherwise open [`setup.html`](../../workflows/setup.html) as in [step 2B.8b](phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows), fill in **Jira Cloud ID** and press **복사** next to `opsflow-intake-attach-api`. This workflow needs no other value.
   3. n8n → open the existing `opsflow-intake-attach-api`. Click the empty canvas, press **Ctrl+A** and **Delete**, then **Ctrl+V**. Check that every node has its credential, then **Publish**: **Version name** `v1.1.0 - 메일 본문 사진을 설명 제자리에 표시`, **Describe changes** `If - 파일 첨부 요청과 사진 표시 노드 6개 추가, 첨부 요청 검증·첨부 완료 응답 수정`.
   4. Deploy the page files with the block of [Apply a change from GitHub](../operations-runbook.md#apply-a-change-from-github), after n8n, and press Ctrl+Shift+R.
@@ -345,9 +345,9 @@
 - **Paste:** nothing besides the workflow. Register [`reply-images.synthetic.eml`](../../fixtures/mail/reply-images.synthetic.eml) (tick the confirmation, since it is a reply).
 - **Success:** the result screen says *본문 사진 2개는 이슈 설명의 원래 자리에도 넣었습니다*. In Jira the two small squares appear in the source text below *화면을 첨부합니다.*, and both files are in the attachments.
 - **If it fails:** the issue and its attachments are safe; the description keeps the `[사진 1: …]` lines. Open **Executions** and look at the last run.
-  - **Publish** says *Credential not configured*: open the named node and pick the credential (`Webhook - 첨부 요청 수신`: `opsflow-frontendhook-key`; Jira nodes: `opsflow-jira-bot-work`; Postgres: `opsflow-postgres`). Do not create a new one.
   - The result screen says pictures were not placed and the run stops at `Respond - 첨부 검증 실패`: n8n still has the old workflow. Repeat items 2 and 3.
-  - `Jira - 설명 수정` returns `403`: `opsflow-bot` may not edit work items in this space (item 1). `400`: read the message; Jira refused the description.
+  - **Publish** says *Credential not configured*: open the named node and pick the existing credential (`Webhook - 첨부 요청 수신`: `opsflow-intake-webhook-key`; Jira nodes: `opsflow-jira-bot-work`; Postgres: `opsflow-postgres`). Do not create a new one.
+  - `Jira - 설명 수정` returns `403`: `opsflow-bot` may not edit issues in this space (item 1). `400`: read the message; Jira refused the description.
   - `Code - 사진 넣은 설명 구성` says *사진의 미디어 ID를 찾지 못했습니다*: open `Jira - 사진 위치 조회`. The status must be `303` with a `location` header. If it is `200`, **Follow Redirects** is on.
   - Only some mails: EMF, TIFF and pictures a mail links from a web address are not placed. Pictures whose place cannot be told stay attachments, without a line.
 
@@ -447,9 +447,9 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 #### 4C.6 첨부 설정 확인
 
-- **화면:** Jira → **⚙ Settings** → **System** → **Attachments**, 이어서 요청 스페이스 → **스페이스 설정** → **액세스**.
-- **할 일:** 첨부가 켜져 있는지와 최대 크기를 확인합니다. 액세스 화면에서 서비스 계정 `opsflow-bot`이 **구성원** 역할로 있는지 확인합니다.
-- **성공 시:** 첨부가 켜져 있고 크기 상한을 적었으며, `opsflow-bot`이 **구성원**입니다.
+- **화면:** Jira → **⚙ Settings** → **System** → **Attachments**, 이어서 요청 스페이스 → **Space settings** → **Access**(액세스).
+- **할 일:** 첨부가 켜져 있는지와 최대 크기를 확인합니다. 스페이스 액세스 목록에서 서비스 계정 `opsflow-bot`이 첨부를 올릴 수 있는 구성원 역할인지 확인합니다.
+- **성공 시:** 첨부가 켜져 있고 크기 상한을 적었으며, `opsflow-bot`이 구성원 역할로 보입니다.
 - **실패 시 확인:** Jira 관리자 권한이 없으면 System 메뉴가 보이지 않습니다. 관리자에게 두 값을 요청합니다.
 
 #### 4C.7 테스트 이슈에 가상 파일 하나 올리기
@@ -492,7 +492,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
   3. **파일 빼기 (이전으로)**를 누르고 [`fixtures/mail/reply-groupware.synthetic.eml`](../../fixtures/mail/reply-groupware.synthetic.eml)을 놓습니다. 같은 방법으로 인용이 한 줄짜리 머리글 *…님이 작성:*으로 시작하는 [`fixtures/mail/reply-gmail.synthetic.eml`](../../fixtures/mail/reply-gmail.synthetic.eml)도 놓습니다. 노란 안내에 *근거: 제목의 Re·Fw · 본문의 이전 메일 인용 1개*가 보이고, 체크한 뒤 초안 원문에는 *추가로 확인 부탁드립니다. 감사합니다.*만 들어갑니다.
   4. 4C.2에서 만든 본인 가상 테스트 메일 하나(Outlook `.msg` 포함)를 놓습니다.
   5. 첫 가상 메일을 놓은 상태에서 **초안 만들기**를 누릅니다.
-- **성공 시:** 두 파일이 보입니다. 첫 메일은 카드에 제목, 보낸 사람, 받는 사람, `2026-12-15 10:05 (KST)`, 카드 아래 파란 안내 하나 *첫 메일로 보이고, 등록된 메일과 겹치지 않습니다*, 올릴 파일 2개(`image_1` 본문 이미지, `가상-오류로그.txt` 첨부. `.eml` 자체는 올리지 않음)가 보이고, **메일**이 선택되고 **상세 내용** 칸은 보이지 않습니다. 초안은 메일의 머리글 줄과 새로 쓴 본문으로 만듭니다. 회신 메일은 등록된 원래 메일을 찾지 못했다는 노란 안내 하나에 *근거: 본문의 이전 메일 인용 1개*와 확인란 *Jira에서 찾아보고 원래 메일의 이슈가 없음을 직접 확인했습니다*가 보이고(미리보기에는 아직 등록된 메일이 없음), **이전 메일 인용도 AI 초안 분석에 넣기**를 체크하기 전에는 인용을 초안에 넣지 않습니다. 확인란 아래에는 회색 안내 *체크하지 않으면 받은 메일의 본문만 분석하고, 그 아래에 붙은 이전·전달 메일은 뺍니다. 요청 내용이 붙은 메일에 있으면 체크하세요. 예:*와 예시 두 줄 *OCI 공지를 전달한 신규 메일*, *고객이 포워딩 메일을 포함해 요청한 신규 메일*이 보입니다(요청 내용이 전달된 부분에 있을 때 체크). **메신저**나 **유선**을 고르면 메일 카드가 사라지고 **상세 내용**만 보이며(마우스를 올리면 놓는 칸처럼 테두리만 초록으로 바뀌고(배경은 파일을 끌고 올 때만 채움), 글을 적기 전에는 **초안 만들기**가 꺼진 채 *상세 내용을 입력하면 초안을 만들 수 있습니다*가 보임. 화면을 열 때와 *새 접수* 뒤에는 **메일**이 선택돼 있음), 메일 파일은 **메일**을 고른 뒤 **메일 파일** 칸에 놓을 때만 받고, 다른 곳에 놓으면 무시합니다. **메일**에는 글 칸이 없고 파일로만 받으며, 파일을 놓기 전에는 **초안 만들기**가 꺼져 있고 *메일 파일을 올리면 초안을 만들 수 있습니다*가 보입니다. 검토 화면 왼쪽에 메일 제목·파일·첨부가 보이고, **시작일**은 `2026-12-15`, 안내는 *메일을 보낸 날짜입니다*입니다.
+- **성공 시:** 두 파일이 보입니다. 첫 메일은 카드에 제목, 보낸 사람, 받는 사람, `2026-12-15 10:05 (KST)`, **상세 내용**의 메일 원문(읽기 전용), 카드 아래 파란 안내 하나 *첫 메일로 보이고, 등록된 메일과 겹치지 않습니다*, 올릴 파일 2개(`image_1` 본문 이미지, `가상-오류로그.txt` 첨부. `.eml` 자체는 올리지 않음)가 보이고, **메일**이 선택됩니다. 초안은 메일의 머리글 줄과 새로 쓴 본문으로 만듭니다. 회신 메일은 등록된 원래 메일을 찾지 못했다는 노란 안내 하나에 *근거: 본문의 이전 메일 인용 1개*와 확인란 *Jira에서 찾아보고 원래 메일의 이슈가 없음을 직접 확인했습니다*가 보이고(미리보기에는 아직 등록된 메일이 없음), **이전 메일 인용도 AI 초안 분석에 넣기**를 체크하기 전에는 인용을 초안에 넣지 않습니다. 확인란 아래에는 회색 안내 *체크하지 않으면 받은 메일의 본문만 분석하고, 그 아래에 붙은 이전·전달 메일은 뺍니다. 요청 내용이 붙은 메일에 있으면 체크하세요. 예:*와 예시 두 줄 *OCI 공지를 전달한 신규 메일*, *고객이 포워딩 메일을 포함해 요청한 신규 메일*이 보입니다(요청 내용이 전달된 부분에 있을 때 체크). **메신저**나 **유선**을 고르면 메일 카드가 사라지고 **상세 내용**만 보이며(마우스를 올리면 놓는 칸처럼 테두리만 초록으로 바뀌고(배경은 파일을 끌고 올 때만 채움), 글을 적기 전에는 **초안 만들기**가 꺼진 채 *상세 내용을 입력하면 초안을 만들 수 있습니다*가 보임. 화면을 열 때와 *새 접수* 뒤에는 **메일**이 선택돼 있음), 메일 파일은 **메일**을 고른 뒤 **메일 파일** 칸에 놓을 때만 받고, 다른 곳에 놓으면 무시합니다. **메일**에는 글 칸이 없고 파일로만 받으며, 파일을 놓기 전에는 **초안 만들기**가 꺼져 있고 *메일 파일을 올리면 초안을 만들 수 있습니다*가 보입니다. 검토 화면 왼쪽에 메일 제목·파일·첨부가 보이고, **시작일**은 `2026-12-15`, 안내는 *메일을 보낸 날짜입니다*입니다.
 - **실패 시 확인:**
   - `mail-parsers.js`가 `No such file`: `vendor` 폴더가 복사되지 않음. 3.6 블록을 다시 실행.
   - *메일 분석 기능을 불러오지 못했습니다*: 브라우저가 그 파일을 불러오지 못함. 브라우저 콘솔(F12)에서 Content-Security-Policy 메시지를 확인.
@@ -529,7 +529,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 - **화면:** n8n → **Overview** → **Create workflow**.
 - **할 일:** 이름 `opsflow-intake-mail-check-api`, 태그 `opsflow`, `intake`, `api`. 페이지가 메일 파일을 읽은 직후 이 API를 부릅니다. `mail_message`를 읽기만 하고 쓰지 않으며 Jira도 부르지 않습니다. 본문과 첨부는 받지 않고(ML-10) 메일 키, 회신 헤더의 Message-ID, 본문 인용 블록(발신자, 보낸 시각(분), 정규화한 제목)만 받습니다.
-  1. **Webhook**, 이름 `Webhook - 메일 확인 요청 수신`: **HTTP Method** `POST`, **Path** `opsflow/intake/v1/mail-check`, **Authentication** *Header Auth*(자격 증명 `opsflow-frontendhook-key`), **Respond** *Using 'Respond to Webhook' Node*.
+  1. **Webhook**, 이름 `Webhook - 메일 확인 요청 수신`: **HTTP Method** `POST`, **Path** `opsflow/intake/v1/mail-check`, **Authentication** *Header Auth*(자격 증명 `opsflow-intake-webhook-key`), **Respond** *Using 'Respond to Webhook' Node*.
   2. **Code**, 이름 `Code - 메일 확인 요청 검증`, *Run Once for All Items*, JavaScript: [`code-mail-check-validate.js`](../../workflows/opsflow-intake-mail-check-api/code-mail-check-validate.js)를 붙여 넣습니다.
   3. **If**, 이름 `If - 메일 확인 요청 통과`: **Boolean** → `{{ $json.ok }}` → *is true*. **false** 출력에 **Respond to Webhook**을 추가하고 이름을 `Respond - 메일 확인 검증 실패`로 합니다. *JSON*, **Response Code** `400`, **Response Body**(Expression):
 
@@ -649,7 +649,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 - **화면:** n8n → **Overview** → **Create workflow**, 이어서 `<OPS_DIR>`의 VM 셸, 브라우저.
 - **할 일:** 이슈를 만든 뒤 페이지가 목록의 파일(첨부와 본문 이미지. 파일별로 고르지 않고, 이전 메일에만 있는 사진은 4C.14b처럼 빼고, 원본 메일 파일 자체는 올리지 않음)을 모두 하나씩 새 API로 보냅니다. API는 그 접수 ID로 만든 바로 그 이슈인지 확인한 뒤 파일을 Jira 첨부로 넘깁니다. 서버에는 파일을 저장하지 않습니다(ML-10). 15MB를 넘거나 브라우저가 꺼내지 못한 파일(예: `.msg` 안에 넣은 메일)은 노란 *직접 첨부 필요* 딱지와 크기 옆 이유(예: *15MB 초과*)로 보이며 Jira에서 직접 올립니다.
   1. 워크플로 `opsflow-intake-attach-api`(태그 `opsflow`, `intake`, `api`)를 만들고 아래 노드를 둡니다.
-     - **Webhook** `Webhook - 첨부 요청 수신`: `POST`, **Path** `opsflow/intake/v1/attach`, *Header Auth* `opsflow-frontendhook-key`, **Respond** *Using 'Respond to Webhook' Node*.
+     - **Webhook** `Webhook - 첨부 요청 수신`: `POST`, **Path** `opsflow/intake/v1/attach`, *Header Auth* `opsflow-intake-webhook-key`, **Respond** *Using 'Respond to Webhook' Node*.
      - **Code** `Code - 첨부 요청 검증`: [`code-attach-validate.js`](../../workflows/opsflow-intake-attach-api/code-attach-validate.js).
      - **If** `If - 첨부 요청 통과`: `{{ $json.ok }}` *is true*. **false** → **Respond to Webhook** `Respond - 첨부 검증 실패`, `400`, 본문 `{{ JSON.stringify({ status: "invalid", errors: $json.errors }) }}`.
      - **Postgres** `Postgres - 첨부 대상 확인`(`Postgres - 접수 ID 선점`과 같은 자격 증명): **Query**는 [`attach-target.sql`](../../workflows/opsflow-intake-attach-api/attach-target.sql)의 `SELECT EXISTS`부터, **Query Parameters** `{{ [ $json.intake_id, $json.jira_key ] }}`.
@@ -694,7 +694,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 - **화면:** Jira, 이어서 n8n → `opsflow-intake-attach-api`, VM 셸과 브라우저.
 - **할 일:** 메일 본문과 서명의 사진이 Jira 설명의 구분선 아래 원문에서 메일에 있던 자리에 보입니다. 엑셀, PPT, 로그 같은 파일은 첨부로만 둡니다. 페이지는 사진 자리마다 `[사진 1: image001.png]` 같은 줄을 넣어 등록합니다. Jira는 사진을 올린 뒤에야 설명에 보여 줄 수 있어서, 파일을 다 올리면 페이지가 첨부 API를 한 번 더 부르고 워크플로가 그 줄을 사진으로 바꿉니다.
-  1. Jira → 요청 스페이스 → **스페이스 설정** → **액세스**: `opsflow-bot`이 업무 항목을 편집할 수 있는 **구성원** 역할로 있는지 봅니다.
+  1. Jira → 요청 스페이스 → **Space settings** → **Access**(액세스): `opsflow-bot`이 이슈를 편집할 수 있는 구성원 역할인지 봅니다.
   2. 4C.9b에서 노드 19개인 지금 워크플로를 붙여 넣었다면 4번으로 갑니다. 아니면 [2B.8b](phase-2b.md#2b8b-값을-넣고-워크플로-복사하기)처럼 [`setup.html`](../../workflows/setup.html)을 열어 **Jira Cloud ID**를 넣고 `opsflow-intake-attach-api`의 **복사**를 누릅니다. 이 워크플로에는 다른 값이 필요 없습니다.
   3. n8n에서 기존 `opsflow-intake-attach-api`를 엽니다. 빈 캔버스를 누르고 **Ctrl+A**, **Delete**, **Ctrl+V**를 차례로 누릅니다. 모든 노드에 자격 증명이 붙었는지 보고 **Publish**합니다. **Version name** `v1.1.0 - 메일 본문 사진을 설명 제자리에 표시`, **Describe changes** `If - 파일 첨부 요청과 사진 표시 노드 6개 추가, 첨부 요청 검증·첨부 완료 응답 수정`.
   4. n8n을 먼저 바꾼 뒤 관리자 가이드의 [GitHub 변경 반영](../operations-runbook.md#github-변경-반영) 블록으로 페이지 파일을 배포하고 Ctrl+Shift+R을 누릅니다.
@@ -713,9 +713,9 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 - **붙여 넣을 내용:** 워크플로 말고는 없습니다. [`reply-images.synthetic.eml`](../../fixtures/mail/reply-images.synthetic.eml)을 등록합니다(회신 메일이라 확인란을 체크).
 - **성공 시:** 결과 화면에 *본문 사진 2개는 이슈 설명의 원래 자리에도 넣었습니다*가 보입니다. Jira에서는 원문의 *화면을 첨부합니다.* 아래에 작은 네모 사진 두 개가 보이고, 첨부에도 두 파일이 있습니다.
 - **실패 시 확인:** 이슈와 첨부는 그대로이고, 설명에는 `[사진 1: …]` 줄이 남습니다. **Executions**에서 마지막 실행을 엽니다.
-  - **Publish**에서 *Credential not configured*: 그 노드를 열어 자격 증명을 고릅니다(`Webhook - 첨부 요청 수신`은 `opsflow-frontendhook-key`, Jira 노드는 `opsflow-jira-bot-work`, Postgres는 `opsflow-postgres`). 새로 만들지 않습니다.
   - 결과 화면에 설명에 넣지 못했다고 나오고 실행이 `Respond - 첨부 검증 실패`에서 끝남: n8n이 예전 워크플로입니다. 2~3번을 다시 합니다.
-  - `Jira - 설명 수정`이 `403`: `opsflow-bot`이 이 스페이스의 업무 항목을 편집할 수 없습니다(1번). `400`: Jira가 설명을 거절했으니 메시지를 읽습니다.
+  - **Publish**에서 *Credential not configured*: 그 노드를 열어 이미 있는 자격 증명을 고릅니다(`Webhook - 첨부 요청 수신`은 `opsflow-intake-webhook-key`, Jira 노드는 `opsflow-jira-bot-work`, Postgres는 `opsflow-postgres`). 새로 만들지 않습니다.
+  - `Jira - 설명 수정`이 `403`: `opsflow-bot`이 이 스페이스의 이슈를 편집할 수 없습니다(1번). `400`: Jira가 설명을 거절했으니 메시지를 읽습니다.
   - `Code - 사진 넣은 설명 구성`에 *사진의 미디어 ID를 찾지 못했습니다*: `Jira - 사진 위치 조회`를 엽니다. 상태가 `303`이고 `location` 헤더가 있어야 합니다. `200`이면 **Follow Redirects**가 켜져 있습니다.
   - 일부 메일만 안 됨: EMF·TIFF와, 메일이 웹 주소로 연결한 사진은 넣지 않습니다. 자리를 알 수 없는 사진은 표시 줄 없이 첨부로만 남습니다.
 

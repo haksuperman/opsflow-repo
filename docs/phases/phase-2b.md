@@ -129,7 +129,7 @@
 - **Where:** Atlassian Administration (`admin.atlassian.com`) → **Directory** → **Service accounts**, then Jira.
 - **Do:**
   1. **Create service account**: name `opsflow-bot` (this name appears as reporter and attachment uploader); description `OpsFlow n8n 연동용. 담당: <OWNER_TEAM>`. App access: **Jira** with the role **User** only, never App Admin.
-  2. Jira → the request space → **Space settings** → **Access** → **Add people**: add `opsflow-bot` with the space's member role, not the admin role. In a restricted team-managed space, people added here can create and edit work items; the yellow notice on the **액세스** (Access) page says so.
+  2. Jira → the request space → **Space settings** → **Access** → **Add people**: add `opsflow-bot` with the space's member role, not the admin role. In a team-managed space the member role (구성원) already covers viewing, creating and editing issues, comments and attachments; there is no separate permissions menu. Deleting issues from the settings page also needs *Delete issues* (이슈 삭제), which the member role lacks; it is added in [Phase 6, step 6.6](phase-6.md#66-delete-an-issue-registered-by-mistake).
   3. Jira → **⚙ Settings** → **System** → **Global permissions**: check that a group `opsflow-bot` belongs to has *Browse users and groups*; the group lookup needs it. In Atlassian Administration, `opsflow-bot` → **Groups** shows its groups.
   4. `opsflow-bot` → **Create credentials**: create two API tokens with the same expiry, and paste each straight into its n8n credential in 2B.8.
 
@@ -149,13 +149,13 @@
 ### 2B.8 Create the n8n credentials
 
 - **Where:** n8n → **Overview** → **Create** ▾ → **Create Credential**.
-- **Do:** make the GenAI key as in the callout below, then create the credentials the workflows use, with these names ([naming rule](../../workflows/README.md#naming)). `opsflow-frontendhook-key` needs a value from Phase 4A; create it in step 4A.1.
+- **Do:** make the GenAI key as in the callout below, then create the credentials the workflows use, with these names ([naming rule](../../workflows/README.md#naming)). `opsflow-intake-webhook-key` needs a value from Phase 4A; create it in step 4A.1.
 
   | Credential | Type | Fields | Used by |
   | --- | --- | --- | --- |
   | `opsflow-jira-bot-work` | Basic Auth | User `<SERVICE_ACCOUNT_EMAIL>`, Password `<JIRA_WORK_TOKEN>` | `Jira - 생성 메타데이터 조회`, `Jira - 이슈 생성`, `Jira - 첨부 추가` (5C), `Jira - 후보 검색` (5B, 5E), `Jira - 최근 댓글 조회` (5D, 5E) |
   | `opsflow-jira-bot-group-read` | Basic Auth | User `<SERVICE_ACCOUNT_EMAIL>`, Password `<JIRA_GROUP_TOKEN>` | `Jira - 담당자 그룹 조회` (both APIs) |
-  | `opsflow-frontendhook-key` | Header Auth | Name `X-OpsFlow-Intake-Key`, Value `<WEBHOOK_KEY>` | both intake Webhooks ([Phase 4A](phase-4a.md)) |
+  | `opsflow-intake-webhook-key` | Header Auth | Name `X-OpsFlow-Intake-Key`, Value `<WEBHOOK_KEY>` | both intake Webhooks ([Phase 4A](phase-4a.md)) |
   | `opsflow-postgres` | Postgres | Host `postgres`, Database `opsflow`, User `opsflow_n8n`, Password `<OPSFLOW_N8N_DB_PASSWORD>`, Port `5432`, SSL disable | every `Postgres - …` node |
   | `opsflow-genai-api-key` | Bearer Auth | Token `<OCI_GENAI_API_KEY>` | `OCI GenAI - 초안 생성`, `OCI GenAI - 이슈 분석` (5B) |
 
@@ -187,7 +187,7 @@
   3. If *Pasting this from an AI tool?* appears, press **Skip**.
   4. Press **이름 복사** on the page and replace the workflow name at the top left. Reload the browser once it is saved.
 - **Success:** the page shows *모두 넣었습니다. 복사할 수 있습니다.* In n8n every node is connected and none has a red warning.
-- **If it fails:** a node with a red warning: its credential is missing or has another name than in step 2B.8 (`opsflow-frontendhook-key` is made in 4A.1, `opsflow-followup-slack-bot` in 2A.3). Open the node and pick the credential. Nothing appears on paste: click the empty canvas first, then paste again. *목록에 없는 필드*: the field is not on the create screen of `작업` (step 2B.3).
+- **If it fails:** a node with a red warning: its credential is missing or has another name than in step 2B.8 (`opsflow-intake-webhook-key` is made in 4A.1, `opsflow-followup-slack-bot` in 2A.3). Open the node and pick the credential. Nothing appears on paste: click the empty canvas first, then paste again. *목록에 없는 필드*: the field is not on the create screen of `작업` (step 2B.3).
 
 ### 2B.9 Check a second engineer's access (not verified)
 
@@ -347,7 +347,7 @@ The `작업` type and the fields of step 2B.3 are readable in create metadata, t
 - **화면:** Atlassian Administration(`admin.atlassian.com`) → **Directory** → **Service accounts**, 이어서 Jira.
 - **할 일:**
   1. **Create service account**: 이름 `opsflow-bot`(이 이름이 보고자와 첨부 올린 사람으로 보입니다). 설명 `OpsFlow n8n 연동용. 담당: <OWNER_TEAM>`. 앱 접근은 **Jira**에 역할 **User**만 줍니다. App Admin은 주지 않습니다.
-  2. Jira → 요청 스페이스 → **Space settings** → **Access** → **Add people**: `opsflow-bot`을 스페이스의 구성원 역할로 추가합니다. 관리자 역할은 주지 않습니다. 액세스 권한이 「제한」인 팀 관리 스페이스에서는 여기에 추가한 사용자가 업무 항목을 만들고 편집할 수 있습니다. **액세스** 화면의 노란 안내에도 나옵니다.
+  2. Jira → 요청 스페이스 → **Space settings** → **Access** → **Add people**: `opsflow-bot`을 스페이스의 구성원 역할로 추가합니다. 관리자 역할은 주지 않습니다. 팀에서 관리하는 스페이스의 구성원 역할에는 이슈 보기·만들기·편집, 댓글, 첨부가 이미 들어 있고, 권한 메뉴는 따로 없습니다. 설정 화면에서 이슈를 삭제하려면 구성원 역할에 없는 *이슈 삭제*(Delete issues)도 필요하며, [Phase 6의 6.6](phase-6.md#66-잘못-등록한-이슈-삭제하기)에서 줍니다.
   3. Jira → **⚙ Settings** → **System** → **Global permissions**: `opsflow-bot`이 속한 그룹에 *사용자와 그룹 찾아보기*(Browse users and groups)가 있는지 확인합니다. 그룹 조회에 필요합니다. 소속 그룹은 Atlassian Administration의 `opsflow-bot` → **Groups**에서 봅니다.
   4. `opsflow-bot` → **자격 증명 만들기**(Create credentials): 만료일이 같은 API 토큰 두 개를 만들고, 각각 2B.8의 n8n 자격 증명에 바로 붙여 넣습니다.
 
@@ -367,13 +367,13 @@ The `작업` type and the fields of step 2B.3 are readable in create metadata, t
 #### 2B.8 n8n 자격 증명 만들기
 
 - **화면:** n8n → **Overview** → **Create** ▾ → **Create Credential**.
-- **할 일:** 아래 콜아웃대로 GenAI 키를 만든 뒤, 워크플로가 쓰는 자격 증명을 이 이름으로 만듭니다([이름 규칙](../../workflows/README.md#이름-규칙)). `opsflow-frontendhook-key`는 Phase 4A의 값이 필요하므로 4A.1에서 만듭니다.
+- **할 일:** 아래 콜아웃대로 GenAI 키를 만든 뒤, 워크플로가 쓰는 자격 증명을 이 이름으로 만듭니다([이름 규칙](../../workflows/README.md#이름-규칙)). `opsflow-intake-webhook-key`는 Phase 4A의 값이 필요하므로 4A.1에서 만듭니다.
 
   | 자격 증명 | 유형 | 입력 | 쓰는 노드 |
   | --- | --- | --- | --- |
   | `opsflow-jira-bot-work` | Basic Auth | User `<SERVICE_ACCOUNT_EMAIL>`, Password `<JIRA_WORK_TOKEN>` | `Jira - 생성 메타데이터 조회`, `Jira - 이슈 생성`, `Jira - 첨부 추가`(5C), `Jira - 후보 검색`(5B·5E), `Jira - 최근 댓글 조회`(5D·5E) |
   | `opsflow-jira-bot-group-read` | Basic Auth | User `<SERVICE_ACCOUNT_EMAIL>`, Password `<JIRA_GROUP_TOKEN>` | `Jira - 담당자 그룹 조회`(두 API) |
-  | `opsflow-frontendhook-key` | Header Auth | Name `X-OpsFlow-Intake-Key`, Value `<WEBHOOK_KEY>` | 두 접수 Webhook([Phase 4A](phase-4a.md#한국어)) |
+  | `opsflow-intake-webhook-key` | Header Auth | Name `X-OpsFlow-Intake-Key`, Value `<WEBHOOK_KEY>` | 두 접수 Webhook([Phase 4A](phase-4a.md#한국어)) |
   | `opsflow-postgres` | Postgres | Host `postgres`, Database `opsflow`, User `opsflow_n8n`, Password `<OPSFLOW_N8N_DB_PASSWORD>`, Port `5432`, SSL disable | 모든 `Postgres - …` 노드 |
   | `opsflow-genai-api-key` | Bearer Auth | Token `<OCI_GENAI_API_KEY>` | `OCI GenAI - 초안 생성`, `OCI GenAI - 이슈 분석`(5B) |
 
@@ -405,7 +405,7 @@ The `작업` type and the fields of step 2B.3 are readable in create metadata, t
   3. *Pasting this from an AI tool?* 창이 뜨면 **Skip**을 누릅니다.
   4. 화면의 **이름 복사**를 눌러 왼쪽 위 워크플로 이름을 바꿉니다. 저장되면 브라우저를 새로 고칩니다.
 - **성공 시:** 화면에 *모두 넣었습니다. 복사할 수 있습니다.*가 보입니다. n8n에서는 노드가 모두 이어져 있고 빨간 경고가 없습니다.
-- **실패 시 확인:** 빨간 경고가 있는 노드: 자격 증명이 없거나 이름이 2B.8과 다릅니다(`opsflow-frontendhook-key`는 4A.1, `opsflow-followup-slack-bot`은 2A.3에서 만듭니다). 노드를 열어 자격 증명을 고릅니다. 붙여 넣어도 아무것도 안 나옴: 빈 캔버스를 먼저 누르고 다시 붙여 넣습니다. *목록에 없는 필드*: 그 필드가 `작업`의 생성 화면에 없습니다(2B.3).
+- **실패 시 확인:** 빨간 경고가 있는 노드: 자격 증명이 없거나 이름이 2B.8과 다릅니다(`opsflow-intake-webhook-key`는 4A.1, `opsflow-followup-slack-bot`은 2A.3에서 만듭니다). 노드를 열어 자격 증명을 고릅니다. 붙여 넣어도 아무것도 안 나옴: 빈 캔버스를 먼저 누르고 다시 붙여 넣습니다. *목록에 없는 필드*: 그 필드가 `작업`의 생성 화면에 없습니다(2B.3).
 
 #### 2B.9 두 번째 엔지니어 접근 확인 (미검증)
 

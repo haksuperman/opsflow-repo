@@ -16,6 +16,7 @@ For whoever runs OpsFlow. Team members who only use OpsFlow read the [user manua
 | Connect a new customer | *Add a new customer* |
 | Change the owners | *Set or change the main and backup owner* |
 | Register a public holiday | *Add a holiday* |
+| Delete an issue registered by mistake | *Delete an issue registered by mistake* |
 | Add a team member or reset a password | *Add a person*, *Remove a person or reset a password* |
 | Bring a merged change to the server | *Apply a change from GitHub* |
 
@@ -30,7 +31,7 @@ For whoever runs OpsFlow. Team members who only use OpsFlow read the [user manua
 | Role | Intake web | Settings page |
 | --- | --- | --- |
 | 관리자 `admin` | Yes | Read and change everything, members included |
-| 운영자 `operator` | Yes | Read; connect customers, owners, holidays, per-customer switch, test message |
+| 운영자 `operator` | Yes | Read; connect customers, owners, holidays, per-customer switch, test message, delete a wrongly registered issue |
 | 엔지니어 `engineer` | Yes | Read only |
 | 조회 `viewer` | No | Read only |
 
@@ -79,7 +80,7 @@ sudo docker compose exec postgres psql -U opsflow_n8n -d opsflow
 - **Where:** Slack, then the settings page.
 - **Do:**
   1. Check that the morning briefing arrived in the customer channels at 09:00. If not, see *No morning briefing*.
-  2. Check that the 14:00 check replied under the briefing of customers that still have issues left.
+  2. Check that the 14:00 check replied under the briefing of customers that still have issues left. A customer with no briefing that day gets a new channel message instead, which is normal when it had no open issue at 09:00.
   3. On the settings page, check that **고객사 연결** has no *채널 없음* or *Jira에 없음* that nobody expects. If a customer should have a channel, see *Add a new customer*.
 
 ### Check every month
@@ -208,6 +209,26 @@ Get the option ID first: in a browser signed in to Jira, open `https://<JIRA_SIT
 
 </details>
 
+### Manage a customer with several tenancies
+
+Keep one **고객사** option per tenancy, for example `A고객사_포털` and `A고객사_결제`, even when the same person at the customer is in charge of all of them. The tenancies finish at different times, and an issue holds one customer.
+
+- **Add a tenancy:** do *Add a new customer* for it. Several options can use the same Slack channel.
+- **Tell the team:** one mail or JSM request that covers several tenancies is registered once for each of them ([user manual](user-manual.md), *Register once for each tenancy*). Registered only once, it looks like work for that one tenancy.
+- **Check:** open the request in the **OCI-HelpCenter (JSM)** list, or put the mail file in again. The red note lists the registered issues with their customers; a tenancy missing there has no issue yet. `고객사 기록 없음` means the customer was not recorded for that issue; look at **고객사** in Jira.
+- **Fill in a missing customer (JSM requests):** while it is empty, choosing the same customer again gives no warning. In the VM shell in `<OPS_DIR>`, run the block and type the issue key and the **고객사** value exactly as Jira shows it.
+
+  ```bash
+  (
+  read -r -p 'issue key: ' k; read -r -p 'customer: ' c
+  echo "UPDATE jsm_request SET customer = :'c' WHERE jira_key = :'k' AND customer = '' RETURNING jira_key, customer;" |
+    sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -v k="$k" -v c="$c"
+  )
+  ```
+
+  - **Success:** one row and `UPDATE 1`. The red note now shows the customer.
+  - **If it fails:** `UPDATE 0` means nothing changed: check the issue key, or the customer is already recorded.
+
 ### Retire a customer
 
 To pause for a while, use *Pause alerts for one customer*. The steps below are for the end of a contract.
@@ -310,6 +331,20 @@ Weekends are skipped automatically. Public holidays are skipped only when they a
 > **Placeholders** `<YYYY-MM-DD>`: the date, for example `2027-02-17`. `<HOLIDAY_NAME>`: a label such as `설날`.
 
 </details>
+
+### Delete an issue registered by mistake
+
+Use this for an issue that OpsFlow registered twice or by mistake. **A deleted Jira issue cannot be restored.** Move any comment or attachment you need to another issue first.
+
+- **Where:** settings page (`/admin/`) → **잘못 등록한 이슈 정리**, as `admin` or `operator`.
+- **Do:**
+  1. Type the issue key. Its title, customer, status and assignee appear below.
+  2. Check the title and click **`<ISSUE_KEY>` 삭제**, then **삭제** in the window.
+- **Success:** *… 이슈를 삭제하고 관련 기록을 정리했습니다*. **변경 기록** shows `issue.delete`. The registration records, the similar-issue data with its vector and the AI judgement are deleted too. The same mail or JSM request can be registered again, and the issue no longer appears as a similar case.
+- **If the issue was already deleted in Jira:** type its key all the same. The page says so, and **남은 기록 정리** removes what OpsFlow still keeps.
+- **If it fails:** the page says why. An issue made directly in Jira, or one with subtasks, is deleted in Jira. *OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다*: in Jira, **스페이스 설정** → **액세스**, `opsflow-bot` must have the role `OpsFlow Bot`. For the rest see [Phase 6, step 6.6](phases/phase-6.md#66-delete-an-issue-registered-by-mistake).
+
+> **Placeholder** `<ISSUE_KEY>`: at the top of the Jira issue or the end of its address, for example `ABC-123`.
 
 ### Allow another JSM project on the intake page
 
@@ -525,7 +560,7 @@ These keys are used between the containers. The block changes `OPSFLOW_BACKEND_K
 | Key | Also do |
 | --- | --- |
 | `OPSFLOW_BACKEND_KEY` | Nothing |
-| `OPSFLOW_INTAKE_WEBHOOK_KEY` | Put the new value in **Value** of the n8n credential `opsflow-frontendhook-key` |
+| `OPSFLOW_INTAKE_WEBHOOK_KEY` | Put the new value in **Value** of the n8n credential `opsflow-intake-webhook-key` |
 | `OPSFLOW_SESSION_SECRET` | Nothing. Everyone signs in again |
 
 - **Where:** VM shell.
@@ -606,7 +641,7 @@ Every merged change reaches the VM the same way. The block is safe to run even w
 
 ### Workflows (n8n)
 
-Keep all eight n8n workflows published.
+Keep all nine n8n workflows published.
 
 | Workflow | What it does | Runs when |
 | --- | --- | --- |
@@ -614,12 +649,13 @@ Keep all eight n8n workflows published.
 | `opsflow-intake-submit-api` | Creates the Jira issue and stops duplicates | **Jira에 등록** on the intake web |
 | `opsflow-intake-attach-api` | Attaches files to the new issue | After registration, when there are files |
 | `opsflow-intake-mail-check-api` | Checks whether a mail is already registered | When a mail file is added |
+| `opsflow-intake-delete-api` | Shows and deletes an issue registered by mistake, and removes its records | **잘못 등록한 이슈 정리** on the settings page |
 | `opsflow-followup-alert` | Morning briefing | 09:00 on business days |
 | `opsflow-followup-checkpoint` | Daytime check, mentions the main and backup owner | 14:00 on business days |
 | `opsflow-similar-card` | AI cards used to find similar issues; replaces the provisional cards of new issues; writes nothing to Jira | Every 30 minutes |
 | `opsflow-similar-suggest` | Finds similar issues and past fixes for new issues and leaves one Jira comment by `opsflow-bot`, plus one follow-up when a listed open issue is resolved | Every 5 minutes |
 
-- **If one stops:** the intake web shows an error for the four `intake` workflows. For the two `followup` workflows, see *No morning briefing*.
+- **If one stops:** the intake web shows an error for the first four `intake` workflows, and the settings page for `opsflow-intake-delete-api`. For the two `followup` workflows, see *No morning briefing*.
 - **Publish version name:** `vX.Y.Z - <change summary>`. Raise Y for a feature and Z for a fix.
 - **Archived workflows** never run. Find one in **Overview** with **filter → Show archived workflows** and click **Unarchive**.
 
@@ -650,7 +686,7 @@ OpsFlow fills these fields when it creates an issue (type `작업`). All of them
 | 소통 타이틀 | What to search for in the original channel: the subject for a mail file, the key and title for a JSM request. Empty for 메신저, 유선 and pasted mail |
 | Attachments | Files in the mail, JSM request attachments, files added by hand. Pictures found only in an earlier mail are left out unless the engineer includes the quoted mails |
 
-- **Source text in 설명:** normal text, so tables and pictures can be added in Jira. Text copied from a spreadsheet becomes a table. Very long text or a large table stays in a code block because of Jira's length limit; that is not an error. Pictures in a mail's body and signature are shown at their place. A line such as `[사진 1: image001.png]` left in the text means that picture could not be placed: it is in the attachments. If this happens on every mail, open n8n → **Executions** → `opsflow-intake-attach-api` and read the red node; `403` at `Jira - 설명 수정` means `opsflow-bot` may not edit work items: check that it is a **구성원** in **스페이스 설정** → **액세스**.
+- **Source text in 설명:** normal text, so tables and pictures can be added in Jira. Text copied from a spreadsheet becomes a table. Very long text or a large table stays in a code block because of Jira's length limit; that is not an error. Pictures in a mail's body and signature are shown at their place. A line such as `[사진 1: image001.png]` left in the text means that picture could not be placed: it is in the attachments. If this happens on every mail, open n8n → **Executions** → `opsflow-intake-attach-api` and read the red node; `403` at `Jira - 설명 수정` means `opsflow-bot` may not edit issues: in Jira, **스페이스 설정** → **액세스**, it must be listed with the role **구성원** or `OpsFlow Bot`.
 - **소통 타이틀 field:** do not delete it in Jira or take it off the create screen: registration from a mail file or a JSM request then fails.
 - **완료일 field:** OpsFlow does not fill it. A person enters it before completing the issue, and a Jira workflow rule stops the change to *완료* while it is empty ([Phase 2B, step 2B.3b](phases/phase-2b.md#2b3b-require-완료일-before-an-issue-is-completed-optional)). Do not mark the field itself as **필수** (Required): registration can then fail.
 - **You may change** the name of a field.
@@ -672,7 +708,7 @@ These rules are set in Jira. Whether they are on is not recorded here.
 
 - **A suggestion run longer than 5 minutes can overlap the next one,** and the same new issue may then get two comments. Runs usually end within a few minutes. If **Executions** of `opsflow-similar-suggest` shows runs over 4 minutes, ask for overlap protection.
 - **Nobody is told automatically when an alert fails.** Look yourself with *Check every business day*. The operations-channel alert is optional and off.
-- **Older JSM requests may not be greyed out.** This applies to requests registered before the submit API kept JSM records. Check Jira before registering one again.
+- **Older JSM requests may show no red note although an issue exists.** This applies to requests registered before the submit API kept JSM records. Check Jira before registering one again.
 - **Sign-in passwords are managed by hand on the VM.** There is no single sign-on yet.
 
 **Needs an approval or a decision**
@@ -700,6 +736,7 @@ OpsFlow를 운영하는 사람을 위한 안내입니다. OpsFlow를 쓰기만 �
 | 새 고객사 연결 | 「신규 고객사 등록」 |
 | 담당자 변경 | 「정·부 담당 지정과 변경」 |
 | 공휴일 등록 | 「휴무일 추가」 |
+| 잘못 등록한 이슈 삭제 | 「잘못 등록한 이슈 삭제」 |
 | 새 팀원, 비밀번호 | 「사람 추가」, 「사람 제거, 비밀번호 재설정」 |
 | 머지한 변경을 서버에 반영 | 「GitHub 변경 반영」 |
 
@@ -714,7 +751,7 @@ OpsFlow를 운영하는 사람을 위한 안내입니다. OpsFlow를 쓰기만 �
 | 역할 | 접수 웹 | 설정 화면 |
 | --- | --- | --- |
 | 관리자 `admin` | 사용 | 모두 보고 바꿈(회원 포함) |
-| 운영자 `operator` | 사용 | 보기, 고객사 연결·담당자·휴무일, 고객사별 켜기와 끄기, 테스트 메시지 |
+| 운영자 `operator` | 사용 | 보기, 고객사 연결·담당자·휴무일, 고객사별 켜기와 끄기, 테스트 메시지, 잘못 등록한 이슈 삭제 |
 | 엔지니어 `engineer` | 사용 | 보기만 |
 | 조회 `viewer` | 사용 안 함 | 보기만 |
 
@@ -763,7 +800,7 @@ sudo docker compose exec postgres psql -U opsflow_n8n -d opsflow
 - **화면:** Slack, 그다음 설정 화면.
 - **할 일:**
   1. 09:00에 고객사 채널마다 아침 브리핑이 왔는지 봅니다. 안 왔으면 「아침 브리핑이 오지 않음」을 봅니다.
-  2. 14:00에 남은 이슈가 있는 고객사의 브리핑 아래에 업무 중 확인 답글이 달렸는지 봅니다.
+  2. 14:00에 남은 이슈가 있는 고객사의 브리핑 아래에 업무 중 확인 답글이 달렸는지 봅니다. 그날 브리핑이 없던 고객사에는 채널에 새 메시지로 옵니다. 09:00에 열린 이슈가 없었다면 정상입니다.
   3. 설정 화면의 **고객사 연결**에 예상하지 못한 *채널 없음*이나 *Jira에 없음*이 없는지 봅니다. 채널이 있어야 할 고객사면 「신규 고객사 등록」을 합니다.
 
 #### 매달 확인할 것
@@ -892,6 +929,26 @@ Jira `고객사` 필드에 선택지를 넣으면 접수 웹에 바로 나옵니
 
 </details>
 
+#### 테넌시가 여러 개인 고객사 관리
+
+고객 쪽 담당자가 같아도 **고객사** 선택지는 테넌시마다 하나씩 둡니다. 예: `A고객사_포털`, `A고객사_결제`. 테넌시마다 완료 시점이 다르고, 이슈 하나에는 고객사를 하나만 넣을 수 있기 때문입니다.
+
+- **테넌시 추가:** 「신규 고객사 등록」을 그 테넌시로 합니다. 여러 선택지가 같은 Slack 채널을 써도 됩니다.
+- **팀에 알릴 것:** 메일이나 JSM 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다([사용자 매뉴얼](user-manual.md#한국어)의 「테넌시마다 한 번씩 등록」). 한 번만 등록하면 그 테넌시에만 해당하는 일로 보입니다.
+- **확인:** **OCI-HelpCenter (JSM)** 목록에서 그 요청을 체크하거나 메일 파일을 다시 올립니다. 빨간 안내에 등록된 이슈와 고객사가 나옵니다. 거기에 없는 테넌시는 아직 이슈가 없습니다. `고객사 기록 없음`은 그 이슈의 고객사가 기록되지 않았다는 뜻이니 Jira에서 **고객사**를 봅니다.
+- **빈 고객사 채우기(JSM 요청):** 비어 있으면 같은 고객사를 다시 골라도 되묻지 않습니다. VM 셸의 `<OPS_DIR>`에서 아래 블록을 실행하고, 이슈 키와 Jira에 보이는 **고객사** 값을 그대로 넣습니다.
+
+  ```bash
+  (
+  read -r -p 'issue key: ' k; read -r -p 'customer: ' c
+  echo "UPDATE jsm_request SET customer = :'c' WHERE jira_key = :'k' AND customer = '' RETURNING jira_key, customer;" |
+    sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -v k="$k" -v c="$c"
+  )
+  ```
+
+  - **성공 시:** 한 줄과 `UPDATE 1`이 나옵니다. 빨간 안내에 고객사가 보입니다.
+  - **실패 시 확인:** `UPDATE 0`이면 바뀐 것이 없습니다. 이슈 키가 맞는지, 고객사가 이미 기록되어 있는지 봅니다.
+
 #### 고객사 종료
 
 잠시 멈추는 것이면 「고객사 하나만 알림 끄기」를 합니다. 아래는 계약이 끝났을 때입니다.
@@ -994,6 +1051,20 @@ UPDATE alert_route SET enabled = false, updated_at = now() WHERE customer_option
 > **참고** `<YYYY-MM-DD>`: 날짜(예: `2027-02-17`). `<HOLIDAY_NAME>`: `설날` 같은 이름.
 
 </details>
+
+#### 잘못 등록한 이슈 삭제
+
+OpsFlow로 두 번 등록했거나 잘못 등록한 이슈에 씁니다. **삭제한 Jira 이슈는 복구할 수 없습니다.** 필요한 댓글과 첨부는 먼저 다른 이슈로 옮깁니다.
+
+- **화면:** `admin`이나 `operator`로 로그인한 설정 화면(`/admin/`) → **잘못 등록한 이슈 정리**.
+- **할 일:**
+  1. 이슈 키를 넣습니다. 아래에 제목, 고객사, 상태, 담당자가 나옵니다.
+  2. 제목을 확인하고 **`<ISSUE_KEY>` 삭제**를 누른 뒤, 창에서 **삭제**를 누릅니다.
+- **성공 시:** *… 이슈를 삭제하고 관련 기록을 정리했습니다*. **변경 기록**에 `issue.delete`가 남습니다. 등록 기록, 유사 이슈 데이터와 벡터, AI 판단도 함께 지워집니다. 같은 메일이나 JSM 요청을 다시 등록할 수 있고, 그 이슈는 유사 사례로 나오지 않습니다.
+- **Jira에서 이미 지운 이슈:** 그래도 키를 넣습니다. 이미 삭제됐다고 나오고, **남은 기록 정리**가 OpsFlow에 남은 것을 지웁니다.
+- **실패 시 확인:** 화면에 이유가 나옵니다. Jira에서 직접 만든 이슈와 하위 작업이 있는 이슈는 Jira에서 지웁니다. *OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다*: Jira → **스페이스 설정** → **액세스**에서 `opsflow-bot`에 `OpsFlow Bot` 역할이 있는지 봅니다. 나머지는 [Phase 6의 6.6](phases/phase-6.md#66-잘못-등록한-이슈-삭제하기)을 봅니다.
+
+> **참고** `<ISSUE_KEY>`: Jira 이슈 맨 위나 주소 끝에 있는 키. 예: `ABC-123`.
 
 #### 접수 웹에서 JSM 프로젝트 하나 더 허용
 
@@ -1209,7 +1280,7 @@ UPDATE opsflow_member SET enabled = false, updated_at = now() WHERE login = '<LO
 | 바꿀 키 | 더 할 일 |
 | --- | --- |
 | `OPSFLOW_BACKEND_KEY` | 없음 |
-| `OPSFLOW_INTAKE_WEBHOOK_KEY` | n8n 자격 증명 `opsflow-frontendhook-key`의 **Value**도 새 값으로 바꿉니다 |
+| `OPSFLOW_INTAKE_WEBHOOK_KEY` | n8n 자격 증명 `opsflow-intake-webhook-key`의 **Value**도 새 값으로 바꿉니다 |
 | `OPSFLOW_SESSION_SECRET` | 없음. 모두 다시 로그인합니다 |
 
 - **화면:** VM 셸.
@@ -1290,7 +1361,7 @@ UPDATE opsflow_member SET enabled = false, updated_at = now() WHERE login = '<LO
 
 #### 워크플로(n8n)
 
-n8n 워크플로 8개를 모두 Publish해 둡니다.
+n8n 워크플로 9개를 모두 Publish해 둡니다.
 
 | 워크플로 | 하는 일 | 언제 돎 |
 | --- | --- | --- |
@@ -1298,12 +1369,13 @@ n8n 워크플로 8개를 모두 Publish해 둡니다.
 | `opsflow-intake-submit-api` | Jira 이슈 생성, 중복 등록 막기 | 접수 웹의 **Jira에 등록** |
 | `opsflow-intake-attach-api` | 만든 이슈에 파일 첨부 | 등록 뒤 첨부가 있을 때 |
 | `opsflow-intake-mail-check-api` | 이미 등록된 메일인지 확인 | 메일 파일을 올릴 때 |
+| `opsflow-intake-delete-api` | 잘못 등록한 이슈를 보여 주고 삭제, 관련 기록 정리 | 설정 화면의 **잘못 등록한 이슈 정리** |
 | `opsflow-followup-alert` | 아침 브리핑 | 영업일 09:00 |
 | `opsflow-followup-checkpoint` | 업무 중 확인(정·부 담당 멘션) | 영업일 14:00 |
 | `opsflow-similar-card` | 유사 이슈를 찾기 위한 AI 카드. 신규 이슈의 임시 카드를 정식 카드로 바꿈. Jira에는 쓰지 않음 | 30분마다 |
 | `opsflow-similar-suggest` | 신규 이슈의 유사 이슈와 지난 조치를 찾아 `opsflow-bot` 댓글 하나, 댓글에 나온 진행 중 이슈가 해결되면 후속 댓글 하나 | 5분마다 |
 
-- **멈췄을 때:** `intake` 4개가 멈추면 접수 웹에 오류가 보입니다. `followup` 2개는 「아침 브리핑이 오지 않음」을 봅니다.
+- **멈췄을 때:** `intake`는 앞의 4개가 멈추면 접수 웹에, `opsflow-intake-delete-api`가 멈추면 설정 화면에 오류가 보입니다. `followup` 2개는 「아침 브리핑이 오지 않음」을 봅니다.
 - **Publish 버전 이름:** `vX.Y.Z - 변경 요약`. 기능 추가는 Y, 수정은 Z를 올립니다.
 - **아카이브된 워크플로:** 돌지 않습니다. **Overview**의 **필터 → Show archived workflows**에서 찾아 **Unarchive**합니다.
 
@@ -1331,10 +1403,10 @@ OpsFlow가 이슈(유형 `작업`)를 만들 때 채우는 필드입니다. 모�
 | 고객 담당자, 시작일 | 검토한 값 |
 | 담당자 | 담당자 (정). 미배정이면 비움 |
 | 참여자 | 참여자 (부), 선택 |
-| 소통 타이틀 | 소통 채널에서 원본을 찾을 때 쓰는 값. 메일 파일은 메일 제목, JSM은 요청 번호와 제목. 메신저, 유선, 붙여 넣은 메일은 비움 |
+| 소통 타이틀 | 소통 채널에서 원본을 찾을 때 쓰는 값. 메일 파일은 메일 제목, JSM 요청은 JSM 이슈 번호와 제목. 메신저, 유선, 붙여 넣은 메일은 비움 |
 | 첨부 | 메일에 든 파일, JSM 요청 첨부, 직접 올린 파일. 이전 메일에만 있는 사진은 엔지니어가 이전 메일 인용을 넣을 때만 올림 |
 
-- **설명의 원문:** 일반 본문이라 Jira에서 표와 사진을 넣을 수 있습니다. 엑셀에서 복사한 표는 표로 들어갑니다. 아주 긴 원문이나 큰 표는 Jira 글자 수 한도 때문에 코드 블록으로 들어가며, 오류가 아닙니다. 메일 본문과 서명의 사진은 원래 자리에 보입니다. 원문에 `[사진 1: image001.png]` 같은 줄이 남아 있으면 그 사진을 자리에 넣지 못한 것이고, 사진은 첨부에 있습니다. 모든 메일에서 그러면 n8n → **Executions** → `opsflow-intake-attach-api`에서 빨간 노드를 봅니다. `Jira - 설명 수정`의 `403`은 `opsflow-bot`이 업무 항목을 편집할 수 없다는 뜻이니, **스페이스 설정** → **액세스**에 **구성원**으로 있는지 봅니다.
+- **설명의 원문:** 일반 본문이라 Jira에서 표와 사진을 넣을 수 있습니다. 엑셀에서 복사한 표는 표로 들어갑니다. 아주 긴 원문이나 큰 표는 Jira 글자 수 한도 때문에 코드 블록으로 들어가며, 오류가 아닙니다. 메일 본문과 서명의 사진은 원래 자리에 보입니다. 원문에 `[사진 1: image001.png]` 같은 줄이 남아 있으면 그 사진을 자리에 넣지 못한 것이고, 사진은 첨부에 있습니다. 모든 메일에서 그러면 n8n → **Executions** → `opsflow-intake-attach-api`에서 빨간 노드를 봅니다. `Jira - 설명 수정`의 `403`은 `opsflow-bot`이 이슈를 편집할 수 없다는 뜻이니, Jira → **스페이스 설정** → **액세스**에 **구성원**이나 `OpsFlow Bot` 역할로 있는지 봅니다.
 - **소통 타이틀 필드:** Jira에서 지우거나 생성 화면에서 빼지 않습니다. 그러면 메일 파일과 JSM 요청 등록이 실패합니다.
 - **완료일 필드:** OpsFlow가 채우지 않습니다. 이슈를 완료하기 전에 사람이 넣고, 비어 있으면 Jira 워크플로 규칙이 *완료*로 바꾸는 것을 막습니다([Phase 2B의 2B.3b](phases/phase-2b.md#2b3b-완료할-때-완료일을-꼭-넣게-하기-선택)). 필드 자체를 **필수**로 하지 않습니다. 등록이 실패할 수 있습니다.
 - **바꿔도 되는 것:** 필드 이름.
@@ -1356,7 +1428,7 @@ Jira에서 따로 설정하는 규칙입니다. 켜져 있는지는 여기 기�
 
 - **제안 실행이 5분보다 오래 걸리면 다음 실행과 겹칠 수 있고,** 그러면 같은 신규 이슈에 댓글이 두 번 달릴 수 있습니다. 보통은 몇 분 안에 끝납니다. `opsflow-similar-suggest`의 **Executions**에 4분이 넘는 실행이 보이면 겹침 방지를 요청합니다.
 - **알림 실패를 자동으로 알려 주지 않습니다.** 「영업일마다 확인할 것」으로 직접 봅니다. 운영 채널 알림은 선택이고 꺼 둡니다.
-- **예전에 등록한 JSM 요청은 흐리게 표시되지 않을 수 있습니다.** 등록 API가 JSM 기록을 남기기 전 요청이면 다시 등록하기 전에 Jira를 확인합니다.
+- **예전에 등록한 JSM 요청은 이슈가 있어도 빨간 안내가 나오지 않을 수 있습니다.** 등록 API가 JSM 기록을 남기기 전 요청이면 다시 등록하기 전에 Jira를 확인합니다.
 - **로그인 비밀번호는 VM에서 손으로 관리합니다.** SSO는 아직 없습니다.
 
 **승인이나 결정이 필요한 것**

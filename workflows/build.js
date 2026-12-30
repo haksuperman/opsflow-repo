@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 워크플로 폴더의 Code·SQL 파일로 n8n에 붙여 넣을 workflow.json 8개와 값 입력 페이지 setup.html을 만든다.
+// 워크플로 폴더의 Code·SQL 파일로 n8n에 붙여 넣을 workflow.json 9개와 값 입력 페이지 setup.html을 만든다.
 //   node workflows/build.js          다시 만들기
 //   node workflows/build.js --check  만들어 둔 파일이 최신인지 확인(다르면 종료 코드 1)
 // Code나 SQL 파일을 고치면 이 스크립트를 다시 실행하고 결과도 함께 커밋한다.
@@ -17,7 +17,7 @@ const CRED = {
   jira: { httpBasicAuth: { id: null, name: "opsflow-jira-bot-work" } },
   group: { httpBasicAuth: { id: null, name: "opsflow-jira-bot-group-read" } },
   genai: { httpBearerAuth: { id: null, name: "opsflow-genai-api-key" } },
-  hook: { httpHeaderAuth: { id: null, name: "opsflow-frontendhook-key" } },
+  hook: { httpHeaderAuth: { id: null, name: "opsflow-intake-webhook-key" } },
   db: { postgres: { id: null, name: "opsflow-postgres" } },
   slack: { slackApi: { id: null, name: "opsflow-followup-slack-bot" } },
 };
@@ -129,7 +129,7 @@ const flow = (name, tags, desc, main, { also = [], no = {}, err = {} } = {}) => 
 {
   const f = "opsflow-intake-submit-api/", guard = f + "jira-submission-guard.sql";
   const req = "$('Code - 등록 요청 검증').first().json";
-  const claim = ["intake_id", "mail_message_key", "mail_sender", "mail_sent_at", "mail_subject_norm", "customer", "mail_references_json", "mail_quotes_json", "jsm_key"];
+  const claim = ["intake_id", "mail_message_key", "mail_sender", "mail_sent_at", "mail_subject_norm", "customer", "mail_references_json", "mail_quotes_json", "jsm_key", "jsm_known_json"];
   flow("opsflow-intake-submit-api", ["opsflow", "intake", "api"], "Jira 이슈 등록, 중복 막기", [
     webhook("Webhook - 등록 요청 수신", "submit"),
     team(),
@@ -202,6 +202,46 @@ const flow = (name, tags, desc, main, { also = [], no = {}, err = {} } = {}) => 
       "Jira - 이슈 설명 조회": respond(failed, 502, `{{ JSON.stringify({ status: "jira_error" }) }}`),
       "Code - 표시할 사진 고르기": failed, "Code - 사진 넣은 설명 구성": failed, "Jira - 설명 수정": failed,
     },
+  });
+}
+
+{
+  const f = "opsflow-intake-delete-api/", req = "$('Code - 삭제 요청 검증').first().json", found = "$('Code - 이슈 확인 결과').first().json";
+  const clean = "Postgres - 관련 기록 정리";
+  // 상태 코드로 판단하도록 4xx도 오류로 끊지 않고 넘긴다. 연결 실패는 error 필드로 온다.
+  const full = (format) => ({ timeout: 20000, response: { response: { fullResponse: true, neverError: true, ...(format ? { responseFormat: format } : {}) } } });
+  const why = (name, status) => respond(name, status, `{{ JSON.stringify({ status: "failed", reason: $json.reason }) }}`);
+  flow("opsflow-intake-delete-api", ["opsflow", "intake", "api"], "잘못 등록한 이슈 확인·삭제", [
+    webhook("Webhook - 삭제 요청 수신", "delete"),
+    code("Code - 삭제 요청 검증", f + "code-delete-validate.js"),
+    bool("If - 삭제 요청 통과", "{{ $json.ok }}"),
+    sql("Postgres - 삭제 권한과 대상 확인", sqlFile(f + "delete-target.sql"), "{{ [ $json.login, $json.key ] }}"),
+    bool("If - 삭제 권한 있음", "{{ $json.allowed }}"),
+    bool("If - OpsFlow 기록 있음", "{{ $json.known }}"),
+    http("Jira - 봇 권한 조회", "GET", expr(`${API}/mypermissions?projectKey={{ ${req}.project }}&permissions=BROWSE_PROJECTS,DELETE_ISSUES`), "jira", { options: full("json") }, CONTINUE),
+    http("Jira - 이슈 조회", "GET", expr(`${API}/issue/{{ ${req}.key }}?fields=*all&expand=names`), "jira", { options: full("json") }, CONTINUE),
+    code("Code - 이슈 확인 결과", f + "code-delete-check.js"),
+    bool("If - 이슈 확인됨", "{{ $json.ok }}"),
+    bool("If - 삭제 실행", "{{ $json.run }}"),
+    bool("If - Jira에 이슈 있음", "{{ $json.in_jira }}"),
+    // 하위 작업이 있으면 Jira가 거부하도록 deleteSubtasks를 넣지 않는다.
+    http("Jira - 이슈 삭제", "DELETE", expr(`${API}/issue/{{ ${req}.key }}`), "jira", { options: full("text") }, { retryOnFail: false, ...CONTINUE }),
+    code("Code - Jira 삭제 결과", f + "code-delete-result.js"),
+    bool("If - Jira 삭제됨", "{{ $json.deleted }}"),
+    sql(clean, sqlFile(f + "delete-cleanup.sql"), `{{ [ ${req}.login, ${req}.key, JSON.stringify(${found}.issue) ] }}`, { onError: "continueErrorOutput" }),
+    respond("Respond - 정리 완료", 200, `{{ JSON.stringify({ status: "ok", key: ${req}.key }) }}`),
+  ], {
+    no: {
+      "If - 삭제 요청 통과": respond("Respond - 삭제 검증 실패", 400, `{{ JSON.stringify({ status: "invalid", errors: $json.errors }) }}`),
+      "If - 삭제 권한 있음": respond("Respond - 삭제 권한 없음", 403, `{{ JSON.stringify({ status: "forbidden", reason: "read_only" }) }}`),
+      "If - OpsFlow 기록 있음": respond("Respond - 대상 아님", 404, `{{ JSON.stringify({ status: "failed", reason: "not_opsflow" }) }}`),
+      "If - 이슈 확인됨": why("Respond - 이슈 확인 실패", expr("{{ $json.http }}")),
+      "If - 삭제 실행": respond("Respond - 이슈 확인", 200, `{{ JSON.stringify({ status: "ok", issue: $json.issue }) }}`),
+      "If - Jira에 이슈 있음": clean,
+      "If - Jira 삭제됨": why("Respond - Jira 삭제 실패", 502),
+    },
+    // Jira에서는 이미 지워졌을 수 있다. 같은 키를 다시 넣으면 남은 기록만 정리한다.
+    err: { [clean]: respond("Respond - 기록 정리 실패", 500, `{{ JSON.stringify({ status: "failed", reason: "cleanup_failed" }) }}`) },
   });
 }
 

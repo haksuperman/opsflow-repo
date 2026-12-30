@@ -301,13 +301,16 @@ async function handle(req, res) {
     if (!L.ROLES[g.role].can_intake) return send(res, 403, { status: "forbidden", reason: "no_intake" });
     if (!JSM_PROJECTS.length) return send(res, 503, { status: "not_configured", reason: "jsm_off" });
     if (k.error) return send(res, 400, { status: "invalid", reason: k.error, projects: JSM_PROJECTS });
-    if (row.seen) return send(res, 409, { status: "duplicate", key: k.key, jira_key: row.seen.jira_key ?? null, intake_id: row.seen.intake_id });
+    // 이미 등록한 요청도 돌려준다. 고객사별로 나눠 더 등록할지는 화면에서 사람이 확인하고, 확인이 없으면 등록 API가 막는다.
+    // 결과를 확인하지 못한 기록이 있으면 이슈가 이미 생겼을 수 있어 불러오지 않는다.
+    const issues = L.jsmIssues(row.seen);
+    if (issues.some(i => !i.jira_key)) return send(res, 409, { status: "pending", key: k.key, issues });
     const got = await jsmIssue(k.key);
     if (got.error) {
       const status = got.error === "not_found" || got.error === "moved" ? 404 : 502;
       return send(res, status, { status: "jira_error", reason: got.error, ...(got.moved_to ? { moved_to: got.moved_to } : {}) });
     }
-    return send(res, 200, { status: "ok", ...L.jsmSource(k.key, got.issue, row.site) });
+    return send(res, 200, { status: "ok", ...L.jsmSource(k.key, got.issue, row.site), issues });
   }
 
   if (path === "/v1/jsm-attachment" && req.method === "GET") {

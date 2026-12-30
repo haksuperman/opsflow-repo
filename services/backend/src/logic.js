@@ -503,8 +503,12 @@ function jsmOrgField(fields) {
   return /^customfield_\d{1,10}$/.test(id) ? id : null;
 }
 
+// 요청으로 등록한 이슈들 [{ jira_key, customer }]. jira_key가 null이면 등록 결과를 확인하지 못한 기록이다.
+const jsmIssues = seen => (Array.isArray(seen) ? seen : []).map(r => ({ jira_key: r?.jira_key ?? null, customer: str(r?.customer) }));
+
 function jsmList(issues, seen, orgField) {
-  const done = new Map((Array.isArray(seen) ? seen : []).map(r => [String(r?.jsm_key || ""), r?.jira_key ?? null]));
+  const done = new Map();
+  for (const r of Array.isArray(seen) ? seen : []) done.set(r.jsm_key, [...(done.get(r.jsm_key) ?? []), r]);
   return (Array.isArray(issues) ? issues : []).slice(0, JSM_LIST_MAX).map(i => {
     const f = i?.fields ?? {};
     const key = str(i?.key).toUpperCase();
@@ -517,8 +521,7 @@ function jsmList(issues, seen, orgField) {
       created: kst(f.created),
       status: clean(f.status?.name, 60),
       status_category: clean(f.status?.statusCategory?.key, 20),
-      registered: done.has(key),
-      jira_key: done.get(key) ?? null,
+      issues: jsmIssues(done.get(key)),
     };
   }).filter(Boolean);
 }
@@ -527,6 +530,6 @@ module.exports = {
   ROLES, loginFrom, gate, meBody, customerOptions, overviewBody,
   routeRequest, routeTestAudit, slackResult, settingsRequest,
   slackIds, slackKind, slackName, MAX_NAME_IDS,
-  jsmProjects, jsmKey, adfText, jsmSource, jsmList, jsmOrgField, JSM_LIST_MAX,
+  jsmProjects, jsmKey, adfText, jsmSource, jsmIssues, jsmList, jsmOrgField, JSM_LIST_MAX,
   jsmAttachments, JSM_ATTACH_MAX, JSM_ATTACH_INITIAL_MS,
 };

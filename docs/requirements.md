@@ -94,7 +94,7 @@ The request space is an internal issue log: the assignee records progress as com
 - **AI-15** *No first record:* an assignee was set and no comment exists four business hours after the assignment (time taken from the issue changelog). Rule only.
 - **AI-16** *Record gap:* no comment for one business day when the AI turn is *MSP's turn* or *unclear*, and for two business days when it is *waiting for the customer* or *waiting for Oracle*. Measured from the last comment, not from Jira `updated`, because field edits are not progress records. The turn comes from the AI-01 judgement.
 - **AI-07** *Promise overdue:* the AI reads open promises with a date from comments (for example "we will reply by Friday"), and the date has passed with no comment after it. A promise without a time is due at 18:00 on that day. The AI returns only promises that later comments do not show as kept. This implements the explicit-commitment part of FU-02.
-- **AI-09** *Can close:* the AI judges the last comment as finished work (turn *can close*) while the issue is still open.
+- **AI-09** *Can close:* the AI judges the last comment as finished work (turn *can close*), and the issue is still open one business day after the last comment (after creation when there is no comment). An issue registered or finished the same day is not reported as neglected.
 - **AI-17** *Delivery:* one thread reply per customer and day, under that day's morning briefing message, starting with one line that mentions the customer's main and backup owner, then up to ten issues, each as the issue key link with its summary and a plain sentence that says why it was picked, followed by the next action from the AI analysis. If no briefing was posted that day, the check posts one channel message instead. Nothing is sent when nothing matched.
 - **AI-18** *Mentions:* each customer has a fixed main owner and backup owner, stored as Slack member IDs in `alert_route`. Operators set them in the admin page (AD-01); until Phase 3 is built, with `psql`. The check reply mentions both once at the top; issue lines carry no mentions. No Slack scope is added for mentions (see AD-08 for the admin page). With no owner set, the reply is also sent to the channel so someone sees it.
 - **AI-19** *Once per crossing:* each condition is reported once, at the first check after it becomes true; an overdue promise is also marked in the morning briefing and then not repeated by the check. The key is the issue, the rule and its basis (creation, assignment, last comment or promise), stored in `alert_sent`. A new comment or a new assignment starts a new basis.
@@ -144,7 +144,7 @@ Real data falls under PR-04. Build guide: [Phase 7](phases/phase-7.md).
 - **PX-01** Run a limited pilot with one approved customer before expanding.
 - **PX-02** Turn on rule-based reminders first. AI may then suggest the next actor, action, evidence and next check date from approved data only. *The request-side rules are on (Phase 5A); AI suggestions are specified in [2A](#2a-ai-briefing-and-signals).*
 - **PX-03** Jira creation, SR sync and notifications can each be paused independently.
-- **PX-04** Expansion may add customers and use existing JSM requests as an input source only, deduplicated by source ID. Built in Phase 4D: an engineer picks a JSM request from the list of recent requests on the intake page (or loads it by key); OpsFlow reads only the summary, reporter and description, never writes to JSM, and registers one JSM key once. The files attached when the request was created are copied to the new issue like a mail's files; files added later with comments are not.
+- **PX-04** Expansion may add customers and use existing JSM requests as an input source only, deduplicated by source ID. Built in Phase 4D: an engineer picks a JSM request from the list of recent requests on the intake page (or loads it by key); OpsFlow reads only the summary, reporter and description, never writes to JSM, and registers one JSM key once, unless the engineer confirms a separate item such as one issue per customer. The files attached when the request was created are copied to the new issue like a mail's files; files added later with comments are not.
 
 ### 5. Admin page
 
@@ -160,6 +160,7 @@ AD-03, AD-04 and AD-08 note what is still open.
 - **AD-08** IDs are typed or pasted. the bot also has `users:read`, `channels:read` and `groups:read`, and the settings page shows each channel and owner as `name(ID)`; without the scopes it shows only IDs and the test message (AD-06) checks names through the mention. Picking channels and people from Slack lists stays for step 6.5, when the team grows.
 - **AD-09** Bot and Jira tokens are never shown. Real channel IDs, member IDs and account names stay out of the repository. The backend uses its own database role that can write only the members, settings, holidays and audit tables and delete AI judgements; its Slack and Jira tokens are kept in the VM's `.env`, not in the repository.
 - **AD-10** *Quiet failures*: on a business day, if the 09:00 morning briefing has no run by 09:30 or its last run could not post to a customer, and likewise the 14:00 check by 14:30, an operations Slack channel is told once that day. Switches that are off and holidays are not alerted. It runs apart from n8n so that n8n being down is also noticed.
+- **AD-11** *Deleting an issue registered by mistake:* an admin or operator types an issue key, checks the title and deletes it. Only issues OpsFlow registered can be deleted. Once Jira confirms the deletion, the registration records, the similar-issue card with its vector and the AI judgement are removed in one step. For an issue already deleted in Jira, only what is left is removed. The change record keeps who deleted what.
 
 ### 6. Sign-in and members
 
@@ -237,7 +238,7 @@ OpsFlow as a whole, not only the admin page, has sign-in and member management.
   3. **후보:** 회신·전달 접두어(뒤에 공백이 있든 없든, 반복되든, 영문이든 한글이든)를 뗀 제목, 발신자, 고객사로 같은 건일 수 있는 최근 미완료 이슈를 보여 줍니다.
   4. **사람이 결정:** 같은 Message-ID(ML-07)와, 1·2단계로 등록된 메일에 맞춰진 회신·전달은 자동으로 막고 그 메일을 등록한 고객사로는 새 건으로 등록할 수 없습니다. 검토자가 *별개의 이슈 등록 건*을 체크한 경우에만(예: 한 메일에 요청 두 건, 공고를 다른 고객사에 다시 전달) 새 이슈가 될 수 있고, 등록 API가 고른 고객사로 다시 확인합니다. 같은 고객사의 별개 건은 메일 기록에 남기지 않습니다. 회신 신호는 있는데 등록된 원래 메일을 찾지 못한 경우에만 검토자가 새 요청인지 정합니다.
 - **ML-04** 형식이 제각각인 부분은 GenAI를 씁니다. 본문을 새로 쓴 부분과 인용된 이전 메일로 나누고, 인용 머리글 블록을 읽고, 메일 성격(첫 메일, 회신, 전달, 회신이지만 새 요청, 불확실)을 근거 한 줄과 함께 분류하고, 정확히 맞는 건이 없을 때 후보 이슈의 순위를 매깁니다. 모델이 뽑은 값은 메일에 글자 그대로 있는지 코드로 확인한 뒤에만 쓰고, ID와 시각 비교는 모델이 아니라 코드가 합니다. 기존 초안 호출에는 새로 쓴 부분만 넣습니다.
-- **ML-05** 메일함에서 원본을 바로 찾을 수 있게 메일 제목을 Jira 텍스트 필드 `소통 타이틀`에 저장합니다. JSM 요청은 같은 필드에 요청 번호와 제목을 넣고(PX-04), 다른 채널은 비워 둡니다. Message-ID는 Jira 텍스트 필드 `메일 Message-ID`에 저장합니다. 설명의 원문 맨 위에 발신자, 수신자, 보낸 시각, 제목을 적습니다. 이슈 요약(제목)은 지금처럼 검토한 제목을 씁니다.
+- **ML-05** 메일함에서 원본을 바로 찾을 수 있게 메일 제목을 Jira 텍스트 필드 `소통 타이틀`에 저장합니다. JSM 요청은 같은 필드에 JSM 이슈 번호와 제목을 넣고(PX-04), 다른 채널은 비워 둡니다. Message-ID는 Jira 텍스트 필드 `메일 Message-ID`에 저장합니다. 설명의 원문 맨 위에 발신자, 수신자, 보낸 시각, 제목을 적습니다. 이슈 요약(제목)은 지금처럼 검토한 제목을 씁니다.
 - **ML-06** 서명 로고 같은 인라인 이미지를 포함해 메일의 모든 파일을 기본으로 Jira 첨부로 올립니다. 파일별로 고르지 않습니다. 새로 쓴 글 아래 붙은 이전 메일에만 있는 사진은 검토자가 이전 메일 인용을 넣기로 했을 때만 올리고, 뺀 개수를 화면에 알립니다. 사진의 자리를 알 수 없으면 올립니다. 원본 `.eml`·`.msg` 파일 자체는 올리지 않습니다. 본문 이미지는 이미지 파일만 해당하며, Outlook이 본문용 ID를 붙인 문서 파일도 첨부로 표시합니다. 파일을 올린 뒤 본문과 서명의 사진은 Jira 설명에서 메일에 있던 자리에 보여 줍니다. 엑셀, PPT, 로그 같은 일반 파일은 첨부로만 둡니다. 설명에 넣지 못한 사진은 그 자리에 `[사진 1: image001.png]` 같은 글자 줄이 남고, 첨부는 그대로 있으며, 결과 화면에 알립니다. Jira 크기 제한을 넘는 파일은 결과 화면에 알리고, 조용히 빼지 않습니다.
 - **ML-07** 등록하거나 연결한 메일마다 Message-ID, 발신자, 보낸 시각, 정규화한 제목, Jira 키를 PostgreSQL에 저장합니다. 고객사도 함께 저장하며, 같은 고객사로는 같은 Message-ID로 이슈를 다시 만들지 않습니다. Message-ID가 없는 메일은 발신자·보낸 시각·제목 조합을 키로 씁니다.
 - **ML-08** 우리가 먼저 보낸 첫 메일(발신자가 우리 도메인)도 같은 방식으로 등록합니다. 고객담당자는 수신자에서, 발생 경로는 우리가 먼저 연락한 경우로, 시작일은 메일 `Date` 헤더의 업무 시간대 날짜로 제안하고 검토자가 확인합니다.
@@ -282,7 +283,7 @@ OpsFlow as a whole, not only the admin page, has sign-in and member management.
 - **AI-15** *첫 기록 없음:* 담당자가 정해지고(변경 이력의 지정 시각) 업무 시간 4시간이 지나도록 댓글이 없음. 규칙만 사용.
 - **AI-16** *기록 공백:* AI 판단이 *MSP 차례*나 *판단 어려움*이면 1영업일, *고객 회신 대기*나 *Oracle 대기*면 2영업일 동안 댓글이 없음. 필드 수정은 진행 기록이 아니므로 Jira `updated`가 아니라 마지막 댓글 시각으로 셉니다. 차례는 AI-01 판단을 씁니다.
 - **AI-07** *약속일 경과:* AI가 댓글에서 날짜가 있는 약속(예: "금요일까지 회신")을 읽었는데, 그 날짜가 지나도록 이후 댓글이 없음. 시각이 없는 약속은 그날 18:00까지로 봅니다. AI는 이후 댓글로 지켜진 것이 확인되지 않은 약속만 돌려줍니다. FU-02의 "약속한 기한 우선"을 구현합니다.
-- **AI-09** *완료 처리 가능:* AI가 마지막 댓글을 조치 완료로 판단했는데(차례 *완료 처리 가능*) 이슈가 열려 있음.
+- **AI-09** *완료 처리 가능:* AI가 마지막 댓글을 조치 완료로 판단했고(차례 *완료 처리 가능*), 마지막 댓글(댓글이 없으면 생성) 후 1영업일이 지났는데 이슈가 열려 있음. 당일에 등록했거나 조치를 마친 이슈는 방치로 알리지 않습니다.
 - **AI-17** *전달:* 하루 한 번 고객사별로 그날 아침 브리핑 메시지에 스레드 답글 하나를 답니다. 맨 위 한 줄에 고객사 정 담당과 부 담당을 멘션하고, 그 아래 최대 10건을 이슈 키 링크와 요약, 고른 이유를 말하는 문장, AI 분석의 다음 조치로 씁니다. 그날 브리핑이 없었으면 채널 메시지 하나로 보냅니다. 걸린 게 없으면 보내지 않습니다.
 - **AI-18** *멘션:* 고객사마다 정 담당과 부 담당이 정해져 있고, Slack 멤버 ID로 `alert_route`에 저장합니다. 운영자는 관리자 페이지에서 넣고(AD-01), Phase 3 구축 전까지는 `psql`로 넣습니다. 확인 답글 맨 위에서 두 사람을 한 번 멘션하고, 이슈 줄에는 멘션을 달지 않습니다. 멘션을 위해 Slack 권한을 추가하지는 않습니다(관리자 페이지는 AD-08). 담당을 정하지 않았으면 답글을 채널에도 함께 보내 누군가 보게 합니다.
 - **AI-19** *한 번만:* 조건마다 처음 참이 된 뒤 첫 확인에서 한 번만 알립니다. 기한 지난 약속은 아침 브리핑에도 표시하고, 그 뒤 확인에서는 다시 보내지 않습니다. 이슈·규칙·기준(생성, 지정, 마지막 댓글, 약속)을 `alert_sent`에 기록하고, 새 댓글이나 새 지정이 생기면 기준이 바뀝니다.
@@ -332,7 +333,7 @@ OpsFlow as a whole, not only the admin page, has sign-in and member management.
 - **PX-01** 확장 전에 승인된 고객사 한 곳에서 제한된 파일럿을 합니다.
 - **PX-02** 규칙 기반 알림을 먼저 켭니다. 이후 AI가 승인된 데이터만으로 다음 담당 주체·조치·근거·확인일을 제안할 수 있습니다. *요청 쪽 규칙은 켜져 있고(Phase 5A), AI 제안은 [2A](#2a-ai-브리핑과-신호-알림)에 정합니다.*
 - **PX-03** Jira 등록, SR 동기화, 알림은 각각 독립적으로 멈출 수 있어야 합니다.
-- **PX-04** 확장 시 고객사를 추가하고, 기존 JSM 요청은 원본 ID로 중복을 막는 입력 전용으로만 연동합니다. Phase 4D로 구현: 엔지니어가 접수 웹의 최근 요청 목록에서 JSM 요청을 고릅니다(또는 번호로 불러옵니다). OpsFlow는 제목, 요청자, 내용만 읽고 JSM에 쓰지 않으며, JSM 요청 번호 하나는 한 번만 등록합니다. 요청을 만들 때 올린 첨부파일은 메일 파일처럼 새 이슈에 첨부로 옮기고, 나중에 댓글로 올린 파일은 옮기지 않습니다.
+- **PX-04** 확장 시 고객사를 추가하고, 기존 JSM 요청은 원본 ID로 중복을 막는 입력 전용으로만 연동합니다. Phase 4D로 구현: 엔지니어가 접수 웹의 최근 요청 목록에서 JSM 요청을 고릅니다(또는 번호로 불러옵니다). OpsFlow는 제목, 요청자, 내용만 읽고 JSM에 쓰지 않으며, JSM 이슈 번호 하나는 한 번만 등록합니다. 고객사별 이슈처럼 별개의 건이라고 엔지니어가 확인하면 더 등록할 수 있습니다. 요청을 만들 때 올린 첨부파일은 메일 파일처럼 새 이슈에 첨부로 옮기고, 나중에 댓글로 올린 파일은 옮기지 않습니다.
 
 #### 5. 관리자 페이지
 
@@ -348,6 +349,7 @@ OpsFlow as a whole, not only the admin page, has sign-in and member management.
 - **AD-08** ID는 입력하거나 붙여 넣습니다. 봇에 `users:read`, `channels:read`, `groups:read`가 있고, 설정 화면은 채널과 담당자를 `이름(ID)`로 보여 줍니다. 권한이 없으면 ID만 보이고, 테스트 메시지(AD-06)의 멘션으로 이름을 확인합니다. Slack 목록에서 채널과 사람을 고르는 기능은 팀이 커질 때 6.5 단계로 둡니다.
 - **AD-09** 봇·Jira 토큰은 화면에 보이지 않습니다. 실제 채널 ID, 멤버 ID, 계정 이름은 저장소에 넣지 않습니다. 백엔드는 회원·설정·휴무일·기록 테이블에만 쓰고 AI 판단은 지우기만 할 수 있는 별도 DB 계정을 씁니다. Slack·Jira 토큰은 저장소가 아니라 VM의 `.env`에 둡니다.
 - **AD-10** *조용한 실패*: 영업일에 09:00 아침 브리핑이 09:30까지 실행 기록이 없거나 마지막 실행이 고객사에 보내지 못했으면, 14:00 확인도 14:30까지 같으면, 운영 Slack 채널에 그날 한 번 알립니다. 꺼진 스위치와 휴무일은 알리지 않습니다. n8n과 따로 돌아 n8n이 멈춘 것도 알아챕니다.
+- **AD-11** *잘못 등록한 이슈 삭제:* 관리자와 운영자가 이슈 키를 넣어 제목을 확인한 뒤 삭제합니다. OpsFlow가 등록한 이슈만 지우고, Jira가 삭제를 확인한 뒤에 등록 기록, 유사 이슈 카드와 벡터, AI 판단을 한 번에 정리합니다. Jira에서 먼저 지운 이슈는 남은 기록만 정리합니다. 누가 무엇을 지웠는지는 변경 기록에 남깁니다.
 
 #### 6. 로그인과 회원
 

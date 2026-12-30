@@ -13,7 +13,7 @@
   | `no_first_record` | No comment four business hours after the latest assignment | `담당자가 배정된 뒤 업무 시간 5시간이 지났는데 아직 기록이 없어요.` |
   | `promise_overdue` | A dated promise the AI read in the record has passed with no comment after it (18:00 when no time is given) | `12/16 18:00까지로 한 약속(원인 회신)이 지났는데 그 뒤 기록이 없어요.` |
   | `record_gap` | No comment for one business day (MSP's turn, unclear) or two (waiting for the customer or Oracle) | `MSP가 할 차례인데 1영업일째 기록이 없어요.` |
-  | `done_candidate` | The AI judges the work finished while the issue is open | `조치가 끝난 것으로 보여 완료 처리해도 될 것 같아요.` |
+  | `done_candidate` | The AI judges the work finished, and the issue is still open one business day after the last comment (after creation when there is no comment) | `조치가 끝난 것으로 보여 완료 처리해도 될 것 같아요.` |
 
 - **Who is tagged:** each customer's main owner and backup owner, set once in `alert_route`. The reply starts with one line `@main, @backup`, then the title and, for each issue, `이슈 키: 제목` (the key a plain link), below it lines indented by one em space: `💬 “<reason sentence>”` and, when the AI judgement from the morning analysis is current, `👉🏻 다음 조치: …`. A blank line separates issues, sent as a Slack rich-text block with a line holding one zero-width space between issues, as in the morning briefing, because Slack shrinks blank lines in mrkdwn. With no owner set, the reply is also shown in the channel.
 - Each condition is sent once per issue, rule and basis (creation, assignment, last comment or promise due time). A new comment or a new assignment is a new basis.
@@ -179,7 +179,7 @@ The checkpoint is a copy of the morning workflow: the AI nodes and their names s
   - Second run: no Slack message; `Code - 확인 대상 계산` returns `skip: true, reason: "nothing_new"` (or only the lines that did not fit the first time).
   - The newest `alert_run.detail` has `kind: "checkpoint"`.
 - **If it fails:**
-  - A channel message instead of a thread reply: there is no `alert_message` row for today; run the morning workflow once (step 5C.2).
+  - A channel message instead of a thread reply: there is no `alert_message` row for this customer today. That is normal when it had no open issue at the time of the briefing; otherwise run the morning workflow once (step 5C.2).
   - `failed` with `not_in_channel` or `invalid_auth`: the bot or credential, as in Phase 5B.
   - The promise is missing: open `Code - AI 결과 정리` → `fresh` and check `promise_due`; if null, note the comment wording for prompt tuning.
   - Many issues in `run.unknown` with `no_current_ai_judgement`: AI analysis failed or more than 30 issues changed; they are checked after the next analysis.
@@ -212,6 +212,22 @@ An issue whose work date is set (for example a patch on Sunday) normally has no 
 
 > **Placeholder** `<DATE>`: the next business day, written like `12/23`.
 
+### 5C.12 Check that finished issues are reported one business day later
+
+An issue whose work has just finished, or that was registered today, is not neglected. *Can close* (AI-09) is therefore sent only when nine business hours have passed since the last comment, or since creation when there is no comment. The next morning briefing already lists it under `✅ [완료 처리 가능]`, without a mention.
+
+- **Where:** Jira request space, then *n8n editor → `opsflow-followup-checkpoint`*.
+- **Do:**
+  1. In one open synthetic issue of a routed customer, with an assignee, write the comment below.
+
+     ```text
+     고객 요청 작업 완료. 고객이 정상 확인함
+     ```
+
+  2. Open `Code - 확인 대상 계산` and select **Execute step** inside the node; nothing is sent to Slack.
+- **Success:** in `Code - AI 결과 정리` the issue has `turn: done_candidate`, and the output of `Code - 확인 대상 계산` has no `조치가 끝난 것으로 보여` line for it. Once nine business hours have passed since the comment, the same step shows the line.
+- **If it fails:** the line appears right away: the node holds an older file. Paste [`code-check-targets.js`](../../workflows/opsflow-followup-checkpoint/code-check-targets.js) again and check that `HOURS` near the top has `done_candidate: 9`.
+
 ## Exit check
 
 On synthetic data, each of the five conditions is reported once in the thread of the morning briefing with the right mention, a second run sends nothing new, and the morning briefing marks an overdue promise with `약속일 경과`.
@@ -239,7 +255,7 @@ On synthetic data, each of the five conditions is reported once in the thread of
   | `no_first_record` | 마지막 지정 후 업무 시간 4시간 동안 댓글 없음 | `담당자가 배정된 뒤 업무 시간 5시간이 지났는데 아직 기록이 없어요.` |
   | `promise_overdue` | AI가 기록에서 읽은 날짜 있는 약속이 지났고 그 뒤 댓글 없음(시각이 없으면 18:00) | `12/16 18:00까지로 한 약속(원인 회신)이 지났는데 그 뒤 기록이 없어요.` |
   | `record_gap` | MSP 차례·판단 어려움은 1영업일, 고객 회신 대기·Oracle 대기는 2영업일 동안 댓글 없음 | `MSP가 할 차례인데 1영업일째 기록이 없어요.` |
-  | `done_candidate` | AI가 조치 완료로 판단했는데 이슈가 열려 있음 | `조치가 끝난 것으로 보여 완료 처리해도 될 것 같아요.` |
+  | `done_candidate` | AI가 조치 완료로 판단했고, 마지막 댓글(댓글이 없으면 생성) 후 1영업일이 지났는데 이슈가 열려 있음 | `조치가 끝난 것으로 보여 완료 처리해도 될 것 같아요.` |
 
 - **태그 대상:** 고객사마다 `alert_route`에 한 번 정해 둔 정 담당과 부 담당입니다. 답글 맨 위에 `@정담당, @부담당` 한 줄을 달고, 그 아래에 제목을 쓰고, 이슈마다 `이슈 키: 제목` 한 줄(이슈 키는 링크), 그 아래 넓은 공백(em space) 한 칸 들여쓴 `💬 “사유 문장”`과, AI 판단이 최신이면 `👉🏻 다음 조치: …` 줄을 씁니다. 이슈 목록은 아침 브리핑과 같은 Slack rich_text 블록으로 보내고, 이슈 사이에 폭 없는 공백 한 글자 줄을 넣어 한 줄 띄웁니다. mrkdwn의 빈 줄은 Slack이 좁게 줄입니다. (2026-12-17 전에는 이슈 키가 굵었고 줄 앞이 `↳`였으며, 같은 날 불릿 방식을 시험한 뒤 바꿨습니다.) 담당을 정하지 않았으면 답글을 채널에도 표시합니다.
 - 조건마다 이슈·규칙·기준(생성, 지정, 마지막 댓글, 약속 기한)별로 한 번만 보냅니다. 새 댓글이나 새 지정은 새 기준입니다.
@@ -405,7 +421,7 @@ On synthetic data, each of the five conditions is reported once in the thread of
   - 두 번째 실행: Slack 메시지 없음. `Code - 확인 대상 계산`이 `skip: true, reason: "nothing_new"`를 돌려줍니다(첫 실행에 못 보낸 줄이 있으면 그 줄만 보냄).
   - 최신 `alert_run.detail`에 `kind: "checkpoint"`가 있습니다.
 - **실패 시 확인:**
-  - 스레드 답글이 아니라 채널 메시지로 옴: 오늘 `alert_message` 줄이 없습니다. 아침 워크플로를 한 번 실행합니다(5C.2).
+  - 스레드 답글이 아니라 채널 메시지로 옴: 그 고객사의 오늘 `alert_message` 줄이 없습니다. 브리핑 때 열린 이슈가 없었다면 정상이고, 있었다면 아침 워크플로를 한 번 실행합니다(5C.2).
   - `failed`에 `not_in_channel`이나 `invalid_auth`: Phase 5A처럼 봇 초대나 자격 증명을 확인합니다.
   - 약속이 안 나옴: `Code - AI 결과 정리` → `fresh`에서 `promise_due`를 봅니다. null이면 댓글 문구를 프롬프트 조정용으로 적어 둡니다.
   - `run.unknown`에 `no_current_ai_judgement`가 많음: AI 분석이 실패했거나 바뀐 이슈가 30건을 넘었습니다. 다음 분석 뒤에 확인합니다.
@@ -437,6 +453,22 @@ On synthetic data, each of the five conditions is reported once in the thread of
 - **실패 시 확인:** 예정일이 더 남은 이슈에 `기록이 없어요`가 나오면 `Code - AI 결과 정리` 출력의 `promise_due`가 비어 있는 것입니다. AI가 날짜를 읽지 못했으니 댓글에 날짜가 적혀 있는지 확인합니다.
 
 > **참고** `<DATE>`: 다음 영업일. `12/23`처럼 적습니다.
+
+#### 5C.12 조치가 끝난 이슈는 1영업일 뒤에 안내하는지 확인
+
+방금 조치를 마쳤거나 오늘 등록한 이슈는 방치된 이슈가 아닙니다. 그래서 *완료 처리 가능*(AI-09)은 마지막 댓글(댓글이 없으면 생성) 후 업무 시간 9시간이 지나야 보냅니다. 그 전에도 다음 아침 브리핑의 `✅ [완료 처리 가능]`에는 멘션 없이 나옵니다.
+
+- **화면:** Jira 요청 스페이스, 이어서 *n8n 편집기 → `opsflow-followup-checkpoint`*.
+- **할 일:**
+  1. 경로가 있는 고객사의 열린 가상 이슈 중 담당자가 있는 이슈 하나에 아래 댓글을 답니다.
+
+     ```text
+     고객 요청 작업 완료. 고객이 정상 확인함
+     ```
+
+  2. `Code - 확인 대상 계산`을 열고 노드 안의 **Execute step**을 누릅니다. Slack으로는 보내지 않습니다.
+- **성공 시:** `Code - AI 결과 정리`에서 그 이슈가 `turn: done_candidate`이고, `Code - 확인 대상 계산` 출력에는 그 이슈의 `조치가 끝난 것으로 보여` 줄이 없습니다. 댓글 후 업무 시간 9시간이 지나면 같은 단계에서 그 줄이 보입니다.
+- **실패 시 확인:** 줄이 바로 나오면 노드에 예전 코드가 있는 것입니다. [`code-check-targets.js`](../../workflows/opsflow-followup-checkpoint/code-check-targets.js)를 다시 붙여 넣고, 위쪽 `HOURS`에 `done_candidate: 9`가 있는지 확인합니다.
 
 ### 완료 확인
 

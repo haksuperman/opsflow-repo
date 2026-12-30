@@ -29,13 +29,13 @@ The phases are numbered in build order: do them from 1A to 8. Steps marked optio
 | 5B | [AI morning briefing](phase-5b.md) | The 09:00 message summarised by AI |
 | 5C | [Daytime checks](phase-5c.md) | 14:00 check of new and stalled requests |
 | **6 Settings page** | | |
-| 6 | [Settings page](phase-6.md) | Customers, owners, holidays and members managed in the browser |
+| 6 | [Settings page](phase-6.md) | Customers, owners, holidays and members managed in the browser; wrongly registered issues deleted |
 | **7 Similar issues** | | |
 | 7 | [Similar issues and past fixes](phase-7.md) | A Jira comment with similar past cases on each new issue |
 | **8 Company network** | | |
 | 8 | [Open OpsFlow through API Gateway](phase-8.md) | OpsFlow opens on the company network over HTTPS |
 
-- **n8n workflows are pasted.** Enter your company's values once on the page of [Phase 2B, step 2B.8b](phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows), then copy each of the 8 workflows into n8n. The node-by-node steps stay in the guides for changing a node.
+- **n8n workflows are pasted.** Enter your company's values once on the page of [Phase 2B, step 2B.8b](phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows), then copy each of the 9 workflows into n8n. The node-by-node steps stay in the guides for changing a node.
 - Oracle SR sync is outside OpsFlow and has no phase here.
 
 ## Guide format
@@ -94,7 +94,7 @@ Phase 번호가 곧 구축 순서입니다. 1A부터 8까지 차례로 합니다
 | 4A | [쓰기 없는 접수 미리보기(초안 API)](phase-4a.md#한국어) | 붙여 넣은 문의로 AI 초안 |
 | 4B | [검토 후 이슈 등록(등록 API와 접수 웹)](phase-4b.md#한국어) | 브라우저에서 첫 이슈 등록 |
 | 4C | [메일 파일에서 첫 메일만 등록](phase-4c.md#한국어) | `.eml`·`.msg` 파일로 초안 |
-| 4D | [JSM 요청 번호로 접수](phase-4d.md#한국어)(선택) | JSM 요청으로 초안 |
+| 4D | [JSM 이슈 번호로 접수](phase-4d.md#한국어)(선택) | JSM 요청으로 초안 |
 | **5 알림** | | |
 | 5A | [요청 쪽 후속 알림](phase-5a.md#한국어) | 평일 09:00 고객사별 Slack 메시지 |
 | 5B | [AI 아침 브리핑](phase-5b.md#한국어) | 09:00 메시지를 AI가 요약 |
@@ -106,7 +106,7 @@ Phase 번호가 곧 구축 순서입니다. 1A부터 8까지 차례로 합니다
 | **8 회사망 공개** | | |
 | 8 | [API Gateway로 OpsFlow 열기](phase-8.md#한국어) | 회사 네트워크에서 HTTPS로 OpsFlow 열기 |
 
-- **n8n 워크플로는 붙여 넣습니다.** [Phase 2B의 2B.8b](phase-2b.md#2b8b-값을-넣고-워크플로-복사하기) 화면에 우리 회사 값을 한 번 넣고, 워크플로 8개를 하나씩 복사해 n8n에 붙여 넣습니다. 노드별 단계는 노드를 고칠 때 보도록 가이드에 남겨 두었습니다.
+- **n8n 워크플로는 붙여 넣습니다.** [Phase 2B의 2B.8b](phase-2b.md#2b8b-값을-넣고-워크플로-복사하기) 화면에 우리 회사 값을 한 번 넣고, 워크플로 9개를 하나씩 복사해 n8n에 붙여 넣습니다. 노드별 단계는 노드를 고칠 때 보도록 가이드에 남겨 두었습니다.
 - Oracle SR 동기화는 OpsFlow 범위 밖이라 Phase가 없습니다.
 
 ### 가이드 형식
