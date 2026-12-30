@@ -553,11 +553,14 @@
     $("#jsm-card-plain").textContent = j.url ? "" : j.key;
     $("#jsm-card-title").textContent = j.summary || "(제목 없음)";
     const notes = [];
-    if (j.reporter) notes.push("요청자 " + j.reporter);
-    if (j.jsm_status) notes.push("JSM 상태 " + j.jsm_status);
-    if (j.truncated) notes.push("길어서 뒷부분은 잘림");
+    if (j.truncated) notes.push("본문이 길어서 뒷부분은 잘림");
     if (Number(j.attachments_later) > 0) notes.push("댓글 등 나중에 올린 첨부 " + Number(j.attachments_later) + "개는 옮기지 않음(JSM에서 확인)");
-    $("#jsm-card-note").textContent = notes.join(" · ");
+    const meta = $("#jsm-card-meta");
+    meta.replaceChildren();
+    addMeta(meta, "요청자", j.reporter);
+    addMeta(meta, "JSM 상태", j.jsm_status);
+    addMeta(meta, "참고", notes.join(" · "));
+    meta.hidden = !meta.children.length;
     $("#jsm-card").hidden = false;
   }
   // 메신저·유선에서 직접 적은 글이 상세 내용에 남아 있으면 덮어쓰기 전에 한 번 묻는다.
@@ -1847,16 +1850,17 @@
   const mockJsm = new Map([["HELP-10", [{ jira_key: "MOCK-101", customer: "A고객사" }]], ["HELP-9", [{ jira_key: null, customer: "A고객사" }]]]);
 
   // 미리보기의 가상 JSM 요청. HELP-404는 없는 요청, HELP-10은 등록된 요청, HELP-9는 결과를 확인하지 못한 요청으로 흉내 낸다.
+  const MOCK_JSM = [
+    ["HELP-13", "가상 신규 인스턴스 생성 요청", "가상 C고객사", "가상 고객 C", "2026-12-20 11:10", "요청 접수", "new"],
+    ["HELP-12", "가상 VPN 접속이 자주 끊김", "가상 A고객사", "가상 고객 A", "2026-12-20 09:30", "진행 중", "indeterminate"],
+    ["HELP-11", "가상 Object Storage 버킷 권한 문의", "", "가상 고객 B", "2026-12-19 16:05", "해결됨", "done"],
+    ["HELP-10", "가상 DB 백업 실패 알림", "가상 A고객사", "가상 고객 A", "2026-12-18 08:40", "대기 중", "new"],
+    ["HELP-9", "가상 방화벽 규칙 추가 요청", "가상 A고객사", "가상 고객 A", "2026-12-17 14:20", "대기 중", "new"]
+  ];
   async function mockGet(url) {
     await new Promise(r => setTimeout(r, 500));
     if (new URL(url, location.href).pathname === API.jsmList) {
-      const items = [
-        ["HELP-13", "가상 신규 인스턴스 생성 요청", "가상 C고객사", "가상 고객 C", "2026-12-20 11:10", "요청 접수", "new"],
-        ["HELP-12", "가상 VPN 접속이 자주 끊김", "가상 A고객사", "가상 고객 A", "2026-12-20 09:30", "진행 중", "indeterminate"],
-        ["HELP-11", "가상 Object Storage 버킷 권한 문의", "", "가상 고객 B", "2026-12-19 16:05", "해결됨", "done"],
-        ["HELP-10", "가상 DB 백업 실패 알림", "가상 A고객사", "가상 고객 A", "2026-12-18 08:40", "대기 중", "new"],
-        ["HELP-9", "가상 방화벽 규칙 추가 요청", "가상 A고객사", "가상 고객 A", "2026-12-17 14:20", "대기 중", "new"]
-      ].map(([key, summary, organization, reporter, created, status, status_category]) => ({ key, summary, organization, reporter, created, status, status_category,
+      const items = MOCK_JSM.map(([key, summary, organization, reporter, created, status, status_category]) => ({ key, summary, organization, reporter, created, status, status_category,
         issues: mockJsm.get(key) || [] }));
       return { http: 200, data: { status: "ok", projects: ["HELP"], items } };
     }
@@ -1865,11 +1869,12 @@
     if (key === "HELP-404") return { http: 404, data: { status: "jira_error", reason: "not_found" } };
     const issues = mockJsm.get(key) || [];
     if (issues.some(i => !i.jira_key)) return { http: 409, data: { status: "pending", key, issues } };
-    return { http: 200, data: { status: "ok", key, issues, summary: "가상 VPN 접속이 자주 끊김", reporter: "가상 고객", jsm_status: "대기 중",
+    const [, summary, , reporter, created, status] = MOCK_JSM.find(r => r[0] === key) || [key, "가상 지난 요청", "", "가상 고객 A", "2026-11-02 10:00", "해결됨"];
+    return { http: 200, data: { status: "ok", key, issues, summary, reporter, jsm_status: status,
       url: "", truncated: false,
-      attachments: [{ id: "501", name: "가상-VPN-오류로그.txt", size: 2048, mime: "text/plain" }, { id: "502", name: "가상-화면캡처.png", size: 184320, mime: "image/png" }],
+      attachments: [{ id: "501", name: "가상-오류로그.txt", size: 2048, mime: "text/plain" }, { id: "502", name: "가상-화면캡처.png", size: 184320, mime: "image/png" }],
       attachments_later: 1,
-      text: "[JSM 요청] " + key + "\n제목: 가상 VPN 접속이 자주 끊김\n요청자: 가상 고객\n요청 시각(KST): 2026-12-20 09:30\nJSM 상태: 대기 중\n\n요청 내용:\n어제부터 테스트 VM VPN이 10분마다 끊깁니다." } };
+      text: "[JSM 요청] " + key + "\n제목: " + summary + "\n요청자: " + reporter + "\n요청 시각(KST): " + created + "\nJSM 상태: " + status + "\n\n요청 내용:\n" + summary + " 건입니다. 확인 부탁드립니다." } };
   }
   // 가상 등록 메일 기록(새로고침하면 사라짐). 서버 대조 SQL과 같은 규칙으로 흉내 낸다.
   const mockMails = [];

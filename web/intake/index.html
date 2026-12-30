@@ -192,9 +192,8 @@
         <!-- 선택한 JSM 요청. 다른 접수 경로에서는 상자 없이 상세 내용 칸만 보인다. -->
         <div class="jsm-picked" id="jsm-picked">
           <div id="jsm-card" class="jsm-card" hidden role="status">
-            <span class="jsm-card-key"><svg class="ico"><use href="#i-ticket"/></svg><a id="jsm-card-link" target="_blank" rel="noopener noreferrer"></a><span id="jsm-card-plain"></span></span>
-            <span class="jsm-card-title" id="jsm-card-title"></span>
-            <span class="jsm-card-note" id="jsm-card-note"></span>
+            <p class="jsm-card-head"><svg class="ico"><use href="#i-ticket"/></svg><a id="jsm-card-link" target="_blank" rel="noopener noreferrer" title="JSM에서 열기"></a><span class="jsm-card-key" id="jsm-card-plain"></span><span class="jsm-card-title" id="jsm-card-title"></span></p>
+            <dl class="mailcard-meta" id="jsm-card-meta"></dl>
           </div>
           <div class="field" id="text-field" hidden>
             <label class="label" for="source_text">상세 내용<span class="label-optional" id="source-origin" hidden> (고객이 처음 요청한 원문)</span></label>
