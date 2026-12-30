@@ -93,7 +93,9 @@ AI fills in the title, customer, customer contact, origin, start date, assignee 
 
 1. Press **Jira에 등록**. The new issue key appears.
 2. Copy the key with **키 복사**, or open the issue with **Jira에서 열기**.
-3. Start the next request with **새 요청 접수**.
+3. Start the next request with the green **새 요청 접수** button, which stays at the bottom of the screen.
+
+If the screen says *등록 결과를 확인하지 못했습니다*, press **결과 다시 확인** first. It never creates the same request twice.
 
 In the Jira description the summary comes first, then a divider, then the source text.
 
@@ -316,7 +318,9 @@ AI가 제목, 고객사, 고객담당자, 발생 경로, 시작일, 담당자, �
 
 1. **Jira에 등록**을 누릅니다. 새 이슈 키가 보입니다.
 2. **키 복사**로 키를 복사하거나 **Jira에서 열기**로 이슈를 엽니다.
-3. 다음 요청은 **새 요청 접수**로 시작합니다.
+3. 다음 요청은 화면 아래에 늘 보이는 초록색 **새 요청 접수** 버튼으로 시작합니다.
+
+*등록 결과를 확인하지 못했습니다*가 나오면 **결과 다시 확인**을 먼저 누릅니다. 같은 요청이 두 번 등록되지는 않습니다.
 
 Jira 설명에는 요약이 먼저 나오고, 구분선 아래에 원문이 나옵니다.
 

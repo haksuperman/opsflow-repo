@@ -402,7 +402,7 @@
           </div>
           <div class="result-key-actions">
             <button type="button" class="btn ghost small-btn" id="btn-copy-key"><svg class="ico"><use href="#i-copy"/></svg><span id="btn-copy-text">키 복사</span></button>
-            <a class="btn primary small-btn" id="btn-open-jira" target="_blank" rel="noopener noreferrer" hidden><svg class="ico"><use href="#i-open"/></svg><span>Jira에서 열기</span></a>
+            <a class="btn ghost small-btn" id="btn-open-jira" target="_blank" rel="noopener noreferrer" hidden><svg class="ico"><use href="#i-open"/></svg><span>Jira에서 열기</span></a>
           </div>
         </div>
         <dl class="result-summary" id="result-summary"></dl>
@@ -414,10 +414,10 @@
           <div class="attach-bar" id="result-attach-bar" hidden><span></span></div>
           <ul class="mailfiles" id="result-attach-list"></ul>
         </div>
-      </div>
-      <div class="result-after">
-        <button type="button" class="btn ghost" id="btn-recheck" hidden><svg class="ico"><use href="#i-question"/></svg><span>결과 다시 확인</span></button>
-        <button type="button" class="btn primary" id="btn-new"><svg class="ico"><use href="#i-plus"/></svg><span>새 요청 접수</span></button>
+        <div class="result-bar">
+          <button type="button" class="btn primary" id="btn-recheck" hidden><svg class="ico"><use href="#i-question"/></svg><span>결과 다시 확인</span></button>
+          <button type="button" class="btn primary" id="btn-new"><svg class="ico"><use href="#i-plus"/></svg><span>새 요청 접수</span></button>
+        </div>
       </div>
       <p class="delete-help" id="result-delete-help" hidden><span class="can">등록된 이슈를 삭제해야 하면 <a href="/admin/#cleanup">설정에서 삭제하기</a></span><span class="cannot">등록된 이슈를 삭제해야 하면 관리자나 운영자에게 요청하세요.</span></p>
     </section>
