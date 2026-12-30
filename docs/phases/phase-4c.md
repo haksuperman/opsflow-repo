@@ -4,7 +4,7 @@
 
 ## Scope
 
-- **What it builds:** reading mail files (4C.8), refusing a mail already registered and spotting its replies and forwards (4C.9 to 4C.13), and uploading attachments and inline images to the new issue (4C.14). **Optional, not done:** the Jira field `메일 Message-ID` (4C.4, 4C.5). **Planned:** linking replies and GenAI help.
+- **What it builds:** reading mail files (4C.8), refusing a mail already registered and spotting its replies and forwards (4C.9 to 4C.13), and uploading attachments and inline images to the new issue (4C.14) and showing the pictures at their place in the description (4C.14c). **Optional, not done:** the Jira field `메일 Message-ID` (4C.4, 4C.5). **Planned:** linking replies and GenAI help.
 - **How it behaves:** the groupware webmail and classic Outlook each give a mail file; Outlook forwards point to the first mail in `In-Reply-To` and `References`; groupware replies and forwards carry no reply headers but quote the first mail in a fixed block.
 - Requirements are ML-01 to ML-10 in the [requirements](../requirements.md#1a-mail-file-intake); the flow is in the [MVP design, 2A](../mvp-design.md#2a-mail-file-intake-designed-not-built).
 - Use synthetic mails only: send them between your own accounts, write no customer names, and never copy real header values (they contain internal domains) into chat, Jira comments or this repository.
@@ -154,7 +154,7 @@
 
 - **Where:** the paste page of [step 2B.8b](phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows), then n8n.
 - **Do:** paste `opsflow-intake-mail-check-api` and `opsflow-intake-attach-api` as two workflows and **Publish** both with **Version name** `v1.0.0 - 최초 배포`. If you pasted the submit API in 4B.1b, 4C.11 is already done. Go to **4C.12**, and in 4C.14 start from item 2.
-- **Success:** 7 and 11 nodes, no red warning, both published.
+- **Success:** 7 and 19 nodes, no red warning, both published.
 - **If it fails:** see the red-warning notes in [step 2B.8b](phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows).
 
 ### 4C.10 Build the mail-check API
@@ -286,9 +286,10 @@
      - **If** `If - 첨부 요청 통과`: `{{ $json.ok }}` *is true*; **false** → **Respond to Webhook** `Respond - 첨부 검증 실패`, `400`, body `{{ JSON.stringify({ status: "invalid", errors: $json.errors }) }}`.
      - **Postgres** `Postgres - 첨부 대상 확인` (same credential as `Postgres - 접수 ID 선점`): **Query** from `SELECT EXISTS` in [`attach-target.sql`](../../workflows/opsflow-intake-attach-api/attach-target.sql), **Query Parameters** `{{ [ $json.intake_id, $json.jira_key ] }}`.
      - **If** `If - 첨부 대상 맞음`: `{{ $json.allowed }}` *is true*; **false** → **Respond to Webhook** `Respond - 첨부 대상 아님`, `403`, body `{{ JSON.stringify({ status: "forbidden" }) }}`.
+     - **If** `If - 파일 첨부 요청`: `{{ $('Code - 첨부 요청 검증').first().json.mode === 'file' }}` *is true*. The **false** output shows the mail's pictures in the description (4C.14c); its nodes are quickest to get by pasting the workflow (4C.9b).
      - **Code** `Code - 첨부 파일 꺼내기`: [`code-attach-file.js`](../../workflows/opsflow-intake-attach-api/code-attach-file.js).
      - **HTTP Request** `Jira - 첨부 추가`: the easiest way is to copy `Jira - 이슈 생성` from the submit workflow (Ctrl+C, Ctrl+V), rename it, and change it so the same Basic Auth credential `opsflow-jira-bot-work` is reused. **Method** `POST`; **URL** (Expression) `<JIRA_API_BASE>/rest/api/3/issue/{{ $json.jira_key }}/attachments`; **Send Headers** on, `X-Atlassian-Token` = `no-check`; **Body Content Type** *Form-Data* with one parameter: **Parameter Type** *n8n Binary File*, **Name** `file`, **Input Data Field Name** `data`; **Settings** → **On Error** *Continue (using error output)*. The built-in **Jira Software** node is not used because it takes a different credential type (site URL and API token) from the Basic Auth credential that `Jira - 이슈 생성` uses through `<JIRA_API_BASE>`.
-     - Success output → **Respond to Webhook** `Respond - 첨부 완료`, `200`, body `{{ JSON.stringify({ status: "ok", jira_key: $('Code - 첨부 파일 꺼내기').first().json.jira_key, file_name: $('Code - 첨부 파일 꺼내기').first().json.file_name }) }}`; error output → `Respond - 첨부 실패`, `502`, body `{{ JSON.stringify({ status: "jira_error" }) }}`.
+     - Success output → **Respond to Webhook** `Respond - 첨부 완료`, `200`, body `{{ JSON.stringify({ status: "ok", jira_key: $('Code - 첨부 파일 꺼내기').first().json.jira_key, file_name: $('Code - 첨부 파일 꺼내기').first().json.file_name, attachment_id: $json.id }) }}`; error output → `Respond - 첨부 실패`, `502`, body `{{ JSON.stringify({ status: "jira_error" }) }}`.
      - **Publish**: **Version name** `v1.0.0 - 메일 첨부 업로드 API 추가`, **Describe changes** `Webhook·검증·첨부 대상 확인·파일 꺼내기·Jira 첨부 추가(HTTP Request)·응답 노드 구성`.
      > **Note** `<JIRA_API_BASE>` is `https://api.atlassian.com/ex/jira/<CLOUD_ID>` and `opsflow-jira-bot-work` is the Basic Auth credential of `Jira - 이슈 생성`; see [Phase 2B, steps 2B.5 and 2B.8](phase-2b.md#2b5-find-the-cloud-id). Copying the node keeps both, so nothing has to be typed again.
   2. Check that the path reaches n8n. nginx already serves it (`location = /api/intake/v1/attach`, POST only, 16 MB).
@@ -321,6 +322,34 @@
 
 > **Note:** ordinary attachments such as documents are always listed, even when they came with a forwarded mail: a mail file does not say which mail in the chain they belong to.
 
+### 4C.14c Show the pictures of the mail in place
+
+- **Where:** Jira, then n8n → `opsflow-intake-attach-api`, then the VM shell and the browser.
+- **Do:** pictures of the mail body and signature appear in the Jira description, below the divider, at the place they had in the mail. Files such as Excel, PPT or logs stay attachments only. The page puts a line such as `[사진 1: image001.png]` at each place; Jira can show a picture only after it is uploaded, so when all files are up the page calls the attach API once more and the workflow swaps those lines for the pictures.
+  1. Jira → the request space → **Space settings** → **Permissions**: *Edit issues* includes the role of `opsflow-bot`.
+  2. If you pasted the current 19-node workflow in 4C.9b, go to item 4. Otherwise open [`setup.html`](../../workflows/setup.html) as in [step 2B.8b](phase-2b.md#2b8b-enter-your-values-and-copy-the-workflows), fill in **Jira Cloud ID** and press **복사** next to `opsflow-intake-attach-api`. This workflow needs no other value.
+  3. n8n → open the existing `opsflow-intake-attach-api`. Click the empty canvas, press **Ctrl+A** and **Delete**, then **Ctrl+V**. Check that every node has its credential, then **Publish**: **Version name** `v1.1.0 - 메일 본문 사진을 설명 제자리에 표시`, **Describe changes** `If - 파일 첨부 요청과 사진 표시 노드 6개 추가, 첨부 요청 검증·첨부 완료 응답 수정`.
+  4. Deploy the page files with the block of [Apply a change from GitHub](../operations-runbook.md#apply-a-change-from-github), after n8n, and press Ctrl+Shift+R.
+
+  The added nodes, all on the **false** output of `If - 파일 첨부 요청`:
+
+  | Node | What it does |
+  | --- | --- |
+  | `Jira - 이슈 설명 조회` | Reads the description and the attachment list of the issue |
+  | `Code - 표시할 사진 고르기` | Keeps only pictures attached to this issue ([`code-picture-select.js`](../../workflows/opsflow-intake-attach-api/code-picture-select.js)) |
+  | `Jira - 사진 위치 조회` | Asks for the attachment content with **Follow Redirects** off, **Include Response Headers and Status** and **Never Error** on. Only the `Location` header is used; it carries the media ID that a description needs |
+  | `Code - 사진 넣은 설명 구성` | Swaps the lines for pictures and leaves the rest as it is ([`code-picture-description.js`](../../workflows/opsflow-intake-attach-api/code-picture-description.js)) |
+  | `Jira - 설명 수정` | Saves the description once |
+  | `Respond - 사진 표시 완료`, `Respond - 사진 표시 실패` | `200` with the number of pictures placed, or `502` |
+
+- **Paste:** nothing besides the workflow. Register [`reply-images.synthetic.eml`](../../fixtures/mail/reply-images.synthetic.eml) (tick the confirmation, since it is a reply).
+- **Success:** the result screen says *본문 사진 2개는 이슈 설명의 원래 자리에도 넣었습니다*. In Jira the two small squares appear in the source text below *화면을 첨부합니다.*, and both files are in the attachments.
+- **If it fails:** the issue and its attachments are safe; the description keeps the `[사진 1: …]` lines. Open **Executions** and look at the last run.
+  - The result screen says pictures were not placed and the run stops at `Respond - 첨부 검증 실패`: n8n still has the old workflow. Repeat items 2 and 3.
+  - `Jira - 설명 수정` returns `403`: *Edit issues* is missing (item 1). `400`: read the message; Jira refused the description.
+  - `Code - 사진 넣은 설명 구성` says *사진의 미디어 ID를 찾지 못했습니다*: open `Jira - 사진 위치 조회`. The status must be `303` with a `location` header. If it is `200`, **Follow Redirects** is on.
+  - Only some mails: EMF, TIFF and pictures a mail links from a web address are not placed. Pictures whose place cannot be told stay attachments, without a line.
+
 ### Remaining build steps (planned)
 
 1. **Jira mail field** (after 4C.4 and 4C.5): replace `<CF_MAIL_MESSAGE_ID>` in `Code - Jira 등록 데이터 구성`.
@@ -342,7 +371,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 ### 범위
 
-- **만드는 것:** 메일 파일 읽기(4C.8), 이미 등록된 메일 거절과 회신·전달 알아보기(4C.9~4C.13), 첨부와 본문 이미지를 새 이슈에 올리기(4C.14). **선택, 미실시:** Jira `메일 Message-ID` 필드(4C.4·4C.5). **계획:** 회신 연결, GenAI 보조.
+- **만드는 것:** 메일 파일 읽기(4C.8), 이미 등록된 메일 거절과 회신·전달 알아보기(4C.9~4C.13), 첨부와 본문 이미지를 새 이슈에 올리고(4C.14) 사진을 설명의 제자리에 보이기(4C.14c). **선택, 미실시:** Jira `메일 Message-ID` 필드(4C.4·4C.5). **계획:** 회신 연결, GenAI 보조.
 - **동작:** 그룹웨어 웹메일과 클래식 Outlook 모두 메일 파일을 받을 수 있음. Outlook 전달은 `In-Reply-To`·`References`로 첫 메일을 가리킴. 그룹웨어 회신·전달은 회신 헤더가 없지만 정해진 블록으로 첫 메일을 인용함.
 - 요구사항은 [요구사항](../requirements.md#1a-메일-파일-접수)의 ML-01~10, 흐름은 [MVP 설계 2A](../mvp-design.md#2a-메일-파일-접수-설계-미구축)에 있습니다.
 - 가상 메일만 씁니다. 본인 계정끼리 주고받고, 고객사 이름을 쓰지 않으며, 실제 헤더 값(내부 도메인 포함)을 채팅, Jira 댓글, 이 저장소에 옮기지 않습니다.
@@ -492,7 +521,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 - **화면:** Phase 2B [2B.8b](phase-2b.md#2b8b-값을-넣고-워크플로-복사하기)의 붙여 넣기 화면, 이어서 n8n.
 - **할 일:** `opsflow-intake-mail-check-api`와 `opsflow-intake-attach-api`를 워크플로 두 개로 붙여 넣고 각각 **Version name** `v1.0.0 - 최초 배포`로 **Publish**합니다. 4B.1b에서 등록 API를 붙여 넣었다면 4C.11은 이미 되어 있습니다. **4C.12**로 가고, 4C.14는 2번부터 합니다.
-- **성공 시:** 노드 7개와 11개, 빨간 경고 없음, 둘 다 Publish됨.
+- **성공 시:** 노드 7개와 19개, 빨간 경고 없음, 둘 다 Publish됨.
 - **실패 시 확인:** [2B.8b](phase-2b.md#2b8b-값을-넣고-워크플로-복사하기)의 빨간 경고 설명을 봅니다.
 
 #### 4C.10 메일 확인 API 만들기
@@ -624,9 +653,10 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
      - **If** `If - 첨부 요청 통과`: `{{ $json.ok }}` *is true*. **false** → **Respond to Webhook** `Respond - 첨부 검증 실패`, `400`, 본문 `{{ JSON.stringify({ status: "invalid", errors: $json.errors }) }}`.
      - **Postgres** `Postgres - 첨부 대상 확인`(`Postgres - 접수 ID 선점`과 같은 자격 증명): **Query**는 [`attach-target.sql`](../../workflows/opsflow-intake-attach-api/attach-target.sql)의 `SELECT EXISTS`부터, **Query Parameters** `{{ [ $json.intake_id, $json.jira_key ] }}`.
      - **If** `If - 첨부 대상 맞음`: `{{ $json.allowed }}` *is true*. **false** → **Respond to Webhook** `Respond - 첨부 대상 아님`, `403`, 본문 `{{ JSON.stringify({ status: "forbidden" }) }}`.
+     - **If** `If - 파일 첨부 요청`: `{{ $('Code - 첨부 요청 검증').first().json.mode === 'file' }}` *is true*. **false** 출력은 메일 사진을 설명에 넣는 쪽입니다(4C.14c). 그 노드들은 워크플로를 붙여 넣는 방법(4C.9b)이 가장 빠릅니다.
      - **Code** `Code - 첨부 파일 꺼내기`: [`code-attach-file.js`](../../workflows/opsflow-intake-attach-api/code-attach-file.js).
      - **HTTP Request** `Jira - 첨부 추가`: 등록 워크플로의 `Jira - 이슈 생성`을 복사해(Ctrl+C, Ctrl+V) 이름을 바꾸고 아래만 고치면 같은 Basic Auth 자격 증명 `opsflow-jira-bot-work`을 그대로 씁니다. **Method** `POST`, **URL**(Expression) `<JIRA_API_BASE>/rest/api/3/issue/{{ $json.jira_key }}/attachments`, **Send Headers** 켜기 `X-Atlassian-Token` = `no-check`, **Body Content Type** *Form-Data*에 파라미터 하나: **Parameter Type** *n8n Binary File*, **Name** `file`, **Input Data Field Name** `data`. **Settings** → **On Error** *Continue (using error output)*. 기본 **Jira Software** 노드는 쓰지 않습니다. 그 노드는 사이트 주소와 API 토큰을 받는 다른 종류의 자격 증명을 써서, `<JIRA_API_BASE>`로 부르는 `Jira - 이슈 생성`의 Basic Auth 자격 증명을 고를 수 없습니다.
-     - 성공 출력 → **Respond to Webhook** `Respond - 첨부 완료`, `200`, 본문 `{{ JSON.stringify({ status: "ok", jira_key: $('Code - 첨부 파일 꺼내기').first().json.jira_key, file_name: $('Code - 첨부 파일 꺼내기').first().json.file_name }) }}`. 오류 출력 → `Respond - 첨부 실패`, `502`, 본문 `{{ JSON.stringify({ status: "jira_error" }) }}`.
+     - 성공 출력 → **Respond to Webhook** `Respond - 첨부 완료`, `200`, 본문 `{{ JSON.stringify({ status: "ok", jira_key: $('Code - 첨부 파일 꺼내기').first().json.jira_key, file_name: $('Code - 첨부 파일 꺼내기').first().json.file_name, attachment_id: $json.id }) }}`. 오류 출력 → `Respond - 첨부 실패`, `502`, 본문 `{{ JSON.stringify({ status: "jira_error" }) }}`.
      - **Publish**: **Version name** `v1.0.0 - 메일 첨부 업로드 API 추가`, **Describe changes** `Webhook·검증·첨부 대상 확인·파일 꺼내기·Jira 첨부 추가(HTTP Request)·응답 노드 구성`.
      > **참고** `<JIRA_API_BASE>`는 `https://api.atlassian.com/ex/jira/<CLOUD_ID>`, `opsflow-jira-bot-work`은 `Jira - 이슈 생성`의 Basic Auth 자격 증명입니다. [Phase 2B의 2B.5·2B.8](phase-2b.md#2b5-find-the-cloud-id)에서 확인합니다. 노드를 복사하면 둘 다 그대로 남아 다시 입력할 필요가 없습니다.
   2. 경로가 n8n까지 가는지 확인합니다. nginx에는 이미 들어 있습니다(`location = /api/intake/v1/attach`, POST만, 16MB).
@@ -659,6 +689,34 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 
 > **참고:** 문서 같은 일반 첨부는 전달된 메일에서 온 것이라도 늘 목록에 나옵니다. 메일 파일에는 그 첨부가 어느 메일의 것인지 적혀 있지 않습니다.
 
+#### 4C.14c 메일 사진을 원래 자리에 보이기
+
+- **화면:** Jira, 이어서 n8n → `opsflow-intake-attach-api`, VM 셸과 브라우저.
+- **할 일:** 메일 본문과 서명의 사진이 Jira 설명의 구분선 아래 원문에서 메일에 있던 자리에 보입니다. 엑셀, PPT, 로그 같은 파일은 첨부로만 둡니다. 페이지는 사진 자리마다 `[사진 1: image001.png]` 같은 줄을 넣어 등록합니다. Jira는 사진을 올린 뒤에야 설명에 보여 줄 수 있어서, 파일을 다 올리면 페이지가 첨부 API를 한 번 더 부르고 워크플로가 그 줄을 사진으로 바꿉니다.
+  1. Jira → 요청 스페이스 → **Space settings** → **Permissions**: *Edit issues*에 `opsflow-bot`의 역할이 있는지 봅니다.
+  2. 4C.9b에서 노드 19개인 지금 워크플로를 붙여 넣었다면 4번으로 갑니다. 아니면 [2B.8b](phase-2b.md#2b8b-값을-넣고-워크플로-복사하기)처럼 [`setup.html`](../../workflows/setup.html)을 열어 **Jira Cloud ID**를 넣고 `opsflow-intake-attach-api`의 **복사**를 누릅니다. 이 워크플로에는 다른 값이 필요 없습니다.
+  3. n8n에서 기존 `opsflow-intake-attach-api`를 엽니다. 빈 캔버스를 누르고 **Ctrl+A**, **Delete**, **Ctrl+V**를 차례로 누릅니다. 모든 노드에 자격 증명이 붙었는지 보고 **Publish**합니다. **Version name** `v1.1.0 - 메일 본문 사진을 설명 제자리에 표시`, **Describe changes** `If - 파일 첨부 요청과 사진 표시 노드 6개 추가, 첨부 요청 검증·첨부 완료 응답 수정`.
+  4. n8n을 먼저 바꾼 뒤 관리자 가이드의 [GitHub 변경 반영](../operations-runbook.md#github-변경-반영) 블록으로 페이지 파일을 배포하고 Ctrl+Shift+R을 누릅니다.
+
+  추가된 노드는 모두 `If - 파일 첨부 요청`의 **false** 출력에 있습니다.
+
+  | 노드 | 하는 일 |
+  | --- | --- |
+  | `Jira - 이슈 설명 조회` | 이슈의 설명과 첨부 목록을 읽음 |
+  | `Code - 표시할 사진 고르기` | 이 이슈에 붙은 사진만 남김([`code-picture-select.js`](../../workflows/opsflow-intake-attach-api/code-picture-select.js)) |
+  | `Jira - 사진 위치 조회` | **Follow Redirects**를 끄고 **Include Response Headers and Status**와 **Never Error**를 켠 채 첨부 내용을 요청. 설명에 필요한 미디어 ID가 든 `Location` 헤더만 씀 |
+  | `Code - 사진 넣은 설명 구성` | 표시 줄을 사진으로 바꾸고 나머지는 그대로 둠([`code-picture-description.js`](../../workflows/opsflow-intake-attach-api/code-picture-description.js)) |
+  | `Jira - 설명 수정` | 설명을 한 번 저장 |
+  | `Respond - 사진 표시 완료`, `Respond - 사진 표시 실패` | 넣은 사진 수와 `200`, 또는 `502` |
+
+- **붙여 넣을 내용:** 워크플로 말고는 없습니다. [`reply-images.synthetic.eml`](../../fixtures/mail/reply-images.synthetic.eml)을 등록합니다(회신 메일이라 확인란을 체크).
+- **성공 시:** 결과 화면에 *본문 사진 2개는 이슈 설명의 원래 자리에도 넣었습니다*가 보입니다. Jira에서는 원문의 *화면을 첨부합니다.* 아래에 작은 네모 사진 두 개가 보이고, 첨부에도 두 파일이 있습니다.
+- **실패 시 확인:** 이슈와 첨부는 그대로이고, 설명에는 `[사진 1: …]` 줄이 남습니다. **Executions**에서 마지막 실행을 엽니다.
+  - 결과 화면에 설명에 넣지 못했다고 나오고 실행이 `Respond - 첨부 검증 실패`에서 끝남: n8n이 예전 워크플로입니다. 2~3번을 다시 합니다.
+  - `Jira - 설명 수정`이 `403`: *Edit issues* 권한이 없습니다(1번). `400`: Jira가 설명을 거절했으니 메시지를 읽습니다.
+  - `Code - 사진 넣은 설명 구성`에 *사진의 미디어 ID를 찾지 못했습니다*: `Jira - 사진 위치 조회`를 엽니다. 상태가 `303`이고 `location` 헤더가 있어야 합니다. `200`이면 **Follow Redirects**가 켜져 있습니다.
+  - 일부 메일만 안 됨: EMF·TIFF와, 메일이 웹 주소로 연결한 사진은 넣지 않습니다. 자리를 알 수 없는 사진은 표시 줄 없이 첨부로만 남습니다.
+
 #### 남은 구축 단계 (계획)
 
 1. **Jira 메일 필드**(4C.4·4C.5 뒤): `Code - Jira 등록 데이터 구성`의 `<CF_MAIL_MESSAGE_ID>`를 바꿉니다.
@@ -681,5 +739,7 @@ With synthetic mails, a first mail creates one issue with its files; a reply or 
 - [RFC 5322: Internet Message Format (Message-ID, In-Reply-To, References)](https://www.rfc-editor.org/rfc/rfc5322#section-3.6.4)
 - [Atlassian: Add an attachment to a Jira Cloud work item with the REST API](https://support.atlassian.com/jira/kb/how-to-add-an-attachment-to-a-jira-cloud-issue-using-rest-api/)
 - [Jira Cloud REST API v3: Issue attachments (required scopes)](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/)
+- [Atlassian Document Format: media](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/media/)
+- [Atlassian Community: Linking inline image to attachment using API](https://community.atlassian.com/t5/Jira-questions/Linking-inline-image-to-attachment-using-API/qaq-p/1980564)
 - [postal-mime (npm)](https://www.npmjs.com/package/postal-mime)
 - [@kenjiuno/msgreader (npm)](https://www.npmjs.com/package/@kenjiuno/msgreader), [@kenjiuno/decompressrtf (npm)](https://www.npmjs.com/package/@kenjiuno/decompressrtf)

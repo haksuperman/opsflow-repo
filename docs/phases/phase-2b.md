@@ -129,7 +129,7 @@
 - **Where:** Atlassian Administration (`admin.atlassian.com`) → **Directory** → **Service accounts**, then Jira.
 - **Do:**
   1. **Create service account**: name `opsflow-bot` (this name appears as reporter and attachment uploader); description `OpsFlow n8n 연동용. 담당: <OWNER_TEAM>`. App access: **Jira** with the role **User** only, never App Admin.
-  2. Jira → the request space → **Space settings** → **Access** → **Add people**: add `opsflow-bot` with the space's member role, not the admin role. In **Space settings** → **Permissions**, check that this role has *Browse projects*, *Create issues* and *Create attachments*.
+  2. Jira → the request space → **Space settings** → **Access** → **Add people**: add `opsflow-bot` with the space's member role, not the admin role. In **Space settings** → **Permissions**, check that this role has *Browse projects*, *Create issues*, *Edit issues* and *Create attachments*.
   3. Jira → **⚙ Settings** → **System** → **Global permissions**: check that a group `opsflow-bot` belongs to has *Browse users and groups*; the group lookup needs it. In Atlassian Administration, `opsflow-bot` → **Groups** shows its groups.
   4. `opsflow-bot` → **Create credentials**: create two API tokens with the same expiry, and paste each straight into its n8n credential in 2B.8.
 
@@ -347,7 +347,7 @@ The `작업` type and the fields of step 2B.3 are readable in create metadata, t
 - **화면:** Atlassian Administration(`admin.atlassian.com`) → **Directory** → **Service accounts**, 이어서 Jira.
 - **할 일:**
   1. **Create service account**: 이름 `opsflow-bot`(이 이름이 보고자와 첨부 올린 사람으로 보입니다). 설명 `OpsFlow n8n 연동용. 담당: <OWNER_TEAM>`. 앱 접근은 **Jira**에 역할 **User**만 줍니다. App Admin은 주지 않습니다.
-  2. Jira → 요청 스페이스 → **Space settings** → **Access** → **Add people**: `opsflow-bot`을 스페이스의 구성원 역할로 추가합니다. 관리자 역할은 주지 않습니다. **Space settings** → **Permissions**에서 이 역할에 *Browse projects*, *Create issues*, *Create attachments*가 있는지 확인합니다.
+  2. Jira → 요청 스페이스 → **Space settings** → **Access** → **Add people**: `opsflow-bot`을 스페이스의 구성원 역할로 추가합니다. 관리자 역할은 주지 않습니다. **Space settings** → **Permissions**에서 이 역할에 *Browse projects*, *Create issues*, *Edit issues*, *Create attachments*가 있는지 확인합니다.
   3. Jira → **⚙ Settings** → **System** → **Global permissions**: `opsflow-bot`이 속한 그룹에 *사용자와 그룹 찾아보기*(Browse users and groups)가 있는지 확인합니다. 그룹 조회에 필요합니다. 소속 그룹은 Atlassian Administration의 `opsflow-bot` → **Groups**에서 봅니다.
   4. `opsflow-bot` → **자격 증명 만들기**(Create credentials): 만료일이 같은 API 토큰 두 개를 만들고, 각각 2B.8의 n8n 자격 증명에 바로 붙여 넣습니다.
 

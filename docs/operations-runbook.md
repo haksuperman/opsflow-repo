@@ -650,7 +650,7 @@ OpsFlow fills these fields when it creates an issue (type `작업`). All of them
 | 소통 타이틀 | What to search for in the original channel: the subject for a mail file, the key and title for a JSM request. Empty for 메신저, 유선 and pasted mail |
 | Attachments | Files in the mail, JSM request attachments, files added by hand. Pictures found only in an earlier mail are left out unless the engineer includes the quoted mails |
 
-- **Source text in 설명:** normal text, so tables and pictures can be added in Jira. Text copied from a spreadsheet becomes a table. Very long text or a large table stays in a code block because of Jira's length limit; that is not an error. Issues registered before 2026-12-24 keep the code block.
+- **Source text in 설명:** normal text, so tables and pictures can be added in Jira. Text copied from a spreadsheet becomes a table. Very long text or a large table stays in a code block because of Jira's length limit; that is not an error. Pictures in a mail's body and signature are shown at their place. A line such as `[사진 1: image001.png]` left in the text means that picture could not be placed: it is in the attachments. If this happens on every mail, open n8n → **Executions** → `opsflow-intake-attach-api` and read the red node; `403` at `Jira - 설명 수정` means `opsflow-bot` lacks *Edit issues* in the space permissions.
 - **소통 타이틀 field:** do not delete it in Jira or take it off the create screen: registration from a mail file or a JSM request then fails.
 - **완료일 field:** OpsFlow does not fill it. A person enters it before completing the issue, and a Jira workflow rule stops the change to *완료* while it is empty ([Phase 2B, step 2B.3b](phases/phase-2b.md#2b3b-require-완료일-before-an-issue-is-completed-optional)). Do not mark the field itself as **필수** (Required): registration can then fail.
 - **You may change** the name of a field.
@@ -1334,7 +1334,7 @@ OpsFlow가 이슈(유형 `작업`)를 만들 때 채우는 필드입니다. 모�
 | 소통 타이틀 | 소통 채널에서 원본을 찾을 때 쓰는 값. 메일 파일은 메일 제목, JSM은 요청 번호와 제목. 메신저, 유선, 붙여 넣은 메일은 비움 |
 | 첨부 | 메일에 든 파일, JSM 요청 첨부, 직접 올린 파일. 이전 메일에만 있는 사진은 엔지니어가 이전 메일 인용을 넣을 때만 올림 |
 
-- **설명의 원문:** 일반 본문이라 Jira에서 표와 사진을 넣을 수 있습니다. 엑셀에서 복사한 표는 표로 들어갑니다. 아주 긴 원문이나 큰 표는 Jira 글자 수 한도 때문에 코드 블록으로 들어가며, 오류가 아닙니다. 2026-12-24 전에 등록한 이슈는 코드 블록 그대로입니다.
+- **설명의 원문:** 일반 본문이라 Jira에서 표와 사진을 넣을 수 있습니다. 엑셀에서 복사한 표는 표로 들어갑니다. 아주 긴 원문이나 큰 표는 Jira 글자 수 한도 때문에 코드 블록으로 들어가며, 오류가 아닙니다. 메일 본문과 서명의 사진은 원래 자리에 보입니다. 원문에 `[사진 1: image001.png]` 같은 줄이 남아 있으면 그 사진을 자리에 넣지 못한 것이고, 사진은 첨부에 있습니다. 모든 메일에서 그러면 n8n → **Executions** → `opsflow-intake-attach-api`에서 빨간 노드를 봅니다. `Jira - 설명 수정`의 `403`은 스페이스 권한에서 `opsflow-bot`에 *Edit issues*가 없다는 뜻입니다.
 - **소통 타이틀 필드:** Jira에서 지우거나 생성 화면에서 빼지 않습니다. 그러면 메일 파일과 JSM 요청 등록이 실패합니다.
 - **완료일 필드:** OpsFlow가 채우지 않습니다. 이슈를 완료하기 전에 사람이 넣고, 비어 있으면 Jira 워크플로 규칙이 *완료*로 바꾸는 것을 막습니다([Phase 2B의 2B.3b](phases/phase-2b.md#2b3b-완료할-때-완료일을-꼭-넣게-하기-선택)). 필드 자체를 **필수**로 하지 않습니다. 등록이 실패할 수 있습니다.
 - **바꿔도 되는 것:** 필드 이름.

@@ -17,7 +17,7 @@ The node-by-node explanation is in the [phase guides](../docs/phases/README.md).
 | --- | --- | --- |
 | `opsflow-intake-draft-api` | AI draft of title, summary, customer and origin; team member list for the assignee field | Webhook `opsflow/intake/v1/draft` |
 | `opsflow-intake-submit-api` | Creates the Jira issue in the operations space; blocks a duplicate for the same mail or JSM request | Webhook `opsflow/intake/v1/submit` |
-| `opsflow-intake-attach-api` | Uploads attachments to issues OpsFlow created | Webhook `opsflow/intake/v1/attach` |
+| `opsflow-intake-attach-api` | Uploads attachments to issues OpsFlow created and shows mail pictures at their place in the description | Webhook `opsflow/intake/v1/attach` |
 | `opsflow-intake-mail-check-api` | Tells whether an uploaded mail is already registered (read-only) | Webhook `opsflow/intake/v1/mail-check` |
 | `opsflow-followup-alert` | Morning briefing with a fresh AI judgement each day, posted to each customer's Slack channel | Schedule, 09:00 KST business days |
 | `opsflow-followup-checkpoint` | Daytime check, replying under the morning briefing for issues that have not moved | Schedule, 14:00 KST business days |
@@ -79,7 +79,7 @@ n8n 워크플로 8개를 만드는 데 필요한 파일입니다. 실제 값, �
 | --- | --- | --- |
 | `opsflow-intake-draft-api` | AI가 제목, 요약, 고객사, 발생 경로 초안 작성. 담당자 칸의 팀원 목록 | Webhook `opsflow/intake/v1/draft` |
 | `opsflow-intake-submit-api` | 운영 Jira 스페이스에 이슈 생성. 같은 메일·JSM 요청의 중복 등록 차단 | Webhook `opsflow/intake/v1/submit` |
-| `opsflow-intake-attach-api` | OpsFlow가 만든 이슈에 첨부 파일 업로드 | Webhook `opsflow/intake/v1/attach` |
+| `opsflow-intake-attach-api` | OpsFlow가 만든 이슈에 첨부 파일 업로드, 메일 사진을 설명의 제자리에 표시 | Webhook `opsflow/intake/v1/attach` |
 | `opsflow-intake-mail-check-api` | 올린 메일이 이미 등록됐는지 확인(읽기만) | Webhook `opsflow/intake/v1/mail-check` |
 | `opsflow-followup-alert` | 아침 브리핑. 매일 AI가 새로 판단해 고객사별 Slack 채널에 게시 | 스케줄, 영업일 09:00(KST) |
 | `opsflow-followup-checkpoint` | 업무 중 확인. 움직임 없는 이슈를 아침 브리핑 아래 답글로 알림 | 스케줄, 영업일 14:00(KST) |

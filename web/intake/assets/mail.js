@@ -190,24 +190,155 @@
     return doc.body.textContent;
   }
 
+  const imagesIn = s => [...s.matchAll(IMG)].map(m => m[1]);
+
   // 이전 메일 부분에만 나오는 사진의 cid. 경계를 확실히 찾지 못하면 빈 집합(모두 올린다).
   function quotedImages(html, text, fallbackSubject) {
-    const marked = htmlWithImages(html);
-    const plain = String(text || "").replace(/\[cid:([^\]\s]+)\]/gi, (m, id) => "\uE000" + cidKey(id) + "\uE001");
-    for (const source of [marked, plain]) {
+    for (const source of [htmlWithImages(html), plainWithImages(text)]) {
       if (source.search(IMG) < 0) continue;
-      const body = splitBody(source.split(CUT).join(""), fallbackSubject);
-      let fresh = body.fresh, quoted = body.quoted;
-      if (!quoted) {
-        const at = source.indexOf(CUT);
-        if (at < 0) continue;
-        fresh = source.slice(0, at); quoted = source.slice(at);
-      }
-      const seen = s => [...s.matchAll(IMG)].map(m => m[1]);
-      const keep = new Set(seen(fresh));
-      return new Set(seen(quoted).filter(id => !keep.has(id)));
+      const part = imageParts(source, fallbackSubject);
+      if (!part) continue;
+      const keep = new Set(imagesIn(part.fresh));
+      return new Set(imagesIn(part.quoted).filter(id => !keep.has(id)));
     }
     return new Set();
+  }
+
+  // Outlook은 텍스트 본문에도 사진 자리를 [cid:…]로 남긴다.
+  function plainWithImages(text) {
+    return String(text || "").replace(/\[cid:([^\]\s]+)\]/gi, (m, id) => "\uE000" + cidKey(id) + "\uE001");
+  }
+
+  // 사진 자리가 표시된 글을 새로 쓴 부분과 이전 메일로 나눈다. 경계를 찾지 못하면 null.
+  function imageParts(source, fallbackSubject) {
+    const body = splitBody(source.split(CUT).join(""), fallbackSubject);
+    if (body.quoted) return body;
+    const at = source.indexOf(CUT);
+    return at < 0 ? null : { fresh: source.slice(0, at), quoted: source.slice(at + 1) };
+  }
+
+  // 본문 글에 사진 자리 표시(marks: cid → 「[사진 1: 이름]」)를 넣는다. 등록 뒤 n8n이 Jira 설명에서 이 표시를 사진으로 바꾼다.
+  // 표시는 한 줄을 혼자 차지한다. 자리를 찾지 못한 사진은 표시 없이 첨부로만 남는다.
+  function markBody(body, html, text, marks, fallbackSubject) {
+    if (!marks.size) return body;
+    const known = s => imagesIn(s).some(id => marks.has(id));
+    // 1) 텍스트 본문에 [cid:…]가 있으면 그 자리가 정확하다.
+    const plain = splitBody(plainWithImages(text), fallbackSubject);
+    if (known(plain.fresh) || known(plain.quoted)) {
+      const put = s => tidy(s.replace(IMG, (m, id) => marks.has(id) ? "\n" + marks.get(id) + "\n" : "[cid:" + id + "]"));
+      return { fresh: put(plain.fresh), quoted: put(plain.quoted), blocks: body.blocks };
+    }
+    // 2) 아니면 HTML 본문의 사진 앞뒤 글자로 텍스트 본문의 같은 자리를 찾는다.
+    const source = htmlWithImages(html);
+    if (!known(source)) return body;
+    if (!body.quoted) return { ...body, fresh: placeMarks(source, body.fresh, marks, true) };
+    const part = imageParts(source, fallbackSubject);
+    if (!part) return { ...body, fresh: placeMarks(source, body.fresh, marks, false) };
+    return { ...body, fresh: placeMarks(part.fresh, body.fresh, marks, true), quoted: placeMarks(part.quoted, body.quoted, marks, true) };
+  }
+
+  const tidy = s => s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
+  // source(사진 자리가 있는 HTML 글)와 text(같은 내용의 텍스트 본문)를 글자·숫자만 남겨 견준다.
+  // 줄바꿈, 빈칸, 굵게 표시처럼 메일 프로그램마다 다른 부분은 견주지 않는다. orEnd: 자리를 못 찾으면 맨 끝에 둔다.
+  function placeMarks(source, text, marks, orEnd) {
+    const letter = /[\p{L}\p{N}]/u;
+    let plain = "";
+    const spots = [];
+    for (const m of source.matchAll(/\uE000([^\uE001]*)\uE001|[^\uE000]/gu)) {
+      if (m[1] === undefined) { if (letter.test(m[0])) plain += m[0]; continue; }
+      if (!marks.has(m[1])) continue;
+      // 앞뒤로 글자가 이어지는 줄 중간의 사진(아이콘 등)만 줄을 나누고, 나머지는 줄 끝에 둔다.
+      const left = source.slice(source.lastIndexOf("\n", m.index) + 1, m.index).replace(IMG, "");
+      const right = source.slice(m.index + m[0].length).split("\n")[0].replace(IMG, "");
+      spots.push({ mark: marks.get(m[1]), at: plain.length, midLine: letter.test(left) && letter.test(right) });
+    }
+    // Gmail은 텍스트 본문의 사진 자리에 [image: 이름]을 남긴다. 개수가 같으면 그대로 바꾼다.
+    const holes = text.match(/\[image:[^\]\n]*\]/gi) || [];
+    if (holes.length && holes.length === imagesIn(source).length) {
+      const ids = imagesIn(source);
+      let n = 0;
+      return tidy(text.replace(/\[image:[^\]\n]*\]/gi, m => { const id = ids[n++]; return marks.has(id) ? "\n" + marks.get(id) + "\n" : m; }));
+    }
+    let bare = "";
+    const where = [];
+    let pos = 0;
+    for (const ch of text) { if (letter.test(ch)) { bare += ch; for (let i = 0; i < ch.length; i++) where.push(pos + i); } pos += ch.length; }
+    const nearest = (part, want) => {
+      let best = -1;
+      for (let i = bare.indexOf(part); i >= 0; i = bare.indexOf(part, i + 1)) if (best < 0 || Math.abs(i - want) < Math.abs(best - want)) best = i;
+      return best;
+    };
+    let floor = 0;
+    const puts = [];
+    for (const s of spots) {
+      let at = s.at === 0 ? 0 : -1;
+      for (const n of [40, 20, 10, 5]) {
+        if (at >= 0) break;
+        const before = plain.slice(Math.max(0, s.at - n), s.at);
+        const i = nearest(before, s.at - before.length);
+        if (i >= 0) {
+          at = where[i + before.length - 1] + 1;
+          if (!s.midLine) { const end = text.indexOf("\n", at); at = end < 0 ? text.length : end; }
+          else while (/[^\s\p{L}\p{N}\p{Cs}]/u.test(text[at] || "")) at++;
+          break;
+        }
+        const after = plain.slice(s.at, s.at + n);
+        const j = after.length >= 5 ? nearest(after, s.at) : -1;
+        if (j >= 0) { at = where[j]; if (!s.midLine) at = text.lastIndexOf("\n", at) + 1; }
+      }
+      if (at < 0) { if (!orEnd) continue; at = text.length; }
+      floor = Math.max(floor, at);
+      puts.push({ at: floor, mark: s.mark });
+    }
+    let out = "", from = 0;
+    for (const p of puts) { out += text.slice(from, p.at) + "\n" + p.mark + "\n"; from = p.at; }
+    return tidy(out + text.slice(from));
+  }
+
+  // 메일에 적힌 표시 너비(픽셀). 원본보다 작게 넣은 서명 로고 등을 같은 크기로 보이게 한다.
+  function shownWidths(html) {
+    const map = new Map();
+    if (!html || typeof DOMParser === "undefined") return map;
+    new DOMParser().parseFromString(String(html), "text/html").querySelectorAll("img").forEach(el => {
+      const src = el.getAttribute("src") || "";
+      if (!/^cid:/i.test(src)) return;
+      const css = /(?:^|;)\s*width\s*:\s*([\d.]+)(px|pt|in|cm)/i.exec(el.getAttribute("style") || "");
+      const attr = /^\s*(\d+)\s*(?:px)?\s*$/i.exec(el.getAttribute("width") || "");
+      const px = css ? css[1] * { px: 1, pt: 4 / 3, in: 96, cm: 96 / 2.54 }[css[2].toLowerCase()] : attr ? Number(attr[1]) : 0;
+      const id = cidKey(src.slice(4));
+      if (px >= 1) map.set(id, Math.max(map.get(id) || 0, Math.round(px)));
+    });
+    return map;
+  }
+
+  // 브라우저가 그릴 수 있는 사진만 크기를 잰다. EMF·TIFF처럼 못 그리는 파일은 크기가 없어 첨부로만 올린다.
+  async function measureImages(attachments) {
+    if (typeof createImageBitmap === "undefined") return;
+    for (const a of attachments) {
+      if (!a.blob || !a.cid || !isImage(a)) continue;
+      try {
+        const bmp = await createImageBitmap(a.blob);
+        a.pixels = { width: bmp.width, height: bmp.height };
+        bmp.close();
+      } catch { /* 첨부로만 올린다 */ }
+    }
+  }
+
+  const MAX_SHOWN = 760; // Jira 설명 칸 너비
+  // 본문에 보일 사진에 번호 표시와 크기를 붙이고 cid → 표시를 돌려준다. 눈에 안 보이는 추적용 점 그림은 뺀다.
+  function numberImages(attachments, html) {
+    const widths = shownWidths(html);
+    const marks = new Map();
+    for (const a of attachments) {
+      const id = cidKey(a.cid);
+      if (!a.pixels || !id || marks.has(id) || (a.pixels.width < 4 && a.pixels.height < 4)) continue;
+      const width = Math.min(MAX_SHOWN, widths.get(id) || a.pixels.width);
+      a.shown = { width, height: Math.max(1, Math.round(width * a.pixels.height / a.pixels.width)) };
+      a.mark = "[사진 " + (marks.size + 1) + ": " + (String(a.name).replace(/[\[\]\s]+/g, " ").trim().slice(-100) || "이미지") + "]";
+      marks.set(id, a.mark);
+    }
+    return marks;
   }
 
   // Outlook .msg는 HTML 본문을 RTF 안에 감싸 넣을 때가 많다(\fromhtml1). 감싼 HTML만 되돌린다.
@@ -322,7 +453,8 @@
 
   function finish(base) {
     const norm = normalizeSubject(base.subject);
-    const body = splitBody(base.text || htmlToText(base.html), norm.subject);
+    const plain = base.text || htmlToText(base.html);
+    const body = markBody(splitBody(plain, norm.subject), base.html, plain, numberImages(base.attachments || [], base.html), norm.subject);
     const sent = formatKst(base.date);
     // 화면에 이전 메일 인용이 있다고 나올 때만 가린다. 인용을 넣기로 체크하면 사진도 함께 올린다.
     const old = body.quoted ? quotedImages(base.html, base.text, norm.subject) : new Set();
@@ -370,6 +502,16 @@
   async function parseEml(buffer, file) {
     const { PostalMime } = await loadVendor();
     const m = await PostalMime.parse(buffer, { attachmentEncoding: "arraybuffer" });
+    const attachments = (m.attachments || []).map((a, i) => ({
+      name: a.filename || ("첨부 " + (i + 1)),
+      size: a.content ? a.content.byteLength : 0,
+      mime: a.mimeType || "",
+      inline: a.disposition === "inline" || a.related === true,
+      cid: a.contentId || "",
+      isMessage: a.mimeType === "message/rfc822",
+      blob: a.content ? new Blob([a.content], { type: a.mimeType || "application/octet-stream" }) : null
+    }));
+    await measureImages(attachments);
     return finish({
       format: "eml",
       file,
@@ -385,15 +527,7 @@
       references: ids(m.references),
       text: m.text,
       html: m.html,
-      attachments: (m.attachments || []).map((a, i) => ({
-        name: a.filename || ("첨부 " + (i + 1)),
-        size: a.content ? a.content.byteLength : 0,
-        mime: a.mimeType || "",
-        inline: a.disposition === "inline" || a.related === true,
-        cid: a.contentId || "",
-        isMessage: a.mimeType === "message/rfc822",
-        blob: a.content ? new Blob([a.content], { type: a.mimeType || "application/octet-stream" }) : null
-      }))
+      attachments
     });
   }
 
@@ -438,6 +572,16 @@
       .map(r => person({ name: r.name, address: r.smtpAddress || r.email }))
       .filter(Boolean);
     const dateText = headerValue(raw, "Date") || d.clientSubmitTime || d.messageDeliveryTime || d.creationTime || "";
+    const attachments = (d.attachments || []).map((a, i) => ({
+      name: a.fileName || a.fileNameShort || a.name || (a.innerMsgContent ? "첨부 메일 " + (i + 1) + ".msg" : "첨부 " + (i + 1)),
+      size: a.contentLength || 0,
+      mime: a.attachMimeTag || "",
+      inline: Boolean(a.attachmentHidden || a.pidContentId),
+      cid: a.pidContentId || "",
+      isMessage: Boolean(a.innerMsgContent),
+      blob: msgBlob(reader, a)
+    }));
+    await measureImages(attachments);
     return finish({
       format: "msg",
       file,
@@ -453,15 +597,7 @@
       references: ids(headerValue(raw, "References")),
       text: d.body || "",
       html: d.bodyHtml || (d.html ? decodeHtml(d.html) : "") || msgRtfHtml(d.compressedRtf, decompressRTF),
-      attachments: (d.attachments || []).map((a, i) => ({
-        name: a.fileName || a.fileNameShort || a.name || (a.innerMsgContent ? "첨부 메일 " + (i + 1) + ".msg" : "첨부 " + (i + 1)),
-        size: a.contentLength || 0,
-        mime: a.attachMimeTag || "",
-        inline: Boolean(a.attachmentHidden || a.pidContentId),
-        cid: a.pidContentId || "",
-        isMessage: Boolean(a.innerMsgContent),
-        blob: msgBlob(reader, a)
-      }))
+      attachments
     });
   }
 

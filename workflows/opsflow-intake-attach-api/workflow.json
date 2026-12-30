@@ -31,7 +31,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "// Code - 첨부 요청 검증 (opsflow-intake-attach-api)\n// Mode: Run Once for All Items, Language: JavaScript\n// 앞 노드: Webhook - 첨부 요청 수신 → (이 노드)\n// 접수 웹이 Jira 이슈를 만든 뒤 파일 하나씩 multipart로 보낸다: intake_id, jira_key, file.\n// 파일은 저장하지 않고 Jira 첨부로만 넘긴다(ML-10). 여기서는 값만 확인하고, 파일은 뒤의 노드가 Webhook에서 다시 꺼낸다.\nconst item = $(\"Webhook - 첨부 요청 수신\").first();\nconst body = item.json.body ?? {};\nconst str = v => typeof v === \"string\" ? v.trim() : \"\";\nconst errors = {};\n\nconst intake_id = str(body.intake_id);\nif (!/^opsflow-\\d+$/.test(intake_id)) errors.intake_id = \"접수 ID 형식이 올바르지 않습니다.\";\nconst jira_key = str(body.jira_key);\nif (!/^[A-Z][A-Z0-9_]{0,19}-\\d{1,9}$/.test(jira_key)) errors.jira_key = \"Jira 이슈 키 형식이 올바르지 않습니다.\";\n\n// multipart 파일 필드 이름은 n8n 버전에 따라 file, file0 등으로 들어온다. 첫 파일 하나만 쓴다.\nconst keys = Object.keys(item.binary ?? {});\nif (keys.length !== 1) errors.file = \"파일은 요청마다 하나씩 보내야 합니다.\";\nconst file = keys.length ? item.binary[keys[0]] : null;\n\nreturn [{ json: {\n  ok: Object.keys(errors).length === 0, errors,\n  intake_id, jira_key,\n  binary_key: keys[0] ?? \"\",\n  file_name: file?.fileName ?? \"\"\n} }];\n"
+        "jsCode": "// Code - 첨부 요청 검증 (opsflow-intake-attach-api)\n// Mode: Run Once for All Items, Language: JavaScript\n// 앞 노드: Webhook - 첨부 요청 수신 → (이 노드)\n// 접수 웹이 Jira 이슈를 만든 뒤 multipart로 보낸다. 요청은 두 가지다.\n//   파일 첨부(mode: file)          intake_id, jira_key, file (파일 하나씩)\n//   본문 사진 표시(mode: pictures)  intake_id, jira_key, pictures (사진을 다 올린 뒤 한 번)\n//     pictures: [{ id: Jira 첨부 ID, mark: \"[사진 1: 이름]\", width, height }]\n// 파일은 저장하지 않고 Jira 첨부로만 넘긴다(ML-10). 여기서는 값만 확인하고, 파일은 뒤의 노드가 Webhook에서 다시 꺼낸다.\nconst item = $(\"Webhook - 첨부 요청 수신\").first();\nconst body = item.json.body ?? {};\nconst str = v => typeof v === \"string\" ? v.trim() : \"\";\nconst errors = {};\n\nconst intake_id = str(body.intake_id);\nif (!/^opsflow-\\d+$/.test(intake_id)) errors.intake_id = \"접수 ID 형식이 올바르지 않습니다.\";\nconst jira_key = str(body.jira_key);\nif (!/^[A-Z][A-Z0-9_]{0,19}-\\d{1,9}$/.test(jira_key)) errors.jira_key = \"Jira 이슈 키 형식이 올바르지 않습니다.\";\n\nconst mode = body.pictures === undefined ? \"file\" : \"pictures\";\nconst keys = Object.keys(item.binary ?? {});\nlet pictures = [];\nif (mode === \"pictures\") {\n  try { pictures = JSON.parse(body.pictures); } catch { pictures = null; }\n  const size = n => Number.isInteger(n) && n >= 1 && n <= 10000;\n  const good = p => p && /^\\d{1,18}$/.test(p.id) && /^\\[사진 \\d{1,3}: [^\\[\\]\\n]{1,100}\\]$/.test(p.mark) && size(p.width) && size(p.height);\n  if (!Array.isArray(pictures) || !pictures.length || pictures.length > 100 || !pictures.every(good)) {\n    errors.pictures = \"본문 사진 정보가 올바르지 않습니다.\";\n    pictures = [];\n  }\n} else if (keys.length !== 1) {\n  // multipart 파일 필드 이름은 n8n 버전에 따라 file, file0 등으로 들어온다. 첫 파일 하나만 쓴다.\n  errors.file = \"파일은 요청마다 하나씩 보내야 합니다.\";\n}\nconst file = keys.length ? item.binary[keys[0]] : null;\n\nreturn [{ json: {\n  ok: Object.keys(errors).length === 0, errors,\n  mode, intake_id, jira_key,\n  pictures: pictures.map(p => ({ id: String(p.id), mark: p.mark, width: p.width, height: p.height })),\n  binary_key: keys[0] ?? \"\",\n  file_name: file?.fileName ?? \"\"\n} }];\n"
       },
       "position": [
         220,
@@ -131,11 +131,32 @@
     },
     {
       "id": "opsflow-intake-attach-api-6",
-      "name": "Code - 첨부 파일 꺼내기",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "name": "If - 파일 첨부 요청",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
       "parameters": {
-        "jsCode": "// Code - 첨부 파일 꺼내기 (opsflow-intake-attach-api)\n// Mode: Run Once for All Items, Language: JavaScript\n// 앞 노드: If - 첨부 대상 맞음(true) → (이 노드) → Jira - 첨부 추가\n// Postgres 노드를 지나면 파일(binary)이 떨어지므로 Webhook에서 다시 꺼내 이름을 data로 맞춘다.\nconst v = $(\"Code - 첨부 요청 검증\").first().json;\nconst file = $(\"Webhook - 첨부 요청 수신\").first().binary[v.binary_key];\nreturn [{ json: { jira_key: v.jira_key, intake_id: v.intake_id, file_name: file.fileName ?? \"\" }, binary: { data: file } }];\n"
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $('Code - 첨부 요청 검증').first().json.mode === 'file' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
       },
       "position": [
         1100,
@@ -144,6 +165,19 @@
     },
     {
       "id": "opsflow-intake-attach-api-7",
+      "name": "Code - 첨부 파일 꺼내기",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Code - 첨부 파일 꺼내기 (opsflow-intake-attach-api)\n// Mode: Run Once for All Items, Language: JavaScript\n// 앞 노드: If - 첨부 대상 맞음(true) → (이 노드) → Jira - 첨부 추가\n// Postgres 노드를 지나면 파일(binary)이 떨어지므로 Webhook에서 다시 꺼내 이름을 data로 맞춘다.\nconst v = $(\"Code - 첨부 요청 검증\").first().json;\nconst file = $(\"Webhook - 첨부 요청 수신\").first().binary[v.binary_key];\nreturn [{ json: { jira_key: v.jira_key, intake_id: v.intake_id, file_name: file.fileName ?? \"\" }, binary: { data: file } }];\n"
+      },
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-attach-api-8",
       "name": "Jira - 첨부 추가",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -182,29 +216,29 @@
       },
       "onError": "continueErrorOutput",
       "position": [
-        1320,
-        0
-      ]
-    },
-    {
-      "id": "opsflow-intake-attach-api-8",
-      "name": "Respond - 첨부 완료",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ status: \"ok\", jira_key: $('Code - 첨부 파일 꺼내기').first().json.jira_key, file_name: $('Code - 첨부 파일 꺼내기').first().json.file_name }) }}",
-        "options": {
-          "responseCode": 200
-        }
-      },
-      "position": [
         1540,
         0
       ]
     },
     {
       "id": "opsflow-intake-attach-api-9",
+      "name": "Respond - 첨부 완료",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"ok\", jira_key: $('Code - 첨부 파일 꺼내기').first().json.jira_key, file_name: $('Code - 첨부 파일 꺼내기').first().json.file_name, attachment_id: $json.id }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "id": "opsflow-intake-attach-api-10",
       "name": "Respond - 첨부 검증 실패",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -221,7 +255,7 @@
       ]
     },
     {
-      "id": "opsflow-intake-attach-api-10",
+      "id": "opsflow-intake-attach-api-11",
       "name": "Respond - 첨부 대상 아님",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -238,7 +272,140 @@
       ]
     },
     {
-      "id": "opsflow-intake-attach-api-11",
+      "id": "opsflow-intake-attach-api-12",
+      "name": "Jira - 이슈 설명 조회",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=<JIRA_API_BASE>/rest/api/3/issue/{{ $('Code - 첨부 요청 검증').first().json.jira_key }}?fields=description,attachment",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": null,
+          "name": "opsflow-jira-bot-work"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "position": [
+        1320,
+        400
+      ]
+    },
+    {
+      "id": "opsflow-intake-attach-api-13",
+      "name": "Code - 표시할 사진 고르기",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Code - 표시할 사진 고르기 (opsflow-intake-attach-api)\n// Mode: Run Once for All Items, Language: JavaScript\n// 앞 노드: Jira - 이슈 설명 조회 → (이 노드) → Jira - 사진 위치 조회(사진마다 한 번)\n// 이 이슈에 실제로 붙어 있는 첨부만 남긴다. 다른 이슈의 첨부 ID를 보내도 설명에 들어가지 않는다.\nconst issue = $input.first().json;\nconst mine = new Set((issue.fields?.attachment ?? []).map(a => String(a.id)));\nconst list = $(\"Code - 첨부 요청 검증\").first().json.pictures.filter(p => mine.has(p.id));\nif (!list.length) throw new Error(\"이 이슈에 붙어 있는 사진이 없습니다.\");\nreturn list.map(p => ({ json: p }));\n"
+      },
+      "onError": "continueErrorOutput",
+      "position": [
+        1540,
+        400
+      ]
+    },
+    {
+      "id": "opsflow-intake-attach-api-14",
+      "name": "Jira - 사진 위치 조회",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=<JIRA_API_BASE>/rest/api/3/attachment/content/{{ $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": null,
+          "name": "opsflow-jira-bot-work"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "position": [
+        1760,
+        400
+      ]
+    },
+    {
+      "id": "opsflow-intake-attach-api-15",
+      "name": "Code - 사진 넣은 설명 구성",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Code - 사진 넣은 설명 구성 (opsflow-intake-attach-api)\n// Mode: Run Once for All Items, Language: JavaScript\n// 앞 노드: Jira - 사진 위치 조회 → (이 노드) → Jira - 설명 수정\n// 설명의 구분선 아래 원문에서 「[사진 1: 이름]」 표시를 그 사진으로 바꾼다. 나머지 내용은 그대로 둔다.\n// Jira 설명은 첨부 ID가 아니라 미디어 ID로 사진을 가리킨다. 첨부 내용 주소가 돌려주는 Location 헤더의 /file/<미디어 ID>/에서 읽는다.\nconst pictures = $(\"Code - 표시할 사진 고르기\").all().map(i => i.json);\nconst found = new Map();\n$input.all().forEach((item, i) => {\n  const from = item.pairedItem?.item ?? i;\n  const m = /\\/file\\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\\b/i.exec(String(item.json.headers?.location ?? \"\"));\n  const p = pictures[from];\n  if (m && p) found.set(p.mark, { ...p, media: m[1] });\n});\nif (!found.size) throw new Error(\"사진의 미디어 ID를 찾지 못했습니다.\");\n\nconst description = $(\"Jira - 이슈 설명 조회\").first().json.fields?.description;\nconst picture = p => ({\n  type: \"mediaSingle\", attrs: { layout: \"align-start\" },\n  content: [{ type: \"media\", attrs: { type: \"file\", id: p.media, collection: \"\", alt: p.mark.replace(/^\\[사진 \\d+: |\\]$/g, \"\"), width: p.width, height: p.height } }]\n});\n\n// 문단 안의 표시를 사진으로 바꾼다. 사진은 문단 안에 들어갈 수 없어, 표시 앞뒤 글은 각각 문단으로 나눈다.\nfunction splitParagraph(node, use, placed) {\n  const out = [];\n  let line = [];\n  const flush = () => {\n    while (line[0]?.type === \"hardBreak\") line.shift();\n    while (line.at(-1)?.type === \"hardBreak\") line.pop();\n    if (line.length) out.push({ ...node, content: line });\n    line = [];\n  };\n  for (const part of node.content ?? []) {\n    if (part.type !== \"text\") { line.push(part); continue; }\n    for (const text of part.text.split(/(\\[사진 \\d{1,3}: [^\\[\\]\\n]{1,100}\\])/)) {\n      if (use.has(text)) { flush(); out.push(picture(use.get(text))); placed.add(text); }\n      else if (text) line.push({ ...part, text });\n    }\n  }\n  flush();\n  return out;\n}\nconst replace = (nodes, use, placed) => nodes.flatMap(n =>\n  n.type === \"paragraph\" ? (n.content?.some(c => c.type === \"text\" && c.text.includes(\"[사진 \")) ? splitParagraph(n, use, placed) : [n])\n  : [\"table\", \"tableRow\", \"tableCell\", \"tableHeader\"].includes(n.type) ? [{ ...n, content: replace(n.content ?? [], use, placed) }]\n  : [n]);\n\nconst blocks = description?.content ?? [];\nconst start = blocks.findIndex(n => n.type === \"rule\") + 1;\n// Jira는 설명을 ADF JSON 길이로 세어 32,767자까지만 받는다. 넘으면 뒤쪽 사진부터 표시 글자로 남긴다.\nfor (let list = [...found.values()]; start && list.length; list = list.slice(0, -1)) {\n  const placed = new Set();\n  const doc = { ...description, content: [...blocks.slice(0, start), ...replace(blocks.slice(start), new Map(list.map(p => [p.mark, p])), placed)] };\n  if (!placed.size) break;\n  if (JSON.stringify(doc).length <= 32000) return [{ json: { placed: placed.size, fields: { description: doc } } }];\n}\nthrow new Error(\"원문에서 사진 자리를 찾지 못했거나 설명이 너무 깁니다.\");\n"
+      },
+      "onError": "continueErrorOutput",
+      "position": [
+        1980,
+        400
+      ]
+    },
+    {
+      "id": "opsflow-intake-attach-api-16",
+      "name": "Jira - 설명 수정",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "PUT",
+        "url": "=<JIRA_API_BASE>/rest/api/3/issue/{{ $('Code - 첨부 요청 검증').first().json.jira_key }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fields: $json.fields }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": null,
+          "name": "opsflow-jira-bot-work"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "position": [
+        2200,
+        400
+      ]
+    },
+    {
+      "id": "opsflow-intake-attach-api-17",
+      "name": "Respond - 사진 표시 완료",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"ok\", placed: $('Code - 사진 넣은 설명 구성').first().json.placed }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        2420,
+        400
+      ]
+    },
+    {
+      "id": "opsflow-intake-attach-api-18",
       "name": "Respond - 첨부 실패",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -250,8 +417,25 @@
         }
       },
       "position": [
-        1540,
+        1760,
         200
+      ]
+    },
+    {
+      "id": "opsflow-intake-attach-api-19",
+      "name": "Respond - 사진 표시 실패",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: \"jira_error\" }) }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "position": [
+        1540,
+        600
       ]
     }
   ],
@@ -311,7 +495,7 @@
       "main": [
         [
           {
-            "node": "Code - 첨부 파일 꺼내기",
+            "node": "If - 파일 첨부 요청",
             "type": "main",
             "index": 0
           }
@@ -319,6 +503,24 @@
         [
           {
             "node": "Respond - 첨부 대상 아님",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - 파일 첨부 요청": {
+      "main": [
+        [
+          {
+            "node": "Code - 첨부 파일 꺼내기",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Jira - 이슈 설명 조회",
             "type": "main",
             "index": 0
           }
@@ -348,6 +550,89 @@
         [
           {
             "node": "Respond - 첨부 실패",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira - 이슈 설명 조회": {
+      "main": [
+        [
+          {
+            "node": "Code - 표시할 사진 고르기",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - 사진 표시 실패",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - 표시할 사진 고르기": {
+      "main": [
+        [
+          {
+            "node": "Jira - 사진 위치 조회",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - 사진 표시 실패",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira - 사진 위치 조회": {
+      "main": [
+        [
+          {
+            "node": "Code - 사진 넣은 설명 구성",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - 사진 넣은 설명 구성": {
+      "main": [
+        [
+          {
+            "node": "Jira - 설명 수정",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - 사진 표시 실패",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira - 설명 수정": {
+      "main": [
+        [
+          {
+            "node": "Respond - 사진 표시 완료",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - 사진 표시 실패",
             "type": "main",
             "index": 0
           }

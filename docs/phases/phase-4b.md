@@ -187,7 +187,7 @@ For a submit workflow built before 2026-12-24, which put the source text in a co
   - `Unexpected token`: part of the old block is left; from `summary,` the next lines must be `description: description(),` and `[FIELD.startDate]: …`.
   - The source text is still in a code block below the divider: the description would exceed Jira's limit (32,767 characters, counted on the JSON), so the code used the shorter form. This is expected for long text or large tables.
 
-> **Note:** only text separated by tabs becomes a table. Tables and pictures inside a mail file are not placed in the description automatically: mail tables arrive as plain text lines, and pictures go to the issue's attachments (4C.14).
+> **Note:** only text separated by tabs becomes a table. Tables inside a mail file arrive as plain text lines. Pictures of a mail file are placed after the upload ([4C.14c](phase-4c.md#4c14c-show-the-pictures-of-the-mail-in-place)).
 
 ### 4B.5d Fill the 소통 타이틀 field (optional)
 
@@ -543,7 +543,7 @@ One approved synthetic submission produces one Jira issue; preview only, a repea
   - `Unexpected token`: 지울 부분이 남았습니다. `summary,` 다음 줄은 `description: description(),`, 그다음은 `[FIELD.startDate]: …`여야 합니다.
   - 구분선 아래 원문이 여전히 코드 블록: 설명이 Jira 한도(JSON 기준 32,767자)를 넘을 것 같아 길이가 짧은 형태로 넣은 것입니다. 긴 글이나 큰 표에서는 정상입니다.
 
-> **참고:** 탭으로 나뉜 글만 표가 됩니다. 메일 파일 안의 표와 사진은 설명에 자동으로 들어가지 않습니다. 메일의 표는 글자 줄로 들어오고, 사진은 이슈의 첨부로 올라갑니다(4C.14).
+> **참고:** 탭으로 나뉜 글만 표가 됩니다. 메일 파일 안의 표는 글자 줄로 들어옵니다. 메일 파일의 사진은 파일을 올린 뒤 제자리에 들어갑니다([4C.14c](phase-4c.md#4c14c-메일-사진을-원래-자리에-보이기)).
 
 #### 4B.5d 소통 타이틀 필드 채우기 (선택)
 

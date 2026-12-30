@@ -100,7 +100,7 @@ const every = (name, minutes) => node("scheduleTrigger", 1.2, name, { rule: { in
 
 // ---- 워크플로 ----
 // main: 위쪽 한 줄로 이어지는 노드. If는 true 출력이 다음 노드로 간다.
-// also: 같은 첫 노드로 들어가는 다른 시작 노드. no: If의 false 출력이 갈 곳(노드 또는 이름). err: 오류 출력이 갈 노드.
+// also: 같은 첫 노드로 들어가는 다른 시작 노드. no: If의 false 출력이 갈 곳(노드, 이름, 이어지는 노드 배열). err: 오류 출력이 갈 노드.
 const FLOWS = [];
 const flow = (name, tags, desc, main, { also = [], no = {}, err = {} } = {}) => FLOWS.push({ name, tags, desc, main, also, no, err });
 
@@ -164,26 +164,44 @@ const flow = (name, tags, desc, main, { also = [], no = {}, err = {} } = {}) => 
   });
 }
 {
-  const f = "opsflow-intake-attach-api/", file = "$('Code - 첨부 파일 꺼내기').first().json";
+  const f = "opsflow-intake-attach-api/", file = "$('Code - 첨부 파일 꺼내기').first().json", req = "$('Code - 첨부 요청 검증').first().json";
+  const issue = `${API}/issue/{{ ${req}.jira_key }}`, ERR = { onError: "continueErrorOutput" }, failed = "Respond - 사진 표시 실패";
   flow("opsflow-intake-attach-api", ["opsflow", "intake", "api"], "만든 이슈에 파일 첨부", [
     webhook("Webhook - 첨부 요청 수신", "attach"),
     code("Code - 첨부 요청 검증", f + "code-attach-validate.js"),
     bool("If - 첨부 요청 통과", "{{ $json.ok }}"),
     sql("Postgres - 첨부 대상 확인", sqlFile(f + "attach-target.sql"), "{{ [ $json.intake_id, $json.jira_key ] }}"),
     bool("If - 첨부 대상 맞음", "{{ $json.allowed }}"),
+    bool("If - 파일 첨부 요청", `{{ ${req}.mode === 'file' }}`),
     code("Code - 첨부 파일 꺼내기", f + "code-attach-file.js"),
     http("Jira - 첨부 추가", "POST", expr(`${API}/issue/{{ $json.jira_key }}/attachments`), "jira", {
       sendHeaders: true, headerParameters: { parameters: [{ name: "X-Atlassian-Token", value: "no-check" }] },
       sendBody: true, contentType: "multipart-form-data",
       bodyParameters: { parameters: [{ parameterType: "formBinaryData", name: "file", inputDataFieldName: "data" }] },
     }, { onError: "continueErrorOutput" }),
-    respond("Respond - 첨부 완료", 200, `{{ JSON.stringify({ status: "ok", jira_key: ${file}.jira_key, file_name: ${file}.file_name }) }}`),
+    respond("Respond - 첨부 완료", 200, `{{ JSON.stringify({ status: "ok", jira_key: ${file}.jira_key, file_name: ${file}.file_name, attachment_id: $json.id }) }}`),
   ], {
     no: {
       "If - 첨부 요청 통과": respond("Respond - 첨부 검증 실패", 400, `{{ JSON.stringify({ status: "invalid", errors: $json.errors }) }}`),
       "If - 첨부 대상 맞음": respond("Respond - 첨부 대상 아님", 403, `{{ JSON.stringify({ status: "forbidden" }) }}`),
+      // 본문 사진을 다 올린 뒤 한 번: 설명을 읽어 「[사진 1: 이름]」 자리를 사진으로 바꿔 저장한다.
+      "If - 파일 첨부 요청": [
+        http("Jira - 이슈 설명 조회", "GET", expr(`${issue}?fields=description,attachment`), "jira", {}, ERR),
+        { ...code("Code - 표시할 사진 고르기", f + "code-picture-select.js"), ...ERR },
+        // 파일을 내려받지 않고, 돌려주는 주소(Location 헤더)만 읽는다.
+        http("Jira - 사진 위치 조회", "GET", expr(`${API}/attachment/content/{{ $json.id }}`), "jira", {
+          options: { redirect: { redirect: { followRedirects: false } }, response: { response: { fullResponse: true, neverError: true, responseFormat: "text" } } },
+        }, CONTINUE),
+        { ...code("Code - 사진 넣은 설명 구성", f + "code-picture-description.js"), ...ERR },
+        http("Jira - 설명 수정", "PUT", expr(issue), "jira", { body: expr("{{ JSON.stringify({ fields: $json.fields }) }}") }, ERR),
+        respond("Respond - 사진 표시 완료", 200, `{{ JSON.stringify({ status: "ok", placed: $('Code - 사진 넣은 설명 구성').first().json.placed }) }}`),
+      ],
     },
-    err: { "Jira - 첨부 추가": respond("Respond - 첨부 실패", 502, `{{ JSON.stringify({ status: "jira_error" }) }}`) },
+    err: {
+      "Jira - 첨부 추가": respond("Respond - 첨부 실패", 502, `{{ JSON.stringify({ status: "jira_error" }) }}`),
+      "Jira - 이슈 설명 조회": respond(failed, 502, `{{ JSON.stringify({ status: "jira_error" }) }}`),
+      "Code - 표시할 사진 고르기": failed, "Code - 사진 넣은 설명 구성": failed, "Jira - 설명 수정": failed,
+    },
   });
 }
 
@@ -326,9 +344,12 @@ function build({ name, main, also, no, err }) {
   main.slice(1).forEach((n, i) => link(main[i].name, 0, n.name));
   also.forEach((n, i) => { add(n, 0, 180 * (i + 1)); link(n.name, 0, main[1].name); });
   for (const [from, to] of [...Object.entries(no), ...Object.entries(err)]) {
-    const x = main.findIndex(n => n.name === from);
-    if (x < 0) throw new Error(`${name}: ${from} 노드가 없습니다`);
-    link(from, 1, typeof to === "string" ? to : add(to, (x + 1) * 220, 200));
+    const at = nodes.find(n => n.name === from);
+    if (!at) throw new Error(`${name}: ${from} 노드가 없습니다`);
+    const [x, y] = at.position;
+    // 배열이면 아래쪽에 한 줄로 잇는다.
+    if (Array.isArray(to)) to.forEach((n, i) => { add(n, x + 220 * (i + 1), y + 400); link(i ? to[i - 1].name : from, i ? 0 : 1, n.name); });
+    else link(from, 1, typeof to === "string" ? to : add(to, x + 220, y + 200));
   }
   const names = new Set(nodes.map(n => n.name));
   if (names.size !== nodes.length) throw new Error(`${name}: 노드 이름이 겹칩니다`);

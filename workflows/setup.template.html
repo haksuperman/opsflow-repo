@@ -122,16 +122,21 @@ function readMeta() {
   ].filter(Boolean).join(" ");
 }
 
+// 워크플로마다 쓰는 값의 칸. 그 값만 다 넣으면 그 워크플로는 복사할 수 있다.
+const FROM = { JIRA_API_BASE: "CLOUD_ID", JIRA_TEAM_GROUP_URL: "JIRA_TEAM_GROUP", OCI_GENAI_CHAT_URL: "OCI_REGION", OCI_GENAI_EMBED_URL: "OCI_REGION" };
+const NEEDS = WORKFLOWS.map(w => new Set([...JSON.stringify(w.workflow).matchAll(/<([A-Z][A-Z0-9_]+)>/g)].map(m => FROM[m[1]] ?? m[1])));
+
 function refresh() {
   let left = 0;
+  const lacking = new Set();
   for (const f of FIELDS.filter(x => x.re)) {
     const v = val(f.id), ok = v ? f.re.test(v) : !!f.optional;
     $(f.id + "-err").textContent = v && !ok ? (f.bad ?? "customfield_ 뒤에 숫자가 오는 모양입니다.") : "";
-    if (!ok) left++;
+    if (!ok) { left++; lacking.add(f.id); }
   }
-  $("status").textContent = left ? `값 ${left}개를 더 넣으면 복사할 수 있습니다.` : "모두 넣었습니다. 복사할 수 있습니다.";
+  $("status").textContent = left ? `값 ${left}개를 더 넣으면 모두 복사할 수 있습니다. 필요한 값을 다 넣은 워크플로는 먼저 복사할 수 있습니다.` : "모두 넣었습니다. 복사할 수 있습니다.";
   $("status").className = "status " + (left ? "bad" : "ok");
-  document.querySelectorAll("[data-copy]").forEach(b => { b.disabled = !!left; });
+  document.querySelectorAll("[data-copy]").forEach(b => { b.disabled = [...NEEDS[b.dataset.copy]].some(id => lacking.has(id)); });
 }
 
 function values() {
