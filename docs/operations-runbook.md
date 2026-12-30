@@ -320,9 +320,9 @@ Use this for an issue that OpsFlow registered twice or by mistake. **A deleted J
 - **Do:**
   1. Type the issue key. Its title, customer, status and assignee appear below.
   2. Check the title and click **`<ISSUE_KEY>` 삭제**, then **삭제** in the window.
-- **Success:** *… 이슈를 삭제하고 관련 기록을 정리했습니다*. **변경 기록** shows `issue.delete`. The same mail or JSM request can be registered again, and the issue no longer appears as a similar case.
+- **Success:** *… 이슈를 삭제하고 관련 기록을 정리했습니다*. **변경 기록** shows `issue.delete`. The registration records, the similar-issue data with its vector and the AI judgement are deleted too. The same mail or JSM request can be registered again, and the issue no longer appears as a similar case.
 - **If the issue was already deleted in Jira:** type its key all the same. The page says so, and **남은 기록 정리** removes what OpsFlow still keeps.
-- **If it fails:** the page says why. An issue made directly in Jira, or one with subtasks, is deleted in Jira. For the rest see [Phase 6, step 6.6](phases/phase-6.md#66-delete-an-issue-registered-by-mistake).
+- **If it fails:** the page says why. An issue made directly in Jira, or one with subtasks, is deleted in Jira. *OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다*: in Jira, **스페이스 설정** → **액세스**, `opsflow-bot` must have the role `OpsFlow Bot`. For the rest see [Phase 6, step 6.6](phases/phase-6.md#66-delete-an-issue-registered-by-mistake).
 
 > **Placeholder** `<ISSUE_KEY>`: at the top of the Jira issue or the end of its address, for example `ABC-123`.
 
@@ -540,7 +540,7 @@ These keys are used between the containers. The block changes `OPSFLOW_BACKEND_K
 | Key | Also do |
 | --- | --- |
 | `OPSFLOW_BACKEND_KEY` | Nothing |
-| `OPSFLOW_INTAKE_WEBHOOK_KEY` | Put the new value in **Value** of the n8n credential `opsflow-frontendhook-key` |
+| `OPSFLOW_INTAKE_WEBHOOK_KEY` | Put the new value in **Value** of the n8n credential `opsflow-intake-webhook-key` |
 | `OPSFLOW_SESSION_SECRET` | Nothing. Everyone signs in again |
 
 - **Where:** VM shell.
@@ -1020,9 +1020,9 @@ OpsFlow로 두 번 등록했거나 잘못 등록한 이슈에 씁니다. **삭�
 - **할 일:**
   1. 이슈 키를 넣습니다. 아래에 제목, 고객사, 상태, 담당자가 나옵니다.
   2. 제목을 확인하고 **`<ISSUE_KEY>` 삭제**를 누른 뒤, 창에서 **삭제**를 누릅니다.
-- **성공 시:** *… 이슈를 삭제하고 관련 기록을 정리했습니다*. **변경 기록**에 `issue.delete`가 남습니다. 같은 메일이나 JSM 요청을 다시 등록할 수 있고, 그 이슈는 유사 사례로 나오지 않습니다.
+- **성공 시:** *… 이슈를 삭제하고 관련 기록을 정리했습니다*. **변경 기록**에 `issue.delete`가 남습니다. 등록 기록, 유사 이슈 데이터와 벡터, AI 판단도 함께 지워집니다. 같은 메일이나 JSM 요청을 다시 등록할 수 있고, 그 이슈는 유사 사례로 나오지 않습니다.
 - **Jira에서 이미 지운 이슈:** 그래도 키를 넣습니다. 이미 삭제됐다고 나오고, **남은 기록 정리**가 OpsFlow에 남은 것을 지웁니다.
-- **실패 시 확인:** 화면에 이유가 나옵니다. Jira에서 직접 만든 이슈와 하위 작업이 있는 이슈는 Jira에서 지웁니다. 나머지는 [Phase 6의 6.6](phases/phase-6.md#66-잘못-등록한-이슈-삭제하기)을 봅니다.
+- **실패 시 확인:** 화면에 이유가 나옵니다. Jira에서 직접 만든 이슈와 하위 작업이 있는 이슈는 Jira에서 지웁니다. *OpsFlow 계정에 Jira 이슈 삭제 권한이 없습니다*: Jira → **스페이스 설정** → **액세스**에서 `opsflow-bot`에 `OpsFlow Bot` 역할이 있는지 봅니다. 나머지는 [Phase 6의 6.6](phases/phase-6.md#66-잘못-등록한-이슈-삭제하기)을 봅니다.
 
 > **참고** `<ISSUE_KEY>`: Jira 이슈 맨 위나 주소 끝에 있는 키. 예: `ABC-123`.
 
@@ -1240,7 +1240,7 @@ UPDATE opsflow_member SET enabled = false, updated_at = now() WHERE login = '<LO
 | 바꿀 키 | 더 할 일 |
 | --- | --- |
 | `OPSFLOW_BACKEND_KEY` | 없음 |
-| `OPSFLOW_INTAKE_WEBHOOK_KEY` | n8n 자격 증명 `opsflow-frontendhook-key`의 **Value**도 새 값으로 바꿉니다 |
+| `OPSFLOW_INTAKE_WEBHOOK_KEY` | n8n 자격 증명 `opsflow-intake-webhook-key`의 **Value**도 새 값으로 바꿉니다 |
 | `OPSFLOW_SESSION_SECRET` | 없음. 모두 다시 로그인합니다 |
 
 - **화면:** VM 셸.

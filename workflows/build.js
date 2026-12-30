@@ -17,7 +17,7 @@ const CRED = {
   jira: { httpBasicAuth: { id: null, name: "opsflow-jira-bot-work" } },
   group: { httpBasicAuth: { id: null, name: "opsflow-jira-bot-group-read" } },
   genai: { httpBearerAuth: { id: null, name: "opsflow-genai-api-key" } },
-  hook: { httpHeaderAuth: { id: null, name: "opsflow-frontendhook-key" } },
+  hook: { httpHeaderAuth: { id: null, name: "opsflow-intake-webhook-key" } },
   db: { postgres: { id: null, name: "opsflow-postgres" } },
   slack: { slackApi: { id: null, name: "opsflow-followup-slack-bot" } },
 };

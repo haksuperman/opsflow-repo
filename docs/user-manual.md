@@ -108,13 +108,21 @@ The Jira field **소통 타이틀** is filled with what to search for in the ori
 
 For a JSM request, only the key goes in if you delete the first two lines of **상세 내용** (`[JSM 요청] …`, `제목: …`).
 
+### When you registered an issue by mistake
+
+1. Click **설정에서 삭제하기** under the registration result, or under the notice *이미 Jira에 등록된 메일입니다*. The settings page opens.
+2. In **잘못 등록한 이슈 정리**, type the issue key and check the title that appears.
+3. Click the delete button below it, then **삭제** in the window. **A deleted issue cannot be restored.**
+
+OpsFlow's records of the issue go with it, so the same mail or JSM request can be registered again. Only an admin or operator can delete. Others see a request note instead of the link: send the issue key to an admin or operator.
+
 ### When it does not register
 
 | If you see | Do this |
 | --- | --- |
 | Red text under a field | Fix that field and press again |
 | *이미 등록된 접수입니다* | The request is already registered. Use the key shown |
-| The issue was registered by mistake, or its key no longer opens in Jira | Click **설정에서 삭제하기** under the result or the notice. If you see a request note instead of the link, ask an admin or operator |
+| The key in the notice no longer opens in Jira | The issue was deleted in Jira only. Clear what is left as in *When you registered an issue by mistake* |
 | The draft takes long or fails | Try once more. If it still fails, register in Jira by hand and tell the person who runs OpsFlow |
 
 ## Read the morning briefing (09:00)
@@ -299,13 +307,21 @@ Jira 설명에는 요약이 먼저 나오고, 구분선 아래에 원문이 나�
 
 JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`)을 지우면 번호만 들어갑니다.
 
+#### 잘못 등록했을 때
+
+1. 등록 결과 아래나 *이미 Jira에 등록된 메일입니다* 안내 아래의 **설정에서 삭제하기**를 누릅니다. 설정 화면이 열립니다.
+2. **잘못 등록한 이슈 정리**에 이슈 키를 넣고, 아래에 나온 제목을 확인합니다.
+3. 그 아래 삭제 버튼을 누르고, 창에서 **삭제**를 누릅니다. **삭제한 이슈는 복구할 수 없습니다.**
+
+OpsFlow에 남은 그 이슈의 기록도 함께 지워져서 같은 메일이나 JSM 요청을 다시 등록할 수 있습니다. 삭제는 관리자와 운영자만 할 수 있습니다. 다른 사람에게는 링크 대신 요청 안내가 보이니, 이슈 키를 관리자나 운영자에게 알립니다.
+
 #### 등록이 안 될 때
 
 | 이렇게 보이면 | 이렇게 합니다 |
 | --- | --- |
 | 칸 아래 빨간 글씨 | 그 칸을 고치고 다시 누릅니다 |
 | *이미 등록된 접수입니다* | 이미 등록된 요청입니다. 보이는 키를 씁니다 |
-| 이슈를 잘못 등록했거나, 안내된 키가 Jira에서 열리지 않음 | 등록 결과나 안내 아래의 **설정에서 삭제하기**를 누릅니다. 링크 대신 요청 안내가 보이면 관리자나 운영자에게 요청합니다 |
+| 안내된 키가 Jira에서 열리지 않음 | Jira에서만 지운 이슈입니다. 「잘못 등록했을 때」처럼 남은 기록을 정리합니다 |
 | 초안이 오래 걸리거나 실패 | 한 번 더 해 봅니다. 그래도 안 되면 Jira에 직접 등록하고 OpsFlow 운영 담당에게 알립니다 |
 
 ### 아침 브리핑 읽기(09:00)
