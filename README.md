@@ -32,7 +32,7 @@ AI only proposes. Engineers answer customers and close issues; OpsFlow does not 
   <img alt="OpsFlow architecture: team browser to API Gateway to frontend on a private OCI VM; backend and n8n call Jira Cloud, OCI Generative AI and Slack and share PostgreSQL" src="docs/images/architecture-en-light.svg">
 </picture>
 
-Arrows point from the caller to the system it calls. The dotted line is the operators' path to n8n through the Bastion.
+Arrows point from the caller to the system it calls, and show the main calls only. The dotted line is the operators' path to n8n through the Bastion.
 
 ### Documentation
 
@@ -68,7 +68,7 @@ AI는 제안만 합니다. 고객 응대와 이슈 종료는 엔지니어가 하
   <img alt="OpsFlow 구성도: 팀원 브라우저에서 API Gateway를 거쳐 OCI 사설 VM의 frontend로 들어오고, backend와 n8n이 Jira Cloud, OCI Generative AI, Slack을 호출하며 PostgreSQL을 함께 씀" src="docs/images/architecture-ko-light.svg">
 </picture>
 
-화살표는 호출하는 쪽에서 호출받는 쪽으로 향합니다. 점선은 운영자가 Bastion을 거쳐 n8n에 접속하는 경로입니다.
+화살표는 호출하는 쪽에서 호출받는 쪽으로 향하며, 주요 호출만 표시합니다. 점선은 운영자가 Bastion을 거쳐 n8n에 접속하는 경로입니다.
 
 ### 문서
 
