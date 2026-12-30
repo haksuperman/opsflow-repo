@@ -216,6 +216,18 @@ Keep one **고객사** option per tenancy, for example `A고객사_포털` and `
 - **Add a tenancy:** do *Add a new customer* for it. Several options can use the same Slack channel.
 - **Tell the team:** one mail or JSM request that covers several tenancies is registered once for each of them ([user manual](user-manual.md), *Register once for each tenancy*). Registered only once, it looks like work for that one tenancy.
 - **Check:** open the request in the **OCI-HelpCenter (JSM)** list, or put the mail file in again. The red note lists the registered issues with their customers; a tenancy missing there has no issue yet. `고객사 기록 없음` means the customer was not recorded for that issue; look at **고객사** in Jira.
+- **Fill in a missing customer (JSM requests):** while it is empty, choosing the same customer again gives no warning. In the VM shell in `<OPS_DIR>`, run the block and type the issue key and the **고객사** value exactly as Jira shows it.
+
+  ```bash
+  (
+  read -r -p 'issue key: ' k; read -r -p 'customer: ' c
+  echo "UPDATE jsm_request SET customer = :'c' WHERE jira_key = :'k' AND customer = '' RETURNING jira_key, customer;" |
+    sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -v k="$k" -v c="$c"
+  )
+  ```
+
+  - **Success:** one row and `UPDATE 1`. The red note now shows the customer.
+  - **If it fails:** `UPDATE 0` means nothing changed: check the issue key, or the customer is already recorded.
 
 ### Retire a customer
 
@@ -924,6 +936,18 @@ Jira `고객사` 필드에 선택지를 넣으면 접수 웹에 바로 나옵니
 - **테넌시 추가:** 「신규 고객사 등록」을 그 테넌시로 합니다. 여러 선택지가 같은 Slack 채널을 써도 됩니다.
 - **팀에 알릴 것:** 메일이나 JSM 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다([사용자 매뉴얼](user-manual.md#한국어)의 「테넌시마다 한 번씩 등록」). 한 번만 등록하면 그 테넌시에만 해당하는 일로 보입니다.
 - **확인:** **OCI-HelpCenter (JSM)** 목록에서 그 요청을 체크하거나 메일 파일을 다시 올립니다. 빨간 안내에 등록된 이슈와 고객사가 나옵니다. 거기에 없는 테넌시는 아직 이슈가 없습니다. `고객사 기록 없음`은 그 이슈의 고객사가 기록되지 않았다는 뜻이니 Jira에서 **고객사**를 봅니다.
+- **빈 고객사 채우기(JSM 요청):** 비어 있으면 같은 고객사를 다시 골라도 되묻지 않습니다. VM 셸의 `<OPS_DIR>`에서 아래 블록을 실행하고, 이슈 키와 Jira에 보이는 **고객사** 값을 그대로 넣습니다.
+
+  ```bash
+  (
+  read -r -p 'issue key: ' k; read -r -p 'customer: ' c
+  echo "UPDATE jsm_request SET customer = :'c' WHERE jira_key = :'k' AND customer = '' RETURNING jira_key, customer;" |
+    sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -v k="$k" -v c="$c"
+  )
+  ```
+
+  - **성공 시:** 한 줄과 `UPDATE 1`이 나옵니다. 빨간 안내에 고객사가 보입니다.
+  - **실패 시 확인:** `UPDATE 0`이면 바뀐 것이 없습니다. 이슈 키가 맞는지, 고객사가 이미 기록되어 있는지 봅니다.
 
 #### 고객사 종료
 
