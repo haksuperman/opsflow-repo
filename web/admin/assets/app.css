@@ -378,3 +378,29 @@ td.act { text-align: right; white-space: nowrap; }
 .dp-quick:hover { border-color: var(--accent); color: var(--accent); }
 .dp-note { margin-left: auto; color: var(--text-3); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .datepicker { animation: none; } }
+
+/* 잘못 등록한 이슈 정리: 키를 넣으면 아래에 제목이 보인다 */
+.cleanup { display: grid; gap: 16px; max-width: 760px; }
+.cleanup-rest { display: grid; gap: 18px; }
+.key-input { max-width: 260px; text-transform: uppercase; }
+.key-input::placeholder { text-transform: none; }
+.issue-info { padding: 16px 18px; border: 1px solid var(--line); border-left: 4px solid var(--danger); border-radius: 10px; background: var(--sunk); }
+.issue-info.keep { margin-top: 12px; border-left-color: var(--accent); }
+.issue-info.gone { border-left-color: var(--warn); }
+.issue-info.is-loading { border-left-color: var(--line-strong); }
+.issue-info .note { margin: 0; font-size: 13.5px; }
+.issue-title { margin: 0; font-size: 16.5px; font-weight: 700; letter-spacing: -.01em; }
+.issue-title + .note { margin-top: 4px; }
+.issue-facts { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 10px 0 0; }
+.issue-facts dt { font-size: 12.5px; color: var(--text-3); }
+.issue-facts dd { margin: 0; font-size: 14px; font-weight: 500; }
+.issue-link { display: inline-block; margin-top: 10px; color: var(--accent); font-size: 13.5px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.choice { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice input { flex: none; width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--accent); }
+.choice small { display: block; margin-top: 2px; color: var(--text-2); font-size: 12.5px; font-weight: 400; line-height: 1.5; }
+.cleanup-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.cleanup-foot .note { margin: 0; font-size: 13.5px; }
+.cleanup-foot .btn { flex: none; }
+@media (max-width: 680px) { .choices { grid-template-columns: 1fr; } }

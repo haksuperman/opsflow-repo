@@ -733,11 +733,13 @@
   function renderMailCheck() {
     const box = $("#mail-check");
     const wrap = $("#mail-override-wrap");
-    if (!state.mail) { box.hidden = true; wrap.hidden = true; return; }
+    if (!state.mail) { box.hidden = true; wrap.hidden = true; $("#mail-delete-help").hidden = true; return; }
     const j = judgeMail();
     box.className = "alert " + (j.cls === "ok" ? "info" : j.cls);
     fillWithKeyLinks($("#mail-check-text"), j.message);
     box.hidden = false;
+    // 이미 등록된 메일일 때만 삭제 안내를 보인다(잘못 등록한 이슈 때문에 막혔을 수 있음).
+    $("#mail-delete-help").hidden = !(state.mailCheck && state.mailCheck.verdict === "duplicate");
     wrap.hidden = !j.override;
     if (j.overrideText && $("#mail-override-text").textContent !== j.overrideText) {
       $("#mail-override-text").textContent = j.overrideText;
@@ -1689,6 +1691,7 @@
     }
 
     $("#btn-recheck").hidden = kind !== "danger";
+    $("#result-delete-help").hidden = !key;
     renderSummary(state.lastPayload);
     show("result", [title, body]);
   }

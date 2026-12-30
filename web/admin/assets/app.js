@@ -223,7 +223,7 @@ async function loadOverview(useMock) {
     }
   }
   if (status !== 200 || !o || o.status !== "ok") {
-    for (const id of ["customers", "settings", "holidays", "members", "audit"]) {
+    for (const id of ["customers", "settings", "holidays", "members", "cleanup", "audit"]) {
       const el = document.getElementById(id);
       if (el) el.hidden = true;
     }
@@ -316,6 +316,8 @@ async function loadOverview(useMock) {
     ? table(`<th>고객사</th><th>상태</th><th>Slack 채널</th><th>정 담당 / 부 담당</th><th>오늘 브리핑</th>${canWrite ? '<th><span class="sr">작업</span></th>' : ""}`, rows)
     : '<p class="empty">고객사가 없습니다.</p>'}`);
   fillSlackNames();
+
+  showCleanup(canWrite);
 
   const audit = Array.isArray(o.audit) ? o.audit : [];
   const auditRows = audit.map(a => `<tr>
@@ -443,7 +445,7 @@ $id("modal-form").addEventListener("submit", async e => {
   const ok = $id("modal-ok");
   ok.classList.add("is-busy");
   ok.disabled = true;
-  const r = await callSettings(modalSpec.payload(values));
+  const r = await (modalSpec.send || callSettings)(modalSpec.payload(values));
   ok.classList.remove("is-busy");
   ok.disabled = false;
   if (r.status === 200 && r.body && r.body.status === "ok") {
@@ -593,6 +595,192 @@ function mockSettings(p) {
     audit(t ? "member.update" : "member.create", p.login);
   }
   return { status: 200, body: { status: "ok", action: p.action, result: "saved", data } };
+}
+
+// ---------- 잘못 등록한 이슈 정리: 관리자·운영자만 ----------
+// 키를 넣으면 Jira 제목을 자동으로 보여 주고, 확인한 이슈만 삭제할 수 있다. 키를 고치면 확인 결과를 바로 지운다.
+const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,8}$/;
+const CLEANUP = { target: null, keep: null };   // 확인을 마친 이슈(없으면 null)
+const LOOKUP = {
+  target: { input: "c_key", box: "c_key_info", seq: 0, timer: 0 },
+  keep: { input: "c_keep", box: "c_keep_info", seq: 0, timer: 0 },
+};
+const LOOKUP_FAIL = {
+  not_found: "이 키의 이슈를 찾지 못했습니다. 키를 다시 확인하세요.",
+  not_opsflow: "OpsFlow로 등록한 이슈가 아니라 여기서 삭제할 수 없습니다. Jira에서 직접 처리하세요.",
+  has_subtasks: "하위 작업이 있는 이슈라 여기서 삭제할 수 없습니다. Jira에서 하위 작업을 먼저 정리하세요.",
+};
+
+function showCleanup(canWrite) {
+  const box = $id("cleanup");
+  if (!canWrite) { box.hidden = true; return; }
+  if (!$id("cleanup-form")) {
+    section("cleanup", `<form id="cleanup-form" class="cleanup" novalidate>
+      <div class="field" id="f-c_key"><label class="label" for="c_key">삭제할 이슈 키</label>
+        <input type="text" id="c_key" class="key-input" maxlength="20" autocomplete="off" spellcheck="false" placeholder="예: ABC-123">
+        <p class="hint">Jira 이슈 화면의 맨 위나 주소창 끝에서 볼 수 있습니다. 넣으면 어떤 이슈인지 아래에 보입니다.</p>
+        <p class="error" data-for="c_key"></p>
+      </div>
+      <div id="c_key_info" class="issue-info" aria-live="polite" hidden></div>
+      <div id="c_rest" class="cleanup-rest" hidden>
+        <fieldset class="choices"><legend class="label">삭제하는 이유</legend>
+          <label class="choice"><input type="radio" name="c_kind" value="duplicate"><span>중복 등록<small>이미 있는 이슈를 또 등록했습니다. 이 메일의 다음 회신은 남길 이슈로 안내합니다.</small></span></label>
+          <label class="choice"><input type="radio" name="c_kind" value="mistake"><span>잘못 등록<small>등록하지 말았어야 합니다. 등록 기록도 지워 같은 메일을 다시 등록할 수 있습니다.</small></span></label>
+        </fieldset>
+        <div id="c_keep_wrap" hidden>
+          <div class="field" id="f-c_keep"><label class="label" for="c_keep">남길 이슈 키</label>
+            <input type="text" id="c_keep" class="key-input" maxlength="20" autocomplete="off" spellcheck="false" placeholder="예: ABC-100"><p class="error" data-for="c_keep"></p></div>
+          <div id="c_keep_info" class="issue-info keep" aria-live="polite" hidden></div>
+        </div>
+        <div class="field" id="f-c_reason"><label class="label" for="c_reason">사유 <span class="optional">변경 기록에 남음</span></label>
+          <input type="text" id="c_reason" maxlength="200" autocomplete="off" placeholder="예: 같은 요청을 두 번 등록함"><p class="error" data-for="c_reason"></p></div>
+        <div class="cleanup-foot"><p class="note" id="c_gate"></p><button type="submit" class="btn danger" id="c_delete" disabled><span id="c_delete_text">삭제</span></button></div>
+      </div>
+    </form>`);
+  }
+  box.hidden = false;
+  if (location.hash === "#cleanup" && !showCleanup.jumped) {
+    showCleanup.jumped = true;
+    requestAnimationFrame(() => { box.scrollIntoView({ block: "center" }); $id("c_key").focus({ preventScroll: true }); });
+  }
+}
+
+async function callIssue(method, path, body) {
+  if (USE_MOCK) return mockIssue(method, path, body);
+  try {
+    const res = await fetch(`/api/backend/v1/${path}`, {
+      method,
+      headers: { Accept: "application/json", ...(body ? { "Content-Type": "application/json", "X-OpsFlow-Request": "1" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      cache: "no-store",
+    });
+    return { status: res.status, body: await res.json().catch(() => null) };
+  } catch {
+    return { status: 0, body: null };
+  }
+}
+
+function issueHtml(i) {
+  if (i.gone) {
+    return `<p class="issue-title">Jira에서 이미 삭제된 이슈입니다</p>
+      <p class="note">OpsFlow에 등록 기록과 유사 이슈 데이터가 남아 있습니다. 아래에서 남은 기록만 정리합니다.</p>`;
+  }
+  const site = /^https:\/\//.test(SETTINGS.jira_site_url || "") ? SETTINGS.jira_site_url.replace(/\/+$/, "") : "";
+  const facts = [["고객사", i.customer], ["상태", i.state], ["담당자", i.assignee || "없음"], ["등록", kst(i.created)],
+    ["댓글·첨부", `댓글 ${Number(i.comments) || 0}개, 첨부 ${Number(i.attachments) || 0}개`]];
+  return `<p class="issue-title">${text(i.title)}</p>
+    <dl class="issue-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${text(v || "-")}</dd></div>`).join("")}</dl>
+    ${site ? `<a class="issue-link" href="${text(site)}/browse/${encodeURIComponent(i.key)}" target="_blank" rel="noopener noreferrer">Jira에서 열어 확인</a>` : ""}`;
+}
+
+function cleanupKind() {
+  const r = document.querySelector('input[name="c_kind"]:checked');
+  return r ? r.value : "";
+}
+
+function updateCleanup() {
+  const t = CLEANUP.target;
+  const kind = cleanupKind();
+  $id("c_rest").hidden = !t;
+  $id("c_keep_wrap").hidden = kind !== "duplicate";
+  $id("c_delete_text").textContent = t ? (t.gone ? "남은 기록 정리" : `${t.key} 삭제`) : "삭제";
+  let gate = "";
+  if (!kind) gate = "삭제하는 이유를 고르세요.";
+  else if (kind === "duplicate" && !CLEANUP.keep) gate = "남길 이슈 키를 넣어 확인하세요.";
+  else if (!$id("c_reason").value.trim()) gate = "사유를 적어 주세요.";
+  $id("c_gate").textContent = gate || (t && !t.gone ? "삭제한 Jira 이슈는 복구할 수 없습니다." : "");
+  $id("c_delete").disabled = !t || Boolean(gate);
+}
+
+function lookupIssue(which) {
+  const L = LOOKUP[which];
+  const input = $id(L.input);
+  const info = $id(L.box);
+  const err = document.querySelector(`.error[data-for="${L.input}"]`);
+  const fail = msg => { info.hidden = true; err.textContent = msg; $id(`f-${L.input}`).classList.toggle("is-invalid", Boolean(msg)); };
+  const seq = ++L.seq;          // 늦게 온 이전 응답은 버린다
+  clearTimeout(L.timer);
+  CLEANUP[which] = null;
+  fail("");
+  // 삭제할 키가 바뀌면 이유와 남길 이슈도 다시 고르게 한다(다른 이슈에 앞의 선택이 남지 않게).
+  if (which === "target") {
+    for (const r of document.querySelectorAll('input[name="c_kind"]')) r.checked = false;
+    LOOKUP.keep.seq += 1;
+    clearTimeout(LOOKUP.keep.timer);
+    $id("c_keep").value = "";
+    $id("c_keep_info").hidden = true;
+    document.querySelector('.error[data-for="c_keep"]').textContent = "";
+    $id("f-c_keep").classList.remove("is-invalid");
+    CLEANUP.keep = null;
+  }
+  updateCleanup();
+  const key = input.value.trim().toUpperCase();
+  if (!ISSUE_KEY_RE.test(key)) return;
+  L.timer = setTimeout(async () => {
+    if (which === "keep" && CLEANUP.target && key === CLEANUP.target.key) return fail("삭제할 이슈와 같은 키입니다.");
+    info.className = `issue-info${which === "keep" ? " keep" : ""} is-loading`;
+    info.innerHTML = '<p class="note">Jira에서 이슈를 확인하고 있습니다…</p>';
+    info.hidden = false;
+    const r = await callIssue("GET", `intake-issue?key=${encodeURIComponent(key)}&for=${which === "keep" ? "keep" : "delete"}`);
+    if (seq !== L.seq) return;
+    const i = r.body && r.body.status === "ok" ? r.body.issue : null;
+    if (r.status !== 200 || !i || i.key !== key) {
+      const b = r.body || {};
+      return fail(LOOKUP_FAIL[b.reason] || DENY[b.reason] || "이슈를 확인하지 못했습니다. 잠시 뒤 키를 다시 넣어 보세요.");
+    }
+    if (which === "keep" && i.gone) return fail("Jira에서 이미 삭제된 이슈입니다. 다른 이슈 키를 넣으세요.");
+    CLEANUP[which] = i;
+    info.className = `issue-info${which === "keep" ? " keep" : ""}${i.gone ? " gone" : ""}`;
+    info.innerHTML = issueHtml(i);
+    updateCleanup();
+  }, 400);
+}
+
+$id("cleanup-body").addEventListener("input", e => {
+  if (e.target.id === "c_key") return lookupIssue("target");
+  if (e.target.id === "c_keep") return lookupIssue("keep");
+  updateCleanup();
+});
+$id("cleanup-body").addEventListener("submit", e => {
+  e.preventDefault();
+  updateCleanup();
+  if ($id("c_delete").disabled) return;
+  const t = CLEANUP.target;
+  const keep = cleanupKind() === "duplicate" ? CLEANUP.keep : null;
+  const p = { key: t.key, kind: cleanupKind(), keep_key: keep ? keep.key : "", reason: $id("c_reason").value.trim() };
+  openModal({
+    title: t.gone ? `${t.key}의 남은 기록을 정리할까요?` : `${t.key} 이슈를 삭제할까요?`,
+    lead: `${t.gone ? "" : `「${t.title}」 이슈와 댓글·첨부가 Jira에서 삭제되고, 복구할 수 없습니다. `}${keep
+      ? `이 메일의 다음 회신은 ${keep.key}로 안내합니다.` : "같은 메일을 다시 등록할 수 있게 됩니다."}`,
+    fields: [],
+    ok: t.gone ? "정리" : "삭제",
+    danger: true,
+    send: body => callIssue("POST", "intake-issue/delete", body),
+    payload: () => p,
+    done: () => {
+      $id("cleanup-form").reset();
+      lookupIssue("target");
+      return t.gone ? `${t.key}의 남은 기록을 정리했습니다.` : `${t.key} 이슈를 삭제하고 관련 기록을 정리했습니다.`;
+    },
+  });
+});
+
+// 미리보기용 가상 이슈.
+const MOCK_ISSUES = {
+  "MOCK-12": { title: "[A고객사] 백업 정책 변경 요청", customer: "A고객사", state: "진행 전", assignee: "가상 엔지니어 1", created: "2026-12-30T01:20:00Z", comments: 0, attachments: 2 },
+  "MOCK-7": { title: "[A고객사] 백업 보관 기간 변경", customer: "A고객사", state: "진행 중", assignee: "가상 엔지니어 2", created: "2026-12-28T05:10:00Z", comments: 4, attachments: 1 },
+  "MOCK-9": { gone: true },
+};
+async function mockIssue(method, path, body) {
+  await new Promise(done => setTimeout(done, 250));
+  if (method === "GET") {
+    const key = new URLSearchParams(path.split("?")[1]).get("key");
+    return MOCK_ISSUES[key] ? { status: 200, body: { status: "ok", issue: { key, ...MOCK_ISSUES[key] } } }
+      : { status: 404, body: { status: "invalid", reason: key === "MOCK-3" ? "not_opsflow" : "not_found" } };
+  }
+  delete MOCK_ISSUES[body.key];
+  MOCK_OVERVIEW.audit.unshift({ at: new Date().toISOString(), actor: ME.login, action: "issue.delete", target: body.keep_key ? `${body.key} → ${body.keep_key}` : body.key, reason: body.reason });
+  return { status: 200, body: { status: "ok" } };
 }
 
 // ---------- 고객사 연결 수정(6.1): 관리자·운영자만 ----------
