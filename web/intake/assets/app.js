@@ -457,14 +457,14 @@
       const done = issues.length > 0;
       const pending = issues.some(i => !i.jira_key);
       const row = document.createElement("label");
-      // 등록된 요청도 고를 수 있다(고객사별로 나눠 등록). 결과를 확인하지 못한 요청만 고를 수 없다.
-      row.className = "jsm-item" + (done ? " is-done" : "") + (pending ? " is-off" : "");
+      // 등록된 요청도 고를 수 있다(고객사별로 나눠 등록). 그래서 결과를 확인하지 못해 고를 수 없는 요청만 회색으로 둔다.
+      row.className = "jsm-item" + (pending ? " is-off" : "");
       const input = document.createElement("input");
       input.type = "radio";
       input.name = "jsm_pick";
       input.value = it.key;
       input.disabled = pending;
-      const tone = done ? "" : ({ new: " st-new", indeterminate: " st-doing", done: " st-done" }[it.status_category] || "");
+      const tone = pending ? "" : done ? " done" : ({ new: " st-new", indeterminate: " st-doing", done: " st-done" }[it.status_category] || "");
       const key = document.createElement("span");
       key.className = "jsm-item-key";
       key.textContent = it.key;
@@ -483,11 +483,11 @@
       meta.textContent = [it.reporter, it.created].filter(Boolean).join(" · ");
       main.append(title, meta);
       const badge = document.createElement("span");
-      badge.className = "jsm-item-badge" + (done ? " done" : tone);
+      badge.className = "jsm-item-badge" + tone;
       badge.textContent = pending ? "등록 시도됨"
         : done ? "등록됨 " + issues[0].jira_key + (issues.length > 1 ? " 외 " + (issues.length - 1) + "건" : "")
         : (it.status || "");
-      if (done) badge.title = issueRefs(issues);
+      if (done) badge.title = pending ? "등록을 눌렀지만 이슈가 만들어졌는지 확인하지 못한 요청입니다. Jira에서 요청 번호로 먼저 찾아보세요." : issueRefs(issues);
       row.append(input, key, org, main, badge);
       input.addEventListener("change", () => { if (input.checked) pickJsm(it.key); });
       box.appendChild(row);

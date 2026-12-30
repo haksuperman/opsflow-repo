@@ -696,7 +696,7 @@ These rules are set in Jira. Whether they are on is not recorded here.
 
 - **A suggestion run longer than 5 minutes can overlap the next one,** and the same new issue may then get two comments. Runs usually end within a few minutes. If **Executions** of `opsflow-similar-suggest` shows runs over 4 minutes, ask for overlap protection.
 - **Nobody is told automatically when an alert fails.** Look yourself with *Check every business day*. The operations-channel alert is optional and off.
-- **Older JSM requests may not be greyed out.** This applies to requests registered before the submit API kept JSM records. Check Jira before registering one again.
+- **Older JSM requests may not show `등록됨`.** This applies to requests registered before the submit API kept JSM records. Check Jira before registering one again.
 - **Sign-in passwords are managed by hand on the VM.** There is no single sign-on yet.
 
 **Needs an approval or a decision**
@@ -1404,7 +1404,7 @@ Jira에서 따로 설정하는 규칙입니다. 켜져 있는지는 여기 기�
 
 - **제안 실행이 5분보다 오래 걸리면 다음 실행과 겹칠 수 있고,** 그러면 같은 신규 이슈에 댓글이 두 번 달릴 수 있습니다. 보통은 몇 분 안에 끝납니다. `opsflow-similar-suggest`의 **Executions**에 4분이 넘는 실행이 보이면 겹침 방지를 요청합니다.
 - **알림 실패를 자동으로 알려 주지 않습니다.** 「영업일마다 확인할 것」으로 직접 봅니다. 운영 채널 알림은 선택이고 꺼 둡니다.
-- **예전에 등록한 JSM 요청은 흐리게 표시되지 않을 수 있습니다.** 등록 API가 JSM 기록을 남기기 전 요청이면 다시 등록하기 전에 Jira를 확인합니다.
+- **예전에 등록한 JSM 요청에는 `등록됨`이 보이지 않을 수 있습니다.** 등록 API가 JSM 기록을 남기기 전 요청이면 다시 등록하기 전에 Jira를 확인합니다.
 - **로그인 비밀번호는 VM에서 손으로 관리합니다.** SSO는 아직 없습니다.
 
 **승인이나 결정이 필요한 것**
