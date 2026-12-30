@@ -552,15 +552,8 @@
     if (j.url) link.href = j.url; else link.removeAttribute("href");
     $("#jsm-card-plain").textContent = j.url ? "" : j.key;
     $("#jsm-card-title").textContent = j.summary || "(제목 없음)";
-    const notes = [];
-    if (j.truncated) notes.push("본문이 길어서 뒷부분은 잘림");
-    if (Number(j.attachments_later) > 0) notes.push("댓글 등 나중에 올린 첨부 " + Number(j.attachments_later) + "개는 옮기지 않음(JSM에서 확인)");
-    const meta = $("#jsm-card-meta");
-    meta.replaceChildren();
-    addMeta(meta, "요청자", j.reporter);
-    addMeta(meta, "JSM 상태", j.jsm_status);
-    addMeta(meta, "참고", notes.join(" · "));
-    meta.hidden = !meta.children.length;
+    $("#jsm-card-sub").textContent = [j.reporter && "요청자 " + j.reporter, j.jsm_status && "JSM 상태 " + j.jsm_status,
+      j.truncated && "본문이 길어서 뒷부분은 잘림"].filter(Boolean).join(" · ");
     $("#jsm-card").hidden = false;
   }
   // 메신저·유선에서 직접 적은 글이 상세 내용에 남아 있으면 덮어쓰기 전에 한 번 묻는다.
@@ -591,7 +584,7 @@
       renderJsmFiles((Array.isArray(d.attachments) ? d.attachments : []).map(a => ({
         name: String(a.name || "첨부"), size: Number(a.size) || 0, tag: "JSM 첨부", blob: null, jsmId: String(a.id), jsmKey: d.key,
         pick: (Number(a.size) || 0) <= ATTACH_MAX, note: (Number(a.size) || 0) > ATTACH_MAX ? "15MB 초과 · 직접 첨부" : ""
-      })));
+      })), Number(d.attachments_later) || 0);
       sourceText.value = d.text.slice(0, LIMITS.source);
       typedText = false;
       sourceText.dispatchEvent(new Event("input"));
@@ -632,12 +625,16 @@
     }
     return li;
   }
-  function renderJsmFiles(files) {
+  // later: 댓글 등으로 나중에 올라와 옮기지 않는 첨부 수
+  function renderJsmFiles(files, later = 0) {
     state.jsmFiles = files;
     const list = $("#jsm-files");
     list.replaceChildren(...files.map(f => fileRow(f)));
-    $("#jsm-files-title").textContent = "Jira에 올릴 파일 " + files.length + "개 (고객이 처음 요청할 때 올린 첨부)";
-    $("#jsm-files-wrap").hidden = !files.length;
+    $("#jsm-files-title").textContent = files.length ? "Jira에 올릴 파일 " + files.length + "개 (고객이 처음 요청할 때 올린 첨부)" : "Jira에 올릴 파일 없음";
+    $("#jsm-files-later").textContent = later ? "댓글 등 나중에 올린 첨부 " + later + "개는 옮기지 않습니다. 필요하면 JSM에서 확인하세요." : "";
+    $("#jsm-files-later").hidden = !later;
+    $("#jsm-files-note").hidden = !files.length;
+    $("#jsm-files-wrap").hidden = !files.length && !later;
   }
 
   // ---------- 1-1c. 메신저·유선의 첨부파일 직접 올리기 ----------

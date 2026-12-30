@@ -107,7 +107,7 @@
   1. In JSM create a test request with made-up text and one small made-up file (for example `first.txt`). A few minutes later add a comment with another file (for example `later.txt`).
   2. In OpsFlow pick **OCI-HelpCenter (JSM)**, press **목록 새로 고침**, tick the request, make the draft and press **Jira에 등록**.
   3. Press **새 요청 접수**, pick **메신저**, paste made-up text, add one small file under **첨부파일 (선택)**, make the draft and register.
-- **Success:** in sub-step 2 the card lists only `first.txt` under *Jira에 올릴 파일 1개 (고객이 처음 요청할 때 올린 첨부)* and its note ends with *댓글 등 나중에 올린 첨부 1개는 옮기지 않음(JSM에서 확인)*; the new issue has only `first.txt`. In sub-step 3 the result screen says the file was attached.
+- **Success:** in sub-step 2 the request box lists only `first.txt` under *Jira에 올릴 파일 1개 (고객이 처음 요청할 때 올린 첨부)* and the line under the files says *댓글 등 나중에 올린 첨부 1개는 옮기지 않습니다. 필요하면 JSM에서 확인하세요.*; the new issue has only `first.txt`. In sub-step 3 the result screen says the file was attached.
 - **If it fails:** `first.txt` is missing and the note counts 2: the file was attached more than 60 seconds after the request was created; compare the times in the request's **History** and attach it in Jira by hand. *실패 · JSM에서 내려받지 못함*: `sudo docker compose logs --tail 20 backend` (a 403 from Jira means the service account cannot see the attachment, 4D.1). *15MB 초과*: attach it in Jira by hand.
 
 ### 4D.7 Register one request for several customers
@@ -259,7 +259,7 @@ One JSM request can need a separate issue per customer or tenancy, because each 
   1. JSM에서 지어낸 내용과 작은 파일 하나(예: `first.txt`)로 테스트 요청을 만듭니다. 몇 분 뒤 다른 파일(예: `later.txt`)을 붙여 댓글을 답니다.
   2. OpsFlow에서 **OCI-HelpCenter (JSM)**을 고르고 **목록 새로 고침**을 누른 뒤 요청을 체크하고, 초안을 만들고 **Jira에 등록**을 누릅니다.
   3. **새 요청 접수**를 누르고 **메신저**를 골라 지어낸 내용을 붙여 넣고, **첨부파일 (선택)**에 작은 파일 하나를 올린 뒤 초안을 만들고 등록합니다.
-- **성공 시:** 2에서 카드의 *Jira에 올릴 파일 1개 (고객이 처음 요청할 때 올린 첨부)* 아래에 `first.txt`만 보이고, 카드 설명 끝에 *댓글 등 나중에 올린 첨부 1개는 옮기지 않음(JSM에서 확인)*이 붙고, 새 이슈에 `first.txt`만 있습니다. 3에서는 결과 화면에 첨부했다고 나옵니다.
+- **성공 시:** 2에서 아래 상자의 *Jira에 올릴 파일 1개 (고객이 처음 요청할 때 올린 첨부)* 아래에 `first.txt`만 보이고, 파일 아래에 *댓글 등 나중에 올린 첨부 1개는 옮기지 않습니다. 필요하면 JSM에서 확인하세요.*가 나오고, 새 이슈에 `first.txt`만 있습니다. 3에서는 결과 화면에 첨부했다고 나옵니다.
 - **실패 시 확인:** `first.txt`가 빠지고 2개로 세어짐: 요청 생성 60초 뒤에 붙은 파일입니다. JSM 요청의 **기록(History)**에서 시각을 비교하고 Jira에서 직접 첨부합니다. *실패 · JSM에서 내려받지 못함*: `sudo docker compose logs --tail 20 backend`(Jira가 403이면 서비스 계정이 첨부를 못 봄, 4D.1). *15MB 초과*: Jira에서 직접 첨부합니다.
 
 #### 4D.7 요청 하나를 고객사별로 나눠 등록하기

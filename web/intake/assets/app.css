@@ -228,8 +228,10 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .jsm-row { display: flex; gap: 8px; align-items: stretch; }
 .jsm-row .btn { height: auto; }
 .jsm-row input { flex: 1; min-width: 0; text-transform: uppercase; font-variant-numeric: tabular-nums; }
-.jsm-card { display: grid; gap: 16px; }
-.jsm-card-head { display: flex; align-items: baseline; gap: 8px; margin: 0; padding-bottom: 16px; border-bottom: 1px solid var(--line); font-size: 17px; font-weight: 700; line-height: 1.45; }
+.jsm-card { display: grid; gap: 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.jsm-card-sub { margin: 0; font-size: 13.5px; color: var(--text-2); }
+.jsm-card-sub:empty { display: none; }
+.jsm-card-head { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 17px; font-weight: 700; line-height: 1.45; }
 .jsm-card-head .ico { flex: none; width: 19px; height: 19px; color: var(--accent); align-self: flex-start; margin-top: 3px; }
 .jsm-card-head a, .jsm-card-key { flex: none; color: var(--accent); }
 .jsm-card-head a { text-underline-offset: 3px; }
