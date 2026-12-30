@@ -57,6 +57,7 @@ Pick how the request came in, fill it in as below, then press **초안 만들기
 **메일**
 
 - `.eml` comes from 「원문 받기」 in the groupware; `.msg` is a file dragged out of Outlook.
+- **상세 내용** on the card shows the mail text that goes into the draft, read-only. Check it before you make the draft.
 - Pictures that are only in an earlier mail below the new text are not uploaded; the card shows how many were left out. To upload them too, tick **이전 메일 인용도 AI 초안 분석에 넣기**. The earlier mails then also go into the AI draft and the Jira description.
 - Files such as Excel or PDF are all uploaded, whichever mail they came from.
 - If the mail, or the mail it replies to, is already registered, a red note shows the issue. Continue in that issue.
@@ -279,6 +280,7 @@ OpsFlow를 매일 쓰는 팀원을 위한 안내입니다. OpsFlow를 운영하�
 **메일**
 
 - `.eml`은 그룹웨어의 「원문 받기」로 받고, `.msg`는 Outlook에서 끌어낸 파일입니다.
+- 카드의 **상세 내용**에 초안에 쓰일 메일 원문이 그대로 보입니다. 읽기 전용이니 초안을 만들기 전에 확인만 하세요.
 - 아래에 붙은 이전 메일에만 있는 사진은 올리지 않고, 카드에 뺀 개수가 보입니다. 함께 올리려면 **이전 메일 인용도 AI 초안 분석에 넣기**를 체크합니다. 그러면 이전 메일의 글도 AI 초안과 Jira 설명에 들어갑니다.
 - 엑셀, PDF 같은 파일은 어느 메일에서 왔든 모두 올립니다.
 - 이미 등록된 메일이나 그 회신이면 빨간 안내에 이슈가 보입니다. 그 이슈에 이어서 기록합니다.

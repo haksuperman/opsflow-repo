@@ -570,7 +570,12 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .mailcard-meta.compact { padding: 12px 14px; border-radius: 10px; background: var(--sunk); font-size: 13px; gap: 4px 12px; }
 .alert.info { background: var(--info-soft); color: var(--info); }
 .alert.warn { background: var(--warn-soft); color: var(--warn); }
-#mail-quoted-wrap { padding-top: 16px; border-top: 1px solid var(--line); }
+.mail-source {
+  max-height: 360px; min-height: 120px; overflow: auto; padding: 16px 18px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--sunk);
+  font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.mail-source:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 #mail-quoted-wrap[hidden] { display: none; }
 #mail-quoted-hint { margin: 6px 0 0 31px; }
 #mail-quoted-hint p { margin: 0; }

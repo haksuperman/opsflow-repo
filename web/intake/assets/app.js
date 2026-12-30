@@ -319,6 +319,7 @@
 
     $("#mail-quoted-wrap").hidden = !mail.quoted;
     $("#mail-include-quoted").checked = false;
+    renderMailSource();
     renderMailFiles(mail);
     dropzone.hidden = true;
     $("#mail-card").hidden = false;
@@ -361,12 +362,18 @@
     list.hidden = !files;
     $("#mail-files-note").hidden = !files;
     $("#mail-files-left").hidden = !left;
-    $("#mail-files-left").textContent = left ? "이전 메일에 있던 사진 " + left + "개는 올리지 않습니다. 필요하면 아래 「이전 메일 인용도 AI 초안 분석에 넣기」를 체크하세요." : "";
+    $("#mail-files-left").textContent = left ? "이전 메일에 있던 사진 " + left + "개는 올리지 않습니다. 필요하면 위 「이전 메일 인용도 AI 초안 분석에 넣기」를 체크하세요." : "";
   }
 
   // 메일 경로의 원문: 상세 내용 칸 없이 메일 파일에서 만든다(머리글 줄 + 새로 쓴 본문, 인용은 선택 시).
   function mailSource() {
     return state.mail ? Mail.composeSource(state.mail, $("#mail-include-quoted").checked).slice(0, LIMITS.source) : "";
+  }
+  // 초안의 원문으로 쓰일 글을 메일 카드에 그대로 보여 준다(읽기 전용). 인용 체크가 바뀌면 다시 그린다.
+  function renderMailSource() {
+    $("#mail-source").textContent = mailSource();
+    $("#mail-source").scrollTop = 0;
+    $("#mail-source-origin").textContent = $("#mail-include-quoted").checked ? " (받은 메일과 이전 메일 원문)" : " (받은 메일 원문)";
   }
   // AI 초안에는 사진 자리 표시(「[사진 1: 이름]」 줄)를 빼고 보낸다. Jira 설명에 들어갈 원문에는 그대로 둔다.
   function withoutMarks(text) {
@@ -884,7 +891,7 @@
 
   mailInput.addEventListener("change", () => readMailFile(mailInput.files[0]));
   $("#mail-override").addEventListener("change", () => { setError(formInput, "mail_file", ""); updateDraftGate(); });
-  $("#mail-include-quoted").addEventListener("change", () => { if (state.mail) renderMailFiles(state.mail); });
+  $("#mail-include-quoted").addEventListener("change", () => { if (state.mail) { renderMailSource(); renderMailFiles(state.mail); } });
   $("#btn-mail-clear").addEventListener("click", clearMail);
 
   // 메일 경로를 고른 뒤 「메일 파일」 칸에 놓은 파일만 받는다(소유자 요청, 2026-12-18).
