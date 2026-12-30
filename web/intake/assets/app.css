@@ -229,6 +229,9 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 }
 .jsm-card-key { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; grid-row: span 2; }
 .jsm-card-key .ico { width: 18px; height: 18px; }
+.jsm-card-key a { color: var(--accent); text-underline-offset: 3px; }
+.jsm-check-title { margin: 0; font-weight: 600; }
+.jsm-check-help { margin: 2px 0 0; color: var(--text); }
 .jsm-card-title { font-weight: 600; overflow-wrap: anywhere; }
 .jsm-card-note { color: var(--muted, #5b6670); font-size: .9em; }
 .channel { position: relative; cursor: pointer; }

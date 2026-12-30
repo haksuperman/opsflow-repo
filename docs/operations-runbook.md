@@ -215,7 +215,7 @@ Keep one **고객사** option per tenancy, for example `A고객사_포털` and `
 
 - **Add a tenancy:** do *Add a new customer* for it. Several options can use the same Slack channel.
 - **Tell the team:** one mail or JSM request that covers several tenancies is registered once for each of them ([user manual](user-manual.md), *Register once for each tenancy*). Registered only once, it looks like work for that one tenancy.
-- **Check:** open the request in the **OCI-HelpCenter (JSM)** list, or put the mail file in again. The red note lists the registered issues with their customers; a tenancy missing there has no issue yet. `고객사 기록 없음` means the customer was not recorded for that issue; look at **고객사** in Jira.
+- **Check:** open the request in the **OCI-HelpCenter (JSM)** list, or put the mail file in again. The note lists the registered issues with their customers; a tenancy missing there has no issue yet. *고객사는 Jira에서 확인* (JSM) or `고객사 기록 없음` (mail) means the customer was not recorded for that issue; look at **고객사** in Jira.
 
 ### Retire a customer
 
@@ -696,7 +696,7 @@ These rules are set in Jira. Whether they are on is not recorded here.
 
 - **A suggestion run longer than 5 minutes can overlap the next one,** and the same new issue may then get two comments. Runs usually end within a few minutes. If **Executions** of `opsflow-similar-suggest` shows runs over 4 minutes, ask for overlap protection.
 - **Nobody is told automatically when an alert fails.** Look yourself with *Check every business day*. The operations-channel alert is optional and off.
-- **Older JSM requests may show no red note although an issue exists.** This applies to requests registered before the submit API kept JSM records. Check Jira before registering one again.
+- **Older JSM requests may show no note although an issue exists.** This applies to requests registered before the submit API kept JSM records. Check Jira before registering one again.
 - **Sign-in passwords are managed by hand on the VM.** There is no single sign-on yet.
 
 **Needs an approval or a decision**
@@ -923,7 +923,7 @@ Jira `고객사` 필드에 선택지를 넣으면 접수 웹에 바로 나옵니
 
 - **테넌시 추가:** 「신규 고객사 등록」을 그 테넌시로 합니다. 여러 선택지가 같은 Slack 채널을 써도 됩니다.
 - **팀에 알릴 것:** 메일이나 JSM 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다([사용자 매뉴얼](user-manual.md#한국어)의 「테넌시마다 한 번씩 등록」). 한 번만 등록하면 그 테넌시에만 해당하는 일로 보입니다.
-- **확인:** **OCI-HelpCenter (JSM)** 목록에서 그 요청을 체크하거나 메일 파일을 다시 올립니다. 빨간 안내에 등록된 이슈와 고객사가 나옵니다. 거기에 없는 테넌시는 아직 이슈가 없습니다. `고객사 기록 없음`은 그 이슈의 고객사가 기록되지 않았다는 뜻이니 Jira에서 **고객사**를 봅니다.
+- **확인:** **OCI-HelpCenter (JSM)** 목록에서 그 요청을 체크하거나 메일 파일을 다시 올립니다. 안내에 등록된 이슈와 고객사가 나옵니다. 거기에 없는 테넌시는 아직 이슈가 없습니다. *고객사는 Jira에서 확인*(JSM)이나 `고객사 기록 없음`(메일)은 그 이슈의 고객사가 기록되지 않았다는 뜻이니 Jira에서 **고객사**를 봅니다.
 
 #### 고객사 종료
 
@@ -1404,7 +1404,7 @@ Jira에서 따로 설정하는 규칙입니다. 켜져 있는지는 여기 기�
 
 - **제안 실행이 5분보다 오래 걸리면 다음 실행과 겹칠 수 있고,** 그러면 같은 신규 이슈에 댓글이 두 번 달릴 수 있습니다. 보통은 몇 분 안에 끝납니다. `opsflow-similar-suggest`의 **Executions**에 4분이 넘는 실행이 보이면 겹침 방지를 요청합니다.
 - **알림 실패를 자동으로 알려 주지 않습니다.** 「영업일마다 확인할 것」으로 직접 봅니다. 운영 채널 알림은 선택이고 꺼 둡니다.
-- **예전에 등록한 JSM 요청은 이슈가 있어도 빨간 안내가 나오지 않을 수 있습니다.** 등록 API가 JSM 기록을 남기기 전 요청이면 다시 등록하기 전에 Jira를 확인합니다.
+- **예전에 등록한 JSM 요청은 이슈가 있어도 안내가 나오지 않을 수 있습니다.** 등록 API가 JSM 기록을 남기기 전 요청이면 다시 등록하기 전에 Jira를 확인합니다.
 - **로그인 비밀번호는 VM에서 손으로 관리합니다.** SSO는 아직 없습니다.
 
 **승인이나 결정이 필요한 것**

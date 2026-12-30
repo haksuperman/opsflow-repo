@@ -65,7 +65,7 @@ Pick how the request came in, fill it in as below, then press **초안 만들기
 **OCI-HelpCenter (JSM)**
 
 - When you tick a request, the body the customer first wrote fills **상세 내용**. You can edit it. Comments and internal notes are left out.
-- The column on the right is the request's status in JSM. If the request already has an internal issue, a red note shows every issue with its customer when you tick it. You can still register it for another tenancy.
+- The column on the right is the request's status in JSM. If the request already has an internal issue, a yellow note shows every issue with its customer when you tick it. You can still register it for another tenancy.
 - If the request covers several tenancies, register it once for each: see *Register once for each tenancy* below.
 - *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다* means **Jira에 등록** was pressed before but OpsFlow could not confirm that an issue was made. Search Jira first, then tell the OpsFlow owner.
 - For an older request, use **목록에 없으면 JSM 이슈 번호로 불러오기** below the list: type its JSM issue key (for example `HELP-123`) and press **불러오기**.
@@ -126,8 +126,8 @@ For example, one request titled `[tenancy-a / tenancy-b / tenancy-c] DB 취약�
 | 3rd | `tenancy-c` | `A고객사_인사` |
 
 1. Register the request for the first tenancy as usual.
-2. Press **새 요청 접수** and put in the same mail file, or tick the same JSM request. A red note shows the issues already registered with their customers.
-3. Check there that this tenancy is not registered yet. Then tick *…와 별개의 이슈 등록 건임을 직접 확인했습니다* and press **초안 만들기**.
+2. Press **새 요청 접수** and put in the same mail file, or tick the same JSM request. A note (red for mail, yellow for JSM) shows the issues already registered with their customers.
+3. Check there that this tenancy is not registered yet. Then tick the box in the note, which confirms that this is a different item, and press **초안 만들기**.
 4. On the review screen **change 고객사 to this tenancy**. The AI may suggest the same one again. Keep only this tenancy's work in the title and summary.
 5. Press **Jira에 등록**. Repeat steps 2 to 5 until every tenancy has its issue.
 
@@ -287,7 +287,7 @@ OpsFlow를 매일 쓰는 팀원을 위한 안내입니다. OpsFlow를 운영하�
 **OCI-HelpCenter (JSM)**
 
 - 요청을 체크하면 고객이 처음 쓴 본문이 **상세 내용**에 채워집니다. 고쳐도 됩니다. 댓글과 내부 메모는 들어가지 않습니다.
-- 오른쪽 **상태**는 JSM 요청의 상태입니다. 이미 내부 이슈가 있는 요청은 체크하면 빨간 안내에 등록된 이슈가 고객사와 함께 모두 나옵니다. 다른 테넌시로 더 등록할 수 있습니다.
+- 오른쪽 **상태**는 JSM 요청의 상태입니다. 이미 내부 이슈가 있는 요청은 체크하면 노란 안내에 등록된 이슈가 고객사와 함께 모두 나옵니다. 다른 테넌시로 더 등록할 수 있습니다.
 - 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다. 아래 「테넌시마다 한 번씩 등록」을 봅니다.
 - *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다*는 전에 **Jira에 등록**을 눌렀지만 이슈가 만들어졌는지 OpsFlow가 확인하지 못했다는 뜻입니다. Jira에서 먼저 찾아보고 OpsFlow 담당자에게 알립니다.
 - 더 오래된 요청은 목록 아래 **목록에 없으면 JSM 이슈 번호로 불러오기**에 번호(예: `HELP-123`)를 넣고 **불러오기**를 누릅니다.
@@ -348,8 +348,8 @@ JSM 요청은 **상세 내용**의 첫 두 줄(`[JSM 요청] …`, `제목: …`
 | 3번째 | `tenancy-c` | `A고객사_인사` |
 
 1. 첫 번째 테넌시로 평소처럼 등록합니다.
-2. **새 요청 접수**를 누르고 같은 메일 파일을 다시 올리거나 같은 JSM 요청을 다시 체크합니다. 빨간 안내에 이미 등록된 이슈와 고객사가 나옵니다.
-3. 이번 테넌시가 아직 등록되지 않았는지 안내에서 확인합니다. *…와 별개의 이슈 등록 건임을 직접 확인했습니다*를 체크하고 **초안 만들기**를 누릅니다.
+2. **새 요청 접수**를 누르고 같은 메일 파일을 다시 올리거나 같은 JSM 요청을 다시 체크합니다. 안내(메일은 빨간색, JSM은 노란색)에 이미 등록된 이슈와 고객사가 나옵니다.
+3. 이번 테넌시가 아직 등록되지 않았는지 안내에서 확인합니다. 안내 안의 확인란(다른 건임을 확인)을 체크하고 **초안 만들기**를 누릅니다.
 4. 검토 화면에서 **고객사를 이번 테넌시로 바꿉니다.** AI가 같은 고객사를 다시 제안할 수 있습니다. 제목과 요약에는 이번 테넌시의 일만 남깁니다.
 5. **Jira에 등록**을 누릅니다. 모든 테넌시에 이슈가 생길 때까지 2~5를 되풀이합니다.
 

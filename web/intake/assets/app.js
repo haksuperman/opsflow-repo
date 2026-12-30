@@ -436,7 +436,7 @@
     });
   }
   // 같은 JSM 요청으로 등록된 이슈들 [{ jira_key, customer }]. 키가 없으면 등록 결과를 확인하지 못한 기록이다.
-  const issueRef = i => keyText(i.jira_key) + "(" + customerText([i.customer]) + ")";
+  const issueRef = i => keyText(i.jira_key) + " (" + (i.customer || "고객사는 Jira에서 확인") + ")";
   const issueRefs = issues => issues.map(issueRef).join(", ");
   function renderJsmList() {
     const box = $("#jsm-list");
@@ -512,8 +512,8 @@
     listMsg(LIST_ERRORS[d.reason] || ("목록을 불러오지 못했습니다" + (res.http ? "(HTTP " + res.http + ")" : res.aborted ? "(응답 시간 초과)" : "(연결 실패)") + ". 「목록 새로 고침」을 누르거나 아래에서 번호로 불러오세요."), true);
   }
   async function pickJsm(key) {
-    jsmKeyInput.value = key;
-    await loadJsm();
+    jsmKeyInput.value = ""; // 번호 칸은 직접 입력할 때만 쓴다.
+    await loadJsm(key);
     syncJsmList();
   }
   $("#btn-jsm-refresh").addEventListener("click", loadJsmList);
@@ -527,19 +527,17 @@
     setError(formInput, "jsm", "");
     syncJsmList();
   }
-  // 이미 등록한 요청이면 메일처럼 등록된 이슈를 보여 주고, 별개의 건이라고 확인란을 체크해야 진행한다.
+  // 이미 등록한 요청이면 등록된 이슈를 보여 주고, 다른 건(다른 테넌시 등)이라고 확인란을 체크해야 진행한다.
   function renderJsmCheck() {
     const issues = state.jsm ? state.jsm.issues : [];
     $("#jsm-override").checked = false;
     $("#jsm-verdict").hidden = !issues.length;
     if (!issues.length) return;
-    fillWithKeyLinks($("#jsm-check-text"), "이미 Jira에 등록된 요청입니다: " + issueRefs(issues) + "\n" +
-      "같은 건이면 이미 생성된 Jira 이슈에 이어서 기록하세요. 고객사별로 나눠 등록하는 것처럼 별개의 건이면 아래 확인란을 체크하세요.");
-    $("#jsm-override-text").textContent = OVERRIDE_TEXT.separate(issueRefs(issues));
+    fillWithKeyLinks($("#jsm-check-text"), "이미 Jira에 등록된 요청입니다: " + issueRefs(issues));
   }
   function jsmBlockReason() {
     if (!state.jsm || !state.jsm.issues.length || $("#jsm-override").checked) return "";
-    return "등록된 이슈 " + issueRefs(state.jsm.issues) + "와 별개의 건이면 위 확인란을 체크하고 진행하세요. 검토 화면에서 고객사를 꼭 확인하세요.";
+    return "추가로 등록하려면 위 확인란을 체크하세요.";
   }
   $("#jsm-override").addEventListener("change", () => { setError(formInput, "jsm", ""); updateDraftGate(); });
   function renderJsmCard(j) {
@@ -561,15 +559,15 @@
   // JSM에서 불러온 글은 다른 요청을 고르면 묻지 않고 바꾼다(수정은 초안을 만든 뒤 검토 화면에서 한다).
   let typedText = false;
   sourceText.addEventListener("input", () => { if (currentChannel() !== "jsm") typedText = true; });
-  async function loadJsm() {
-    const key = jsmKeyInput.value.trim().toUpperCase();
-    jsmKeyInput.value = key;
+  // picked: 목록에서 고른 번호. 없으면 입력 칸의 번호를 읽는다.
+  async function loadJsm(picked) {
+    const key = picked || jsmKeyInput.value.trim().toUpperCase();
+    if (!picked) jsmKeyInput.value = key;
     setError(formInput, "jsm", "");
     if (!/^[A-Z][A-Z0-9_]{0,9}-[1-9][0-9]{0,8}$/.test(key)) { setError(formInput, "jsm", JSM_ERRORS.bad_key + " " + jsmKeyInput.placeholder); jsmKeyInput.focus(); return; }
     if (state.jsm && state.jsm.key === key) return;
     if (sourceText.value.trim() && typedText &&
         !window.confirm("다른 접수 경로에서 직접 적은 상세 내용이 있습니다. JSM 요청을 불러오면 그 내용이 사라집니다. 불러올까요?")) {
-      if (state.jsm) jsmKeyInput.value = state.jsm.key;
       syncJsmList();
       return;
     }
@@ -609,7 +607,7 @@
     }
     setError(formInput, "jsm", msg);
   }
-  $("#btn-jsm-load").addEventListener("click", loadJsm);
+  $("#btn-jsm-load").addEventListener("click", () => loadJsm());
 
   // 파일 목록 한 줄: 종류 딱지, 이름, 크기, (올리지 못하면) 이유, (직접 고른 파일이면) 빼기 버튼.
   function fileRow(f, onRemove) {
@@ -668,6 +666,7 @@
       renderJsmFiles([]);
       $("#jsm-card").hidden = true;
       renderJsmCheck();
+      syncJsmList();
       updateDraftGate();
     }
   });
@@ -807,11 +806,11 @@
       : sourceText.value.trim() ? "" : "상세 내용을 입력하면 초안을 만들 수 있습니다. 비밀번호, 키, 개인정보는 지우고 적으세요.";
     const reason = empty || (usesMailFile() && state.mail ? mailBlockReason() : ch === "jsm" ? jsmBlockReason() : "");
     btn.disabled = Boolean(reason);
-    note.classList.toggle("blocked", Boolean(reason) && !empty);
+    note.classList.toggle("blocked", Boolean(reason) && !empty && ch !== "jsm");
     // 중복 확인란을 체크하고 넘어가면, 초안을 꼭 검토하라는 안내를 남긴다.
     const overridden = !reason && usesMailFile() && state.mail && judgeMail().block && $("#mail-override").checked;
     const jsmSplit = !reason && ch === "jsm" && state.jsm.issues.length;
-    note.textContent = reason || (jsmSplit ? "등록된 이슈와 별개의 건으로 진행합니다. 검토 화면에서 고객사를 꼭 확인하세요." : "") || (overridden ? (judgeMail().overrideKind === "separate" ? "등록된 이슈와 별개의 요청으로 진행합니다. " : "새 요청으로 진행합니다. ") + "만들어진 초안은 반드시 검토한 뒤 등록하세요." : "") ||
+    note.textContent = reason || (jsmSplit ? "추가로 등록합니다. 검토 화면에서 고객사를 이번 테넌시로 바꾸세요." : "") || (overridden ? (judgeMail().overrideKind === "separate" ? "등록된 이슈와 별개의 요청으로 진행합니다. " : "새 요청으로 진행합니다. ") + "만들어진 초안은 반드시 검토한 뒤 등록하세요." : "") ||
       NOTES[currentChannel()] || "비밀번호, 키, 개인정보는 넣지 마세요.";
   }
 
