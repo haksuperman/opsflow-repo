@@ -191,15 +191,14 @@
             <span class="jsm-card-note" id="jsm-card-note"></span>
           </div>
           <div id="jsm-verdict" class="mail-verdict" hidden>
-            <div class="alert warn" role="status">
-              <p class="jsm-check-title" id="jsm-check-text"></p>
-              <p class="jsm-check-help">같은 건이면 위 이슈에 이어서 기록하세요. 다른 테넌시에도 해당하면 아래를 체크하고 추가로 등록하세요.</p>
+            <div class="alert danger" role="status">
+              <p class="mail-check-text" id="jsm-check-text"></p>
               <label class="check">
                 <input type="checkbox" id="jsm-override">
-                <span>위 이슈와 다른 건임을 확인했습니다. 새 이슈로 추가 등록합니다.</span>
+                <span id="jsm-override-text"></span>
               </label>
             </div>
-            <p class="delete-help" id="jsm-delete-help"><span class="can">위 이슈를 잘못 등록했다면 <a href="/admin/#cleanup">설정에서 삭제하기</a></span><span class="cannot">위 이슈를 잘못 등록했다면 관리자나 운영자에게 삭제를 요청하세요.</span></p>
+            <p class="delete-help" id="jsm-delete-help"><span class="can">등록된 이슈를 삭제해야 하면 <a href="/admin/#cleanup">설정에서 삭제하기</a></span><span class="cannot">등록된 이슈를 삭제해야 하면 관리자나 운영자에게 요청하세요.</span></p>
           </div>
           <div class="mailcard-files jsm-files" id="jsm-files-wrap" hidden>
             <p class="mailcard-files-title"><svg class="ico"><use href="#i-clip"/></svg><span id="jsm-files-title"></span></p>

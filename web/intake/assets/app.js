@@ -436,7 +436,7 @@
     });
   }
   // 같은 JSM 요청으로 등록된 이슈들 [{ jira_key, customer }]. 키가 없으면 등록 결과를 확인하지 못한 기록이다.
-  const issueRef = i => keyText(i.jira_key) + " (" + (i.customer || "고객사는 Jira에서 확인") + ")";
+  const issueRef = i => keyText(i.jira_key) + "(" + customerText([i.customer]) + ")";
   const issueRefs = issues => issues.map(issueRef).join(", ");
   function renderJsmList() {
     const box = $("#jsm-list");
@@ -527,13 +527,15 @@
     setError(formInput, "jsm", "");
     syncJsmList();
   }
-  // 이미 등록한 요청이면 등록된 이슈를 보여 주고, 다른 건(다른 테넌시 등)이라고 확인란을 체크해야 진행한다.
+  // 이미 등록한 요청이면 메일처럼 등록된 이슈를 보여 주고, 별개의 건이라고 확인란을 체크해야 진행한다.
   function renderJsmCheck() {
     const issues = state.jsm ? state.jsm.issues : [];
     $("#jsm-override").checked = false;
     $("#jsm-verdict").hidden = !issues.length;
     if (!issues.length) return;
-    fillWithKeyLinks($("#jsm-check-text"), "이미 Jira에 등록된 요청입니다: " + issueRefs(issues));
+    fillWithKeyLinks($("#jsm-check-text"), "이미 Jira에 등록된 요청입니다: " + issueRefs(issues) + "\n" +
+      "같은 건이면 이미 생성된 Jira 이슈에 이어서 기록하세요. 고객사별로 나눠 등록하는 것처럼 별개의 건이면 아래 확인란을 체크하세요.");
+    $("#jsm-override-text").textContent = OVERRIDE_TEXT.separate(issueRefs(issues));
   }
   function jsmBlockReason() {
     if (!state.jsm || !state.jsm.issues.length || $("#jsm-override").checked) return "";
