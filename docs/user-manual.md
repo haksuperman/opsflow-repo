@@ -65,9 +65,9 @@ Pick how the request came in, fill it in as below, then press **초안 만들기
 **OCI-HelpCenter (JSM)**
 
 - When you tick a request, the body the customer first wrote fills **상세 내용**. You can edit it. Comments and internal notes are left out.
-- `등록됨 <issue key>` means the request already has an internal issue (`외 N건` means there are more). It can still be registered for another tenancy. Tick it to see every issue with its customer.
+- The column on the right is the request's status in JSM. If the request already has an internal issue, a red note shows every issue with its customer when you tick it. You can still register it for another tenancy.
 - If the request covers several tenancies, register it once for each: see *Register once for each tenancy* below.
-- A grey `등록 시도됨` means the result of an earlier try is unknown, so it cannot be ticked. Search Jira first, then tell the OpsFlow owner.
+- *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다* means **Jira에 등록** was pressed before but OpsFlow could not confirm that an issue was made. Search Jira first, then tell the OpsFlow owner.
 - For an older request, open **목록에 없으면 요청 번호로 불러오기**, type its number (for example `HELP-123`) and press **불러오기**.
 - Files the customer attached when creating the request go to the new Jira issue automatically. Attach files over 15MB in Jira yourself.
 - Files added later with comments are not copied. The card shows how many were left out.
@@ -287,9 +287,9 @@ OpsFlow를 매일 쓰는 팀원을 위한 안내입니다. OpsFlow를 운영하�
 **OCI-HelpCenter (JSM)**
 
 - 요청을 체크하면 고객이 처음 쓴 본문이 **상세 내용**에 채워집니다. 고쳐도 됩니다. 댓글과 내부 메모는 들어가지 않습니다.
-- `등록됨 <이슈 키>`는 이미 내부 이슈가 있다는 뜻입니다(`외 N건`은 더 있다는 뜻입니다). 다른 테넌시로 더 등록할 수 있습니다. 체크하면 모든 이슈가 고객사와 함께 나옵니다.
+- 오른쪽 **상태**는 JSM 요청의 상태입니다. 이미 내부 이슈가 있는 요청은 체크하면 빨간 안내에 등록된 이슈가 고객사와 함께 모두 나옵니다. 다른 테넌시로 더 등록할 수 있습니다.
 - 요청 하나가 여러 테넌시에 해당하면 테넌시마다 한 번씩 등록합니다. 아래 「테넌시마다 한 번씩 등록」을 봅니다.
-- 회색 `등록 시도됨`은 앞선 등록의 결과를 모르는 요청이라 체크할 수 없습니다. Jira에서 먼저 찾아보고 OpsFlow 담당자에게 알립니다.
+- *이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다*는 전에 **Jira에 등록**을 눌렀지만 이슈가 만들어졌는지 OpsFlow가 확인하지 못했다는 뜻입니다. Jira에서 먼저 찾아보고 OpsFlow 담당자에게 알립니다.
 - 더 오래된 요청은 **목록에 없으면 요청 번호로 불러오기**를 열어 번호(예: `HELP-123`)를 넣고 **불러오기**를 누릅니다.
 - 고객이 요청을 만들 때 올린 파일은 새 Jira 이슈에 자동으로 첨부됩니다. 15MB를 넘는 파일은 Jira에서 직접 첨부합니다.
 - 나중에 댓글로 올라온 파일은 옮기지 않습니다. 카드에 뺀 개수가 보입니다.

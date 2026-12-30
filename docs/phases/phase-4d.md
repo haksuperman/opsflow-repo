@@ -7,7 +7,7 @@
 - **What it adds:** the intake page route **OCI-HelpCenter (JSM)**. It lists the JSM project's requests of the last 30 days (newest first, up to 50); the engineer ticks one and it becomes the source text of the draft. An older request can be loaded by its key (**목록에 없으면 요청 번호로 불러오기**).
 - **What is loaded:** only the request body the customer first wrote. Comments and internal notes stay in JSM, and the new issue links to the request.
 - **Attachments:** only files the customer attached when creating the request are copied: a file counts when its `created` time is at most 60 seconds after the request's. The request card says how many later files were left out. Limit 15MB per file. **메신저** and **유선** have a field **첨부파일 (선택)** for up to 20 files; they are not sent to the AI draft.
-- **Duplicates:** a request that already has an internal issue is marked `등록됨` with that issue's key and can still be ticked. The submit API refuses it unless the engineer ticks a box saying it is a separate item, for example one issue per customer (4D.7). A request whose earlier result is unconfirmed is grey (`등록 시도됨`) and always refused.
+- **Duplicates:** ticking a request that already has an internal issue shows a red note with every issue and its customer. The list itself shows only the JSM status. The submit API refuses it unless the engineer ticks a box saying it is a separate item, for example one issue per customer (4D.7). A request whose earlier result is unconfirmed is always refused.
 - **Organisation column:** `backend` finds the JSM organisation field by its type, so no field ID is configured.
 - **Read only:** OpsFlow never writes to JSM and copies nothing automatically (PX-04).
 - **Real customer requests:** a JSM request carries real customer data, so it falls under requirement PR-04 (approval, processing region, retention, access). Tests use a request with made-up content.
@@ -95,7 +95,7 @@
   2. In OpsFlow pick **OCI-HelpCenter (JSM)**. The list **OCI-HelpCenter (JSM) 최근 요청** appears. Tick the test request.
   3. Make the draft, check it, press **Jira에 등록**.
   4. Press **새 요청 접수**, pick **OCI-HelpCenter (JSM)** and look at the same request in the list.
-- **Success:** step 2 lists the test request with its key, title, requester, time (KST) and JSM status; ticking it shows the request card and fills **상세 내용** with the request body only, without the comment. Step 3 creates an issue whose description starts with `OCI-HelpCenter (JSM) 요청:` and a link to the request. In step 4 the request is marked `등록됨 <INTERNAL_ISSUE_KEY>`; ticking it shows a red note and **초안 만들기** stays off.
+- **Success:** step 2 lists the test request with its key, title, requester, time (KST) and JSM status; ticking it shows the request card and fills **상세 내용** with the request body only, without the comment. Step 3 creates an issue whose description starts with `OCI-HelpCenter (JSM) 요청:` and a link to the request. In step 4 ticking the request shows a red note with `<INTERNAL_ISSUE_KEY>`, and **초안 만들기** stays off.
 - **If it fails:** the list is empty although the request exists: it is older than 30 days (use **목록에 없으면 요청 번호로 불러오기**) or 4D.1 is missing. *목록을 불러오지 못했습니다(HTTP 502)*: `sudo docker compose logs --tail 20 backend` and 4D.1. *OpsFlow에서 불러오도록 정한 JSM 프로젝트가 아닙니다* (key typed by hand): the key's project is not in `OPSFLOW_JSM_PROJECT_KEYS`. *JSM 스페이스가 아직 연결되지 않았습니다*: the variable is empty. *볼 수 없습니다* or *찾지 못했습니다*: 4D.1. The issue shows only the key, not a link: the Jira address is empty on the settings page.
 
 > **Placeholder** `<OPSFLOW_URL>`: the OpsFlow address: `http://localhost:<INTAKE_LOCAL_PORT>` through the SSH forward ([Phase 3, step 3.8](phase-3.md#38-read-the-settings-page)), or the public address after [Phase 8](phase-8.md). `<INTERNAL_ISSUE_KEY>`: the key of the issue created in step 3.
@@ -135,7 +135,7 @@ One JSM request can need a separate issue per customer or tenancy, because each 
   sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -c '\d jsm_request'
   ```
 
-- **Success:** the block prints `COMMIT`, and the table shows `seq`, `customer` and the primary key `(jsm_key, seq)`. In sub-step 4 **초안 만들기** stays off until the box is ticked. Sub-step 5 creates a second issue; the list then shows `등록됨 <INTERNAL_ISSUE_KEY> 외 1건`, and ticking the request lists both issues with their customers.
+- **Success:** the block prints `COMMIT`, and the table shows `seq`, `customer` and the primary key `(jsm_key, seq)`. In sub-step 4 **초안 만들기** stays off until the box is ticked. Sub-step 5 creates a second issue; ticking the request again then lists both issues with their customers.
 - **If it fails:**
   - `column "seq" of relation "jsm_request" does not exist` in the n8n execution: sub-step 1 was not run.
   - `there is no unique or exclusion constraint matching the ON CONFLICT specification`: `Postgres - 접수 ID 선점` still has the old query.
@@ -144,12 +144,12 @@ One JSM request can need a separate issue per customer or tenancy, because each 
 
 ## Exit check
 
-- A test JSM request becomes one internal issue with a link back; the list then shows it as registered, and a second issue is made only after ticking the box; internal notes never reach the draft.
+- A test JSM request becomes one internal issue with a link back; ticking it again shows that issue, and a second issue is made only after ticking the box; internal notes never reach the draft.
 
 ## Notes
 
 - The text from JSM goes to the AI draft like any pasted text. Remove passwords, keys and personal data before **초안 만들기**.
-- If an issue create fails after the claim, the JSM row stays without a Jira key, the list shows it as `등록 시도됨`, and loading that key says the result is unconfirmed. Search Jira for the JSM key (it is on the first line of the description); if there is no issue, free the key:
+- If an issue create fails after the claim, the JSM row stays without a Jira key, and ticking or loading that request says the result is unconfirmed. Search Jira for the JSM key (it is on the first line of the description); if there is no issue, free the key:
   `sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -c "DELETE FROM jsm_request WHERE jsm_key = '<JSM_REQUEST_KEY>' AND jira_key IS NULL;"` (`<JSM_REQUEST_KEY>`: the request key, for example `HELP-123`).
 
 ## 한국어
@@ -159,7 +159,7 @@ One JSM request can need a separate issue per customer or tenancy, because each 
 - **추가하는 것:** 접수 웹의 **OCI-HelpCenter (JSM)** 경로. JSM 프로젝트의 최근 30일 요청(최신순, 최대 50건)이 목록으로 나오고, 엔지니어가 하나를 체크하면 초안의 원문이 됩니다. 더 오래된 요청은 번호로 불러옵니다(**목록에 없으면 요청 번호로 불러오기**).
 - **불러오는 것:** 고객이 처음 쓴 요청 본문만입니다. 댓글과 내부 메모는 JSM에 남고, 새 이슈에 요청 링크가 붙습니다.
 - **첨부파일:** 고객이 요청을 만들 때 올린 파일만 옮깁니다. 첨부 시각(`created`)이 요청 생성 시각에서 60초 안인 파일입니다. 나중에 올린 파일 수는 요청 카드에 보입니다. 파일당 15MB까지입니다. **메신저**와 **유선**에는 **첨부파일 (선택)** 칸(최대 20개)이 있고, 이 파일은 AI 초안에 넣지 않습니다.
-- **중복:** 내부 이슈가 이미 있는 요청은 `등록됨`과 그 이슈 키가 보이고, 다시 체크할 수 있습니다. 고객사별로 나눠 등록하는 것처럼 별개의 건이라고 확인란을 체크해야 등록 API가 받습니다(4D.7). 앞선 등록의 결과가 확인되지 않은 요청은 회색(`등록 시도됨`)으로 보이고 항상 거절합니다.
+- **중복:** 내부 이슈가 이미 있는 요청을 체크하면 빨간 안내에 모든 이슈와 고객사가 나옵니다. 목록에는 JSM 상태만 보입니다. 고객사별로 나눠 등록하는 것처럼 별개의 건이라고 확인란을 체크해야 등록 API가 받습니다(4D.7). 앞선 등록의 결과가 확인되지 않은 요청은 항상 거절합니다.
 - **조직 열:** `backend`가 JSM 조직 필드를 형식으로 찾으므로 필드 ID를 설정하지 않습니다.
 - **읽기만 함:** OpsFlow는 JSM에 쓰지 않고, 자동으로 복제하지 않습니다(PX-04).
 - **실제 고객 요청:** JSM 요청에는 실제 고객 정보가 있으므로 요구사항 PR-04(승인, 처리 리전, 보존, 열람 권한) 대상입니다. 시험은 내용을 지어낸 요청으로 합니다.
@@ -247,7 +247,7 @@ One JSM request can need a separate issue per customer or tenancy, because each 
   2. OpsFlow에서 **OCI-HelpCenter (JSM)**을 고릅니다. **OCI-HelpCenter (JSM) 최근 요청** 목록이 나오면 테스트 요청을 체크합니다.
   3. 초안을 만들고 확인한 뒤 **Jira에 등록**을 누릅니다.
   4. **새 요청 접수**를 누르고 **OCI-HelpCenter (JSM)**을 골라 목록에서 같은 요청을 봅니다.
-- **성공 시:** 2에서 목록에 테스트 요청이 번호, 제목, 요청자, 시각(KST), JSM 상태와 함께 나오고, 체크하면 요청 카드가 나오고 **상세 내용**에 댓글 없이 요청 본문만 채워집니다. 3에서 설명이 `OCI-HelpCenter (JSM) 요청:`과 요청 링크로 시작하는 이슈가 생깁니다. 4에서 그 요청이 `등록됨 <INTERNAL_ISSUE_KEY>`로 보이고, 체크하면 빨간 안내가 나오며 **초안 만들기**가 꺼져 있습니다.
+- **성공 시:** 2에서 목록에 테스트 요청이 번호, 제목, 요청자, 시각(KST), JSM 상태와 함께 나오고, 체크하면 요청 카드가 나오고 **상세 내용**에 댓글 없이 요청 본문만 채워집니다. 3에서 설명이 `OCI-HelpCenter (JSM) 요청:`과 요청 링크로 시작하는 이슈가 생깁니다. 4에서 그 요청을 체크하면 `<INTERNAL_ISSUE_KEY>`가 있는 빨간 안내가 나오고 **초안 만들기**가 꺼져 있습니다.
 - **실패 시 확인:** 요청이 있는데 목록이 비어 있음: 30일보다 오래됐거나(**목록에 없으면 요청 번호로 불러오기** 사용) 4D.1 권한이 없습니다. *목록을 불러오지 못했습니다(HTTP 502)*: `sudo docker compose logs --tail 20 backend`와 4D.1을 확인합니다. *OpsFlow에서 불러오도록 정한 JSM 프로젝트가 아닙니다*(번호 직접 입력 시): 그 프로젝트가 `OPSFLOW_JSM_PROJECT_KEYS`에 없습니다. *JSM 스페이스가 아직 연결되지 않았습니다*: 값이 비어 있습니다. *볼 수 없습니다*나 *찾지 못했습니다*: 4D.1. 이슈에 링크 없이 번호만 있음: 설정 화면의 Jira 주소가 비어 있습니다.
 
 > **참고** `<OPSFLOW_URL>`: OpsFlow 주소. SSH 포워딩한 `http://localhost:<INTAKE_LOCAL_PORT>`([Phase 3의 3.8](phase-3.md#38-설정-화면-읽기))나, [Phase 8](phase-8.md#한국어) 뒤에는 공개 주소입니다. `<INTERNAL_ISSUE_KEY>`: 3에서 만든 내부 이슈 키.
@@ -287,7 +287,7 @@ JSM 요청 하나라도 고객사나 테넌시마다 완료 시점이 다르면 
   sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -c '\d jsm_request'
   ```
 
-- **성공 시:** 블록이 `COMMIT`을 출력하고, 테이블에 `seq`, `customer` 열과 기본 키 `(jsm_key, seq)`가 보입니다. 4에서는 확인란을 체크할 때까지 **초안 만들기**가 꺼져 있습니다. 5에서 두 번째 이슈가 생기고, 목록에 `등록됨 <INTERNAL_ISSUE_KEY> 외 1건`으로 보이며, 요청을 체크하면 두 이슈가 고객사와 함께 나옵니다.
+- **성공 시:** 블록이 `COMMIT`을 출력하고, 테이블에 `seq`, `customer` 열과 기본 키 `(jsm_key, seq)`가 보입니다. 4에서는 확인란을 체크할 때까지 **초안 만들기**가 꺼져 있습니다. 5에서 두 번째 이슈가 생기고, 요청을 다시 체크하면 두 이슈가 고객사와 함께 나옵니다.
 - **실패 시 확인:**
   - n8n 실행에 `column "seq" of relation "jsm_request" does not exist`: 1을 실행하지 않았습니다.
   - `there is no unique or exclusion constraint matching the ON CONFLICT specification`: `Postgres - 접수 ID 선점`에 예전 쿼리가 남아 있습니다.
@@ -296,12 +296,12 @@ JSM 요청 하나라도 고객사나 테넌시마다 완료 시점이 다르면 
 
 ### 완료 확인
 
-- 테스트 JSM 요청이 링크가 있는 내부 이슈 하나가 되고, 그 뒤 목록에서 등록됨으로 보이며 확인란을 체크해야만 이슈를 더 만들 수 있고, 내부 메모는 초안에 들어가지 않습니다.
+- 테스트 JSM 요청이 링크가 있는 내부 이슈 하나가 되고, 다시 체크하면 그 이슈가 보이며, 확인란을 체크해야만 이슈를 더 만들 수 있고, 내부 메모는 초안에 들어가지 않습니다.
 
 ### 참고 사항
 
 - JSM에서 가져온 내용도 붙여넣은 원문처럼 AI 초안에 들어갑니다. **초안 만들기** 전에 비밀번호, 키, 개인정보를 지웁니다.
-- 선점 뒤 이슈 생성이 실패하면 JSM 행이 Jira 키 없이 남고, 목록에는 `등록 시도됨`으로 보이고 그 번호를 불러오면 *결과가 확인되지 않았습니다*가 나옵니다. 먼저 Jira에서 JSM 요청 번호(설명 첫 줄에 있음)로 찾고, 이슈가 없으면 번호를 풀어 줍니다:
+- 선점 뒤 이슈 생성이 실패하면 JSM 행이 Jira 키 없이 남고, 그 요청을 체크하거나 번호로 불러오면 *결과가 확인되지 않았습니다*가 나옵니다. 먼저 Jira에서 JSM 요청 번호(설명 첫 줄에 있음)로 찾고, 이슈가 없으면 번호를 풀어 줍니다:
   `sudo docker compose exec -T postgres psql -U opsflow_n8n -d opsflow -c "DELETE FROM jsm_request WHERE jsm_key = '<JSM_REQUEST_KEY>' AND jira_key IS NULL;"` (`<JSM_REQUEST_KEY>`: 요청 번호, 예: `HELP-123`).
 
 ---

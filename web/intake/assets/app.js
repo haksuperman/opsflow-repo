@@ -453,18 +453,13 @@
       box.appendChild(head);
     }
     jsmList.items.forEach(it => {
-      const issues = it.issues || [];
-      const done = issues.length > 0;
-      const pending = issues.some(i => !i.jira_key);
       const row = document.createElement("label");
-      // 등록된 요청도 고를 수 있다(고객사별로 나눠 등록). 그래서 결과를 확인하지 못해 고를 수 없는 요청만 회색으로 둔다.
-      row.className = "jsm-item" + (pending ? " is-off" : "");
+      // 상태 열은 JSM 상태만 보여 준다. 이미 등록한 요청인지는 고른 뒤 안내(renderJsmCheck, loadJsm)로 알린다.
+      row.className = "jsm-item";
       const input = document.createElement("input");
       input.type = "radio";
       input.name = "jsm_pick";
       input.value = it.key;
-      input.disabled = pending;
-      const tone = pending ? "" : done ? " done" : ({ new: " st-new", indeterminate: " st-doing", done: " st-done" }[it.status_category] || "");
       const key = document.createElement("span");
       key.className = "jsm-item-key";
       key.textContent = it.key;
@@ -483,11 +478,8 @@
       meta.textContent = [it.reporter, it.created].filter(Boolean).join(" · ");
       main.append(title, meta);
       const badge = document.createElement("span");
-      badge.className = "jsm-item-badge" + tone;
-      badge.textContent = pending ? "등록 시도됨"
-        : done ? "등록됨 " + issues[0].jira_key + (issues.length > 1 ? " 외 " + (issues.length - 1) + "건" : "")
-        : (it.status || "");
-      if (done) badge.title = pending ? "등록을 눌렀지만 이슈가 만들어졌는지 확인하지 못한 요청입니다. Jira에서 요청 번호로 먼저 찾아보세요." : issueRefs(issues);
+      badge.className = "jsm-item-badge" + ({ new: " st-new", indeterminate: " st-doing", done: " st-done" }[it.status_category] || "");
+      badge.textContent = it.status || "";
       row.append(input, key, org, main, badge);
       input.addEventListener("change", () => { if (input.checked) pickJsm(it.key); });
       box.appendChild(row);
@@ -597,7 +589,6 @@
     applyChannel();
     let msg;
     if (res.http === 409 && d.status === "pending") {
-      loadJsmList();
       msg = "이 요청으로 등록을 시도한 기록이 있지만 결과가 확인되지 않았습니다. Jira에서 요청 번호나 제목으로 먼저 찾아보세요.";
     } else if (d.reason === "moved" && d.moved_to) {
       msg = JSM_ERRORS.moved + " 새 번호 " + d.moved_to + "로 다시 불러오세요.";
@@ -1608,7 +1599,7 @@
   // autoRetry: 결과가 불명확하면 사람이 누르기 전에 한 번 저절로 다시 확인한다.
   function showSubmitResult(res, payload, autoRetry) {
     const data = res.data || {};
-    if (payload.jsm) jsmList.loaded = false; // 다음 접수 때 등록 표시가 맞게 목록을 다시 읽는다.
+    if (payload.jsm) jsmList.loaded = false; // 다음 접수 때 목록을 다시 읽는다(등록 여부와 상태).
     if (res.http === 200 && data.status === "created") {
       renderResult("ok", "✓", "Jira에 등록했습니다", "이슈에서 담당자를 배정하고 다음 조치를 이어 가세요.", data);
       if (data.jira_key) uploadAttachments(payload.intake_id, data.jira_key, payload.source_channel);

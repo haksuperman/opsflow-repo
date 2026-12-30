@@ -205,18 +205,13 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .jsm-item:hover { background: var(--sunk); }
 .jsm-item input { margin: 0; accent-color: var(--accent); }
 .jsm-item.is-on { background: var(--accent-soft); }
-.jsm-item.is-off { cursor: default; color: var(--text-3); }
-.jsm-item.is-off:hover { background: none; }
 .jsm-item-key { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .jsm-item-org { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text); }
 .jsm-item-org.is-none { color: var(--text-3); }
-.jsm-item.is-off .jsm-item-org { color: var(--text-3); }
 .jsm-item-main { min-width: 0; }
 .jsm-item-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jsm-item-meta { display: block; font-size: 12px; line-height: 1.35; color: var(--text-2); }
-.jsm-item.is-off .jsm-item-meta { color: var(--text-3); }
 .jsm-item-badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--sunk); color: var(--text-2); white-space: nowrap; }
-.jsm-item-badge.done { background: var(--accent-soft); color: var(--accent); }
 .jsm-item-badge.st-new { background: var(--sunk); color: var(--text-2); border: 1px solid var(--line); }
 .jsm-item-badge.st-doing { background: var(--info-soft); color: var(--info); }
 .jsm-item-badge.st-done { background: var(--ok-soft); color: var(--ok); }
