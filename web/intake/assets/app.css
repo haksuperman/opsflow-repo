@@ -217,10 +217,9 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .jsm-item-badge.st-done { background: var(--ok-soft); color: var(--ok); }
 .jsm-list-msg { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
 .jsm-list-msg.is-error { color: var(--danger); }
-.jsm-manual { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--sunk); }
+.jsm-manual { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .jsm-manual .label { margin: 0 0 8px; }
 .jsm-manual .hint { margin: 8px 0 0; }
-.jsm-manual input { background: var(--panel); }
 .jsm-row { display: flex; gap: 8px; align-items: stretch; }
 .jsm-row input { flex: 1; min-width: 0; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .jsm-card {

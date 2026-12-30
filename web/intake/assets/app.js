@@ -537,7 +537,7 @@
   }
   function jsmBlockReason() {
     if (!state.jsm || !state.jsm.issues.length || $("#jsm-override").checked) return "";
-    return "추가로 등록하려면 위 확인란을 체크하세요.";
+    return "위 확인란을 체크하면 초안을 만들 수 있습니다.";
   }
   $("#jsm-override").addEventListener("change", () => { setError(formInput, "jsm", ""); updateDraftGate(); });
   function renderJsmCard(j) {
