@@ -79,7 +79,7 @@ sudo docker compose exec postgres psql -U opsflow_n8n -d opsflow
 - **Where:** Slack, then the settings page.
 - **Do:**
   1. Check that the morning briefing arrived in the customer channels at 09:00. If not, see *No morning briefing*.
-  2. Check that the 14:00 check replied under the briefing of customers that still have issues left.
+  2. Check that the 14:00 check replied under the briefing of customers that still have issues left. A customer with no briefing that day gets a new channel message instead, which is normal when it had no open issue at 09:00.
   3. On the settings page, check that **고객사 연결** has no *채널 없음* or *Jira에 없음* that nobody expects. If a customer should have a channel, see *Add a new customer*.
 
 ### Check every month
@@ -763,7 +763,7 @@ sudo docker compose exec postgres psql -U opsflow_n8n -d opsflow
 - **화면:** Slack, 그다음 설정 화면.
 - **할 일:**
   1. 09:00에 고객사 채널마다 아침 브리핑이 왔는지 봅니다. 안 왔으면 「아침 브리핑이 오지 않음」을 봅니다.
-  2. 14:00에 남은 이슈가 있는 고객사의 브리핑 아래에 업무 중 확인 답글이 달렸는지 봅니다.
+  2. 14:00에 남은 이슈가 있는 고객사의 브리핑 아래에 업무 중 확인 답글이 달렸는지 봅니다. 그날 브리핑이 없던 고객사에는 채널에 새 메시지로 옵니다. 09:00에 열린 이슈가 없었다면 정상입니다.
   3. 설정 화면의 **고객사 연결**에 예상하지 못한 *채널 없음*이나 *Jira에 없음*이 없는지 봅니다. 채널이 있어야 할 고객사면 「신규 고객사 등록」을 합니다.
 
 #### 매달 확인할 것
