@@ -217,14 +217,21 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .jsm-item-badge.st-done { background: var(--ok-soft); color: var(--ok); }
 .jsm-list-msg { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
 .jsm-list-msg.is-error { color: var(--danger); }
-.jsm-manual { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+/* JSM 화면의 두 부분: 요청 고르기, 선택한 요청 */
+.jsm-part { padding: 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.jsm-part-title { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 700; }
+.jsm-picked { display: contents; }
+.jsm-picked.jsm-part { display: grid; gap: 20px; }
+.jsm-picked .jsm-part-title { margin: 0; }
+.jsm-or { display: flex; align-items: center; gap: 12px; margin: 18px 0; font-size: 13px; color: var(--text-3); }
+.jsm-or::before, .jsm-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .jsm-manual .label { margin: 0 0 8px; }
 .jsm-manual .hint { margin: 8px 0 0; }
 .jsm-row { display: flex; gap: 8px; align-items: stretch; }
 .jsm-row input { flex: 1; min-width: 0; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .jsm-card {
   display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: center;
-  margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line, #d9dee3); border-radius: 10px; background: var(--surface-2, #f6f8f7);
+  padding: 12px 14px; border: 1px solid var(--line, #d9dee3); border-radius: 10px; background: var(--surface-2, #f6f8f7);
 }
 .jsm-card-key { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; grid-row: span 2; }
 .jsm-card-key .ico { width: 18px; height: 18px; }
@@ -394,6 +401,7 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
   .steps li.is-current .step-text { display: inline; }
   .headline h1 { font-size: 24px; }
   .compose { padding: 22px 18px; }
+  .jsm-part { padding: 18px 16px; }
   .channels { grid-template-columns: 1fr; }
   .editor { padding: 0 18px; }
   .submit-bar { margin: 0 -18px; padding: 14px 18px; }
@@ -547,7 +555,6 @@ input.is-invalid, textarea.is-invalid { border-color: var(--danger); background:
 .dropzone.compact > .ico { width: 32px; height: 32px; padding: 6px; }
 .dropzone.compact .dropzone-text { justify-items: start; text-align: left; }
 .label-optional { font-weight: 400; color: var(--text-3); }
-.jsm-files { margin-top: 14px; }
 #extra-files { margin-top: 10px; }
 .mailfiles .file-remove { flex: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text-2); font: inherit; font-size: 12.5px; cursor: pointer; }
 .mailfiles .file-remove:hover { border-color: var(--danger, #c0392b); color: var(--danger, #c0392b); }

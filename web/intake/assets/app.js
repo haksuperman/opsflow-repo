@@ -396,6 +396,10 @@
     $("#extra-field").hidden = ch !== "messaging" && ch !== "phone";
     // JSM은 불러온 뒤에만 상세 내용 칸을 보여 준다(불러온 원문을 고칠 수 있게).
     $("#text-field").hidden = !ch || file || (ch === "jsm" && !state.jsm);
+    const picked = ch === "jsm" && Boolean(state.jsm);
+    $("#jsm-picked").classList.toggle("jsm-part", picked);
+    $("#jsm-picked-title").hidden = !picked;
+    $("#source-origin").hidden = !picked;
     if (!file && state.mail) clearMail();
     if (ch !== "jsm" && state.jsm) clearJsm(true);
     if (ch === "jsm" && !jsmList.loaded && !jsmList.loading) loadJsmList();
@@ -669,7 +673,7 @@
       $("#jsm-card").hidden = true;
       renderJsmCheck();
       syncJsmList();
-      updateDraftGate();
+      applyChannel();
     }
   });
   formInput.querySelectorAll('input[name="source_channel"]').forEach(r => r.addEventListener("change", () => {
